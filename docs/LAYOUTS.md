@@ -36,9 +36,9 @@ setspace stretch factor; paragraph spacing is additional to baseline skip.
 
 | Class | lang=en font/baseline, indent, parskip | lang=zh font/baseline, indent, parskip |
 | --- | --- | --- |
-| book | 10.5/14.5pt; 1.3em; 0 | 10.5/16.5pt; 2em; 0 |
-| article | 11/15.5pt; 1.3em; 0 | 11/17.5pt; 2em; 0 |
-| report | 11/15.5pt; 0; .35em | 11/17.5pt; 2em; 0 |
+| book | 10.5/14.5pt; 1.3em; 0 | 10.5/18pt; 2em; 0 |
+| article | 11/15.5pt; 1.3em; 0 | 11/19pt; 2em; 0 |
+| report | 11/15.5pt; 0; .35em | 11/19pt; 2em; 0 |
 | beamer | Madrid's native font sizing and spacing | Madrid's native font sizing and spacing |
 
 With no class size option, IMPE applies the curated font sizes and absolute
