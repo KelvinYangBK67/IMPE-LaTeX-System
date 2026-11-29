@@ -151,6 +151,13 @@ def generate(source: str) -> str:
         if name != "L":
             lines.append(rf"\__engine_unicode_range:nnn {tex_range(start, end)} {{{name}}}")
         start = end + 1
+    mirror_data = DEFAULT_SOURCE.parent / f"BidiMirroring-{VERSION}.txt"
+    for line in mirror_data.read_text(encoding="utf8").splitlines():
+        fields = line.partition("#")[0].strip()
+        if fields:
+            scalar, mirror = (v.strip() for v in fields.split(";"))
+            if int(scalar, 16) in brackets:
+                lines.append(rf'\__engine_unicode_mirror:nn {{"{scalar}}} {{"{mirror}}}')
     return "\n".join(lines) + "\n"
 
 

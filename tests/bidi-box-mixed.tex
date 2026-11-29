@@ -7,7 +7,18 @@
 \input{core/text/impe-xetex-adapter.tex}
 \begin{document}
 \noindent Plain: A (אב) B\par
-\begin{RTL}\noindent אב (ABC) גד\par\end{RTL}
+\begin{RTL}
+\noindent אב (ABC) [DEF] גד\par
+\noindent 12,345 אב ABC, DEF 67.89 גד\par
+\noindent אב (ABC [DEF]) גד\par
+\noindent אב 12 345 גד\par
+\end{RTL}
 \noindent Nested: A \hbox{אב \hbox{ABC} גד} B\par
+\noindent A אב \vbox{\hsize=8em\noindent ABC אב\par} גד B\par
 \noindent After: ABC\par
+\begin{tabular}{p{.35\linewidth}p{.35\linewidth}}
+אב 12,345 גד\par & A (אב) B\par \\
+A \hbox{\hbox{ABC}} B\par & אב [ABC] גד\par
+\end{tabular}\par
+\noindent After table: ABC\par
 \end{document}

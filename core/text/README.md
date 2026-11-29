@@ -8,17 +8,24 @@ primitives and native bidi interface hooks.
 
 The generator preserves all 23 Unicode 18.0.0 Bidi_Class values. It incorporates
 BidiBrackets.txt to retain opener identity, including the canonically equivalent
-angle brackets. BidiMirroring.txt is included for reference and future resolution.
-Current glyph mirroring remains with XeTeX and the font shaper. Applying an
-unconditional Unicode substitution would risk mirroring twice.
+angle brackets. For a plain delimiter in an RTL run, the adapter uses its
+BidiMirroring.txt counterpart in an isolated LTR box. Only that path performs
+an explicit mirror. Delimiters owned by a font-routing class remain with its
+existing callback and shaping path.
+
+xeCJK uses full-width punctuation class IDs for its own punctuation state
+machine, including when a fallback face supplies the glyph. Those classes keep
+their original IDs. The adapter projects its transport IDs back to original
+class IDs for xeCJK token lookahead.
 
 The streaming controller chooses its default base from the first strong class.
 Native RTL and setRTL initialize an RTL base and still allow automatic LTR runs.
 A numeric span within an RTL run can use a nested LTR segment, including simple
-number separators. A matched closing bracket can return to the opener's run.
-This handles cases such as LTR text enclosing Hebrew in parentheses. It does
-not implement the UAX #9 N0 bracket rules. An RTL paragraph enclosing ABC in
-parentheses still exposes a mirroring failure in the PDF probe.
+number separators. Interword glue between two numeric fields returns to the
+surrounding RTL level so the fields follow RTL order. A matched closing bracket can return to the opener's run.
+This handles cases such as LTR text enclosing Hebrew in parentheses. The PDF probe covers round and square delimiters, nesting, and brackets around
+LTR text in an RTL paragraph. Complete UAX #9 N0 resolution still requires
+paragraph context.
 
 ## Engine experiments
 
@@ -33,9 +40,9 @@ or lastbox. These observations rule out resolving a paragraph from the current c
 box-and-replay, without proving that another token-capture design is impossible.
 
 Nested primitive hboxes reproduced mismatched direction nodes because the
-parent and child lists shared runtime state. The adapter now skips automatic
-events in restricted horizontal lists and lets explicit native bidi scopes
-work there. Ordinary paragraphs in p-column cells still get automatic handling.
+parent and child lists shared runtime state. The adapter skips automatic events in restricted horizontal lists and lets
+explicit native bidi scopes work there. LaTeX paragraph hooks save and restore
+the active controller state for a nested paragraph in its own box. Ordinary paragraphs in p-column cells still get automatic handling.
 Automatic direction inside arbitrary restricted boxes remains unfinished.
 The late font fallback regression passes. Reassigning raw XeTeX classes or
 registering new transport routes after the snapshot can still invalidate the
@@ -48,13 +55,13 @@ Run python scripts/generate_unicode_bidi.py --check to verify reproducibility.
 Run python tests/audit_bidi_vectors.py to sample 512 cases per Unicode 18.0.0
 suite with a fixed seed. The test checks the emitted direction-level trace and
 computes L2 ordering independently of the PDF. It exits nonzero on mismatches.
-The current results are 157/512 for BidiTest and 149/512 for BidiCharacterTest.
 These are sampled diagnostics. Complete paragraph resolution including
 embeddings, overrides, isolates, W1--W7, N0--N2 and per-line L1 processing still
 requires a resolver with reliable scalar and layout boundaries.
 
 Compile rtl-auto-runs.tex and bidi-box-mixed.tex and inspect the rendered PDFs
 for mixed Chinese/Arabic, Hebrew/Syriac, numbers, native RTL, brackets and box
-boundaries. The box fixture is a diagnostic for visual defects, including the
-remaining RTL bracket case. The independence fixture drives an external mixed
+boundaries. Run tests/check_bidi_box_mixed.py with the rendered box fixture PDF to check
+the painted character order using horizontal coordinates, and inspect the PDF
+for glyph orientation and spacing. The independence fixture drives an external mixed
 class without IMPE font routing, including both native RTL entry points.
