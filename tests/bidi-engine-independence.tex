@@ -1,0 +1,58 @@
+\documentclass{article}
+\usepackage{fontspec}
+\usepackage{bidi}
+\newif\ifNextSystemInstalled\NextSystemInstalledtrue
+\input{core/text/impe-bidi-controller.tex}
+\input{core/text/impe-xetex-adapter.tex}
+% Deliberately heterogeneous external class, with no IMPE font router loaded.
+\newXeTeXintercharclass\MixedClass
+\XeTeXcharclass `A = \MixedClass
+\XeTeXcharclass "05D0 = \MixedClass
+\XeTeXcharclass "05B0 = \MixedClass
+\ExplSyntaxOn
+\int_new:N \g__test_native_opens_int
+\cs_new_eq:NN \__test_saved_open:n \__bidi_open_run:n
+\cs_set_protected:Npn \__bidi_open_run:n #1
+  {\int_gincr:N \g__test_native_opens_int \__test_saved_open:n {#1}}
+% A font-only override must not affect the independent controller.
+\bool_new:N \l__font_local_override_bool
+\bool_set_true:N \l__font_local_override_bool
+\cs_new_protected:Npn \checkdirection:nn #1#2
+  {
+    \str_if_eq:eeF {\use:c {__engine_direction_\the\XeTeXcharclass #1}} {#2}
+      {\PackageError{impe-test}{Incorrect~independent~direction}{}}
+    \int_compare:nNnF {\use:c {__engine_original_\the\XeTeXcharclass #1}} = {\MixedClass}
+      {\PackageError{impe-test}{Original~routing~class~lost}{}}
+  }
+\ExplSyntaxOff
+\begin{document}
+\ExplSyntaxOn
+\checkdirection:nn {`A}{ltr}
+\checkdirection:nn {"05D0}{rtl}
+\checkdirection:nn {"05B0}{neutral}
+\ExplSyntaxOff
+\noindent A א A\par
+\noindent א A
+\ExplSyntaxOn
+\bool_if:NF \g__bidi_paragraph_rtl_bool
+  {\PackageError{impe-test}{First~strong~RTL~not~selected}{}}
+\ExplSyntaxOff
+\par
+\begin{LTR}
+\noindent א A
+\ExplSyntaxOn
+\bool_if:NT \g__bidi_paragraph_rtl_bool
+  {\PackageError{impe-test}{Native~LTR~override~lost}{}}
+\ExplSyntaxOff
+\par
+\end{LTR}
+\noindent A
+\ExplSyntaxOn\int_gzero:N \g__test_native_opens_int\ExplSyntaxOff
+\RL{א A} \LR{א A}
+\ExplSyntaxOn
+\int_compare:nNnF {\g__test_native_opens_int} = {0}
+  {\PackageError{impe-test}{Automatic~runs~inside~native~override}{}}
+\ExplSyntaxOff
+A\par
+\typeout{IMPE-TEST-BIDI-ENGINE-INDEPENDENCE-PASS}
+\end{document}

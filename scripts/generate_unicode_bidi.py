@@ -16,7 +16,6 @@ SOURCE_URL = (
 )
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = ROOT / "scripts" / "data" / "DerivedBidiClass-18.0.0.txt"
-BLOCKS_FILE = ROOT / "catalog" / "fonts" / "impe-unicode-blocks.generated.tex"
 OUTPUT_FILE = ROOT / "catalog" / "fonts" / "impe-unicode-bidi.generated.tex"
 
 CLASS_MAP = {
@@ -119,63 +118,11 @@ def ranges_for(values: bytearray, predicate) -> list[tuple[int, int]]:
     return result
 
 
-def read_blocks(path: Path) -> list[tuple[str, int, int]]:
-    text = path.read_text(encoding="utf-8")
-    if "Unicode 18.0.0" not in text[:200]:
-        raise ValueError("Unicode block registry must be generated from UCD 18.0.0")
-    pattern = re.compile(
-        r'^\\DeclareUnicodeBlock\{([^}]+)\}\{"([0-9A-Fa-f]+)\}\{"([0-9A-Fa-f]+)\}',
-        re.MULTILINE,
-    )
-    blocks = [
-        (name, int(start, 16), int(end, 16))
-        for name, start, end in pattern.findall(text)
-    ]
-    if not blocks:
-        raise ValueError(f"No Unicode blocks found in {path}")
-    return blocks
-
-
-def block_metadata(values: bytearray, blocks: list[tuple[str, int, int]]) -> list[str]:
-    lines: list[str] = []
-    for name, start, end in blocks:
-        ltr_sample = rtl_sample = neutral_sample = None
-        for codepoint in range(start, end + 1):
-            bidi_class = CLASSES[values[codepoint] - 1]
-            if bidi_class == "L" and ltr_sample is None:
-                ltr_sample = codepoint
-            elif bidi_class in {"R", "AL"} and rtl_sample is None:
-                rtl_sample = codepoint
-            elif bidi_class not in STRONG and neutral_sample is None:
-                neutral_sample = codepoint
-            if ltr_sample is not None and rtl_sample is not None and neutral_sample is not None:
-                break
-
-        if ltr_sample is not None and rtl_sample is not None:
-            direction, sample_a, sample_b = "mixed", ltr_sample, rtl_sample
-        elif rtl_sample is not None:
-            direction, sample_a, sample_b = "rtl", rtl_sample, None
-        elif ltr_sample is not None:
-            direction, sample_a, sample_b = "ltr", ltr_sample, None
-        else:
-            direction, sample_a, sample_b = "neutral", neutral_sample, None
-
-        def tex_sample(value: int | None) -> str:
-            return "{}" if value is None else f'{{"{value:04X}}}'
-
-        lines.append(
-            rf"\__font_bidi_declare_unicode_block:nnnn "
-            rf"{{{name}}}{{{direction}}}"
-            rf"{tex_sample(sample_a)}{tex_sample(sample_b)}"
-        )
-    return lines
-
-
 def tex_range(start: int, end: int) -> str:
     return f'{{"{start:04X}}} {{"{end:04X}}}'
 
 
-def generate(source: str, blocks_path: Path) -> str:
+def generate(source: str) -> str:
     values, rtl_defaults = parse_ucd(source)
     rtl_ranges = merge_ranges(
         ranges_for(values, lambda cls, _cp: cls in {"R", "AL"})
@@ -190,31 +137,27 @@ def generate(source: str, blocks_path: Path) -> str:
             and any(start <= cp <= end for start, end in rtl_defaults),
         )
     )
-    metadata = block_metadata(values, read_blocks(blocks_path))
 
     lines = [
         f"% Generated from Unicode {VERSION} UCD DerivedBidiClass.txt.",
         "% Run python scripts/generate_unicode_bidi.py to regenerate.",
-        "% Class 0 is the UCD default L; explicit non-L classes are assigned below.",
-        "% Block summaries are used only when a font router or external package assigns one XeTeX class to a whole block.",
-        "",
-        *metadata,
+        "% Unicode default L is independent of font/line-break routing classes.",
         "",
         "% Strong RTL characters: Bidi_Class R and AL, including @missing defaults.",
         *(
-            rf"\__font_bidi_assign_rtl_range:nn {tex_range(start, end)}"
+            rf"\__engine_unicode_rtl_range:nn {tex_range(start, end)}"
             for start, end in rtl_ranges
         ),
         "",
         "% Weak, neutral, and formatting characters remain neutral for run switching.",
         *(
-            rf"\__font_bidi_assign_neutral_range:nn {tex_range(start, end)}"
+            rf"\__engine_unicode_neutral_range:nn {tex_range(start, end)}"
             for start, end in neutral_ranges
         ),
         "",
         "% Explicit L overrides inside default RTL ranges.",
         *(
-            rf"\__font_bidi_assign_ltr_range:nn {tex_range(start, end)}"
+            rf"\__engine_unicode_ltr_range:nn {tex_range(start, end)}"
             for start, end in ltr_overrides
         ),
         "",
@@ -238,7 +181,7 @@ def main() -> int:
     else:
         source = source_path.read_text(encoding="utf-8")
 
-    generated = generate(source, BLOCKS_FILE)
+    generated = generate(source)
     if args.check:
         if not OUTPUT_FILE.exists() or OUTPUT_FILE.read_text(encoding="utf-8") != generated:
             print(f"Generated Unicode bidi data is stale: {OUTPUT_FILE}", file=sys.stderr)

@@ -1,0 +1,86 @@
+% XeTeX Engine Adapter: refine transport classes by (original class, direction).
+% The original class owns font/line-break callbacks. Unicode owns direction.
+\ExplSyntaxOn
+\seq_new:N \g__engine_classes_seq
+\seq_new:N \g__engine_bidi_ranges_seq
+\int_new:N \l__engine_original_max_int
+\int_new:N \l__engine_old_int
+\tl_new:N \l__engine_key_tl
+\tl_new:N \l__engine_tokens_tl
+\tl_new:N \l__engine_event_tl
+\cs_new_protected:Npn \__engine_unicode_rtl_range:nn #1#2
+  { \seq_gput_right:Nn \g__engine_bidi_ranges_seq {{#1}{#2}{rtl}} }
+\cs_new_protected:Npn \__engine_unicode_neutral_range:nn #1#2
+  { \seq_gput_right:Nn \g__engine_bidi_ranges_seq {{#1}{#2}{neutral}} }
+\cs_new_protected:Npn \__engine_unicode_ltr_range:nn #1#2 { }
+\cs_new_protected:Npn \__engine_refine:nnn #1#2#3
+  {
+    \int_step_inline:nnn {#1}{#2}
+      {
+        \int_set:Nn \l__engine_old_int {\the\XeTeXcharclass ##1}
+        \tl_set:Nx \l__engine_key_tl {\int_use:N \l__engine_old_int / #3}
+        \cs_if_exist:cF {__engine_pair_\l__engine_key_tl}
+          {
+            \exp_args:Nc \newXeTeXintercharclass {__engine_pair_\l__engine_key_tl}
+            \tl_set:Nx \l_tmpa_tl {\int_eval:n {\use:c {__engine_pair_\l__engine_key_tl}}}
+            \cs_gset:cpx {__engine_original_\l_tmpa_tl} {\int_use:N \l__engine_old_int}
+            \cs_gset:cpn {__engine_direction_\l_tmpa_tl} {#3}
+            \seq_gput_right:NV \g__engine_classes_seq \l_tmpa_tl
+          }
+        \XeTeXcharclass ##1 = \use:c {__engine_pair_\l__engine_key_tl} \relax
+      }
+  }
+\cs_new_protected:Npn \__engine_install:nn #1#2
+  {
+    \int_compare:nNnF {#1} = {#2}
+      {
+        \tl_set:Nx \l__engine_tokens_tl
+          {\exp_not:v {__engine_saved_\use:c {__engine_original_#1}/\use:c {__engine_original_#2}}}
+        \tl_set:Nx \l__engine_event_tl
+          {\exp_not:N \__bidi_transition:nn
+            {\use:c {__engine_direction_#1}}{\use:c {__engine_direction_#2}}}
+        % Font groups must close before direction nodes are emitted.
+        \tl_if_in:NnTF \l__engine_tokens_tl {\__font_leave_range:}
+          {
+            \exp_args:NNnV \tl_replace_once:Nnn \l__engine_tokens_tl
+              {\__font_leave_range:} \l__engine_event_tl
+            \tl_put_left:Nn \l__engine_tokens_tl {\__font_leave_range:}
+          }
+          {\tl_put_left:NV \l__engine_tokens_tl \l__engine_event_tl}
+        \XeTeXinterchartoks #1 \c_space_tl #2 = \expandafter {\l__engine_tokens_tl}
+      }
+  }
+\cs_new_protected:Npn \__engine_initialize:
+  {
+    \int_set:Nn \l__engine_original_max_int {\use:c {xe@alloc@intercharclass}}
+    \int_step_inline:nnn {0}{\l__engine_original_max_int}
+      {
+        \seq_gput_right:Nn \g__engine_classes_seq {##1}
+        \cs_gset:cpn {__engine_original_##1} {##1}
+        \cs_gset:cpn {__engine_direction_##1} {ltr}
+      }
+    \tl_set:Nx \l_tmpa_tl {\int_eval:n {\use:c {e@alloc@intercharclass@top}}}
+    \seq_gput_right:NV \g__engine_classes_seq \l_tmpa_tl
+    \cs_gset:cpx {__engine_original_\l_tmpa_tl} {\l_tmpa_tl}
+    \cs_gset:cpn {__engine_direction_\l_tmpa_tl} {boundary}
+    \seq_map_inline:Nn \g__engine_classes_seq
+      {
+        \seq_map_inline:Nn \g__engine_classes_seq
+          {\cs_gset:cpx {__engine_saved_##1/####1}
+            {\exp_not:o {\the\XeTeXinterchartoks ##1 \c_space_tl ####1 \c_space_tl}}}
+      }
+    \seq_map_inline:Nn \g__engine_bidi_ranges_seq {\__engine_refine:nnn ##1}
+    \seq_map_inline:Nn \g__engine_classes_seq
+      {\seq_map_inline:Nn \g__engine_classes_seq {\__engine_install:nn {##1}{####1}}}
+    \XeTeXinterchartokenstate = 1\relax
+  }
+\sys_if_engine_xetex:T
+  {
+    \ifNextSystemInstalled
+      \input{catalog/fonts/impe-unicode-bidi.generated.tex}
+    \else
+      \subimport{../../catalog/fonts/}{impe-unicode-bidi.generated.tex}
+    \fi
+    \AddToHook{begindocument/end}[impe/engine-adapter]{\__engine_initialize:}
+  }
+\ExplSyntaxOff

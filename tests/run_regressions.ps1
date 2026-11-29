@@ -181,6 +181,7 @@ try {
         "font-mode-aliases",
         "rtl-writing-model",
         "rtl-auto-runs",
+        "bidi-engine-independence",
         "usewriting-api",
         "global-font-priority",
         "usewriting-local-first-use",
