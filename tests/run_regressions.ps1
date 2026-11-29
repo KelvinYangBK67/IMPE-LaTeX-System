@@ -222,6 +222,8 @@ try {
         "layout-publication-native-geometry",
         "layout-publication-explicit-fontsize",
         "layout-publication-typography-article-zh-default",
+        "layout-publication-typography-book-zh-default",
+        "layout-publication-typography-report-zh-default",
         "layout-publication-typography-article-zh-10",
         "layout-publication-typography-article-zh-11",
         "layout-publication-typography-article-zh-12",
