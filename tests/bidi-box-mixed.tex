@@ -1,0 +1,13 @@
+\documentclass{article}
+\usepackage{fontspec}
+\usepackage{bidi}
+\IfFontExistsTF{Arial}{\setmainfont{Arial}}{\setmainfont{FreeSerif}}
+\newif\ifNextSystemInstalled\NextSystemInstalledtrue
+\input{core/text/impe-bidi-controller.tex}
+\input{core/text/impe-xetex-adapter.tex}
+\begin{document}
+\noindent Plain: A (אב) B\par
+\begin{RTL}\noindent אב (ABC) גד\par\end{RTL}
+\noindent Nested: A \hbox{אב \hbox{ABC} גד} B\par
+\noindent After: ABC\par
+\end{document}

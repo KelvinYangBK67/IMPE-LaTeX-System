@@ -27,9 +27,9 @@
 \ExplSyntaxOff
 \begin{document}
 \ExplSyntaxOn
-\checkdirection:nn {`A}{ltr}
-\checkdirection:nn {"05D0}{rtl}
-\checkdirection:nn {"05B0}{neutral}
+\checkdirection:nn {`A}{L}
+\checkdirection:nn {"05D0}{R}
+\checkdirection:nn {"05B0}{NSM}
 \ExplSyntaxOff
 \noindent A א A\par
 \noindent א A
@@ -46,6 +46,14 @@
 \ExplSyntaxOff
 \par
 \end{LTR}
+\ExplSyntaxOn
+\cs_new_protected:Npn \AssertNativeRTL
+  {\bool_if:NF \g__bidi_paragraph_rtl_bool {\PackageError{impe-test}{RTL~base~lost}{}}
+   \str_if_eq:VnF \g__bidi_run_direction_tl {ltr} {\PackageError{impe-test}{LTR~run~lost}{}}
+   \bool_if:NF \g__bidi_auto_run_bool {\PackageError{impe-test}{LTR~embedding~missing}{}}}
+\ExplSyntaxOff
+\begin{RTL}\noindent ABC\AssertNativeRTL\par\end{RTL}
+{\setRTL\noindent ABC\AssertNativeRTL\par}
 \noindent A
 \ExplSyntaxOn\int_gzero:N \g__test_native_opens_int\ExplSyntaxOff
 \RL{א A} \LR{א A}

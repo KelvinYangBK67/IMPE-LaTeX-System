@@ -1,0 +1,23 @@
+% Probe what a macro can observe after expansion and before line breaking.
+\documentclass{article}
+\newcount\transitions \newcount\effects
+\newXeTeXintercharclass\letterclass
+\XeTeXcharclass `A=\letterclass \XeTeXcharclass `B=\letterclass
+\XeTeXinterchartoks 4095 \letterclass={\global\advance\transitions by 1 }
+\XeTeXinterchartokenstate=1
+\def\word{A\global\advance\effects by 1 B}
+\begin{document}
+\setbox0=\hbox{ABBA}\typeout{IMPE-FOUR-LETTERS-EVENTS=\the\transitions}
+\setbox2=\hbox{\word}\typeout{IMPE-BOX-SIDE-EFFECT=\the\effects}
+\setbox4=\hbox{\unhcopy0\typeout{IMPE-LAST-NODE=\the\lastnodetype}}
+\ifdefined\directlua\errmessage{XeTeX required}\fi
+\box0\box2\box4
+% A same-class hook can observe interior transitions as well.
+\XeTeXinterchartoks \letterclass \letterclass={\global\advance\transitions by 1 }
+\transitions=0 \setbox0=\hbox{ABBA}\typeout{IMPE-WITH-SELF-HOOK=\the\transitions}
+% Immutability/identity probe: retrieve the last shaped word from a copied box.
+\setbox3=\hbox{\unhcopy2\typeout{IMPE-UNBOXED-LAST=\the\lastnodetype}%
+  \setbox4=\lastbox\ifvoid4\typeout{IMPE-LASTBOX-VOID}\fi}
+% An uncontrolled second pass would execute the assignment a second time.
+\setbox3=\hbox{\word}\typeout{IMPE-REPLAY-EFFECTS=\the\effects}
+\end{document}

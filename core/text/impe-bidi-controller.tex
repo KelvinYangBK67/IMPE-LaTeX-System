@@ -18,18 +18,27 @@
 \bool_gset_true:N \g__bidi_enabled_bool
 \cs_new_protected:Npn \__bidi_open_run:n #1
   {
-    \str_if_eq:nnTF {#1} { rtl } { \beginR } { \beginL }
+    \str_if_eq:nnTF {#1} { rtl } { \__engine_bidi_begin_r: } { \__engine_bidi_begin_l: }
     \bool_gset_true:N \g__bidi_auto_run_bool
     \tl_gset:Nn \g__bidi_run_direction_tl {#1}
   }
 
+% Numbers following a strong RTL run need even level 2. In an LTR
+% paragraph its enclosing level-1 segment must survive the numeric span.
+\bool_new:N \g__bidi_number_embedding_bool
+\cs_new_protected:Npn \__bidi_close_number:
+  {
+    \bool_if:NT \g__bidi_number_embedding_bool
+      {\__engine_bidi_end_l: \bool_gset_false:N \g__bidi_number_embedding_bool}
+  }
 \cs_new_protected:Npn \__bidi_close_run:
   {
+    \__bidi_close_number:
     \bool_if:NT \g__bidi_auto_run_bool
       {
         \str_if_eq:VnTF \g__bidi_run_direction_tl { rtl }
-          { \endR }
-          { \endL }
+          { \__engine_bidi_end_r: }
+          { \__engine_bidi_end_l: }
         \bool_gset_false:N \g__bidi_auto_run_bool
       }
   }
@@ -101,6 +110,48 @@
     \tl_gset:Nn \g__bidi_run_direction_tl {#1}
   }
 
+\cs_new_protected:Npn \__bidi_number:
+  {
+    \bool_if:NTF \g__bidi_paragraph_rtl_bool
+      {\__bidi_switch_to:n {ltr}}
+      {
+        \str_if_eq:VnT \g__bidi_run_direction_tl {rtl}
+          {
+            \bool_if:NF \g__bidi_number_embedding_bool
+              {\__engine_bidi_begin_l: \bool_gset_true:N \g__bidi_number_embedding_bool}
+          }
+      }
+  }
+
+% UAX #9 N0 needs the enclosed and preceding strong types. The streaming
+% adapter can recover the opening context for a matching closing delimiter.
+\seq_new:N \g__bidi_bracket_keys_seq
+\seq_new:N \g__bidi_bracket_dirs_seq
+\cs_new_protected:Npn \__bidi_bracket:n #1
+  {
+    \str_case_e:nn {\str_range:nnn {#1}{1}{3}}
+      {
+        {ONo}{
+          \seq_gpush:Nx \g__bidi_bracket_keys_seq {\str_range:nnn {#1}{4}{-1}}
+          \bool_if:NTF \g__bidi_auto_paragraph_bool
+            {\seq_gpush:NV \g__bidi_bracket_dirs_seq \g__bidi_run_direction_tl}
+            {\seq_gpush:Nn \g__bidi_bracket_dirs_seq {pending}}
+        }
+        {ONc}{
+          \seq_get:NNT \g__bidi_bracket_keys_seq \l_tmpa_tl
+            {
+              \str_if_eq:eeT {\l_tmpa_tl}{\str_range:nnn {#1}{4}{-1}}
+                {
+                  \seq_gpop:NN \g__bidi_bracket_keys_seq \l_tmpa_tl
+                  \seq_gpop:NN \g__bidi_bracket_dirs_seq \l_tmpb_tl
+                  \str_if_eq:VnF \l_tmpb_tl {pending}
+                    {\exp_args:NV \__bidi_switch_to:n \l_tmpb_tl}
+                }
+            }
+        }
+      }
+  }
+
 \cs_new_protected:Npn \__bidi_transition:nn #1#2
   {
     \bool_if:NT \g__bidi_enabled_bool
@@ -109,11 +160,24 @@
           {
         \bool_if:NF \g__bidi_suppress_bool
           {
-            \bool_set:Nn \l__bidi_to_rtl_bool { \str_if_eq_p:nn {#2}{rtl} }
+            \bool_set:Nn \l__bidi_to_rtl_bool
+              { \str_if_eq_p:nn {#2}{R} || \str_if_eq_p:nn {#2}{AL} }
             \bool_set:Nn \l__bidi_from_boundary_bool
-              { \str_if_eq_p:nn {#1}{neutral} || \str_if_eq_p:nn {#1}{boundary} }
+              { \str_if_eq_p:nn {#1}{WS} || \str_if_eq_p:nn {#1}{boundary} }
             \bool_set:Nn \l__bidi_to_boundary_bool
-              { \str_if_eq_p:nn {#2}{neutral} || \str_if_eq_p:nn {#2}{boundary} }
+              { ! ( \l__bidi_to_rtl_bool || \str_if_eq_p:nn {#2}{L} ) }
+            \bool_if:NT \g__bidi_auto_paragraph_bool
+              {
+                \str_case:nnF {#2}
+                  {
+                    {EN}{\__bidi_number:}
+                    {AN}{\__bidi_number:}
+                    {NSM}{} {ES}{} {CS}{} {ET}{} {BN}{}
+                    {boundary}{}
+                  }
+                  {\__bidi_close_number:}
+              }
+            \__bidi_bracket:n {#2}
             \bool_if:NF \l__bidi_to_boundary_bool
               {
                 \bool_if:NTF \g__bidi_auto_paragraph_bool
@@ -126,6 +190,11 @@
                     % Preserve native RTL scopes. An explicit LTR scope
                     % fixes the paragraph base but still permits RTL runs.
                     \use:c {if@RTL}
+                      % bidi already owns the outer RTL segment.
+                      \bool_gset_true:N \g__bidi_auto_paragraph_bool
+                      \bool_gset_true:N \g__bidi_paragraph_rtl_bool
+                      \tl_gset:Nn \g__bidi_run_direction_tl {rtl}
+                      \bool_if:NF \l__bidi_to_rtl_bool {\__bidi_open_run:n {ltr}}
                     \else
                       \str_if_eq:VnTF \l__bidi_explicit_base_tl {ltr}
                         {
@@ -146,6 +215,8 @@
 
 \cs_new_protected:Npn \__bidi_end_paragraph:
   {
+    \seq_gclear:N \g__bidi_bracket_keys_seq
+    \seq_gclear:N \g__bidi_bracket_dirs_seq
     \bool_if:NT \g__bidi_auto_paragraph_bool
       {
         % Closing TeX--XeT direction and restoring bidi.sty's paragraph flag
@@ -178,43 +249,8 @@
       { \tl_gset:Nn \g__bidi_run_direction_tl { ltr } }
   }
 
-\AddToHook{env/LTR/begin}[impe/font-bidi-explicit-ltr]
-  { \tl_set:Nn \l__bidi_explicit_base_tl {ltr} }
-\AddToHook{env/RTL/begin}[impe/font-bidi-explicit-rtl]
-  { \tl_set:Nn \l__bidi_explicit_base_tl {rtl} }
-\sys_if_engine_xetex:T
-  {
-    \cs_if_exist:NT \setLTR
-      {
-        \AddToHook{cmd/setLTR/after}[impe/font-bidi-explicit-ltr]
-          { \tl_set:Nn \l__bidi_explicit_base_tl {ltr} }
-      }
-    \cs_if_exist:NT \setRTL
-      {
-        \AddToHook{cmd/setRTL/after}[impe/font-bidi-explicit-rtl]
-          { \tl_set:Nn \l__bidi_explicit_base_tl {rtl} }
-      }
-  }
-
 \AddToHook{para/end}[impe/font-bidi]
   { \__bidi_end_paragraph: }
 
 
-% Native inline embeddings own their direction nodes. Suspend only the
-% controller within their argument; font routing continues normally.
-\cs_new_protected:Npn \__bidi_wrap_native:n #1
-  {
-    \cs_if_exist:cT {#1}
-      {
-        \cs_new_eq:cc {__bidi_native_#1:n} {#1}
-        \cs_set_protected:cpn {#1} ##1
-          {
-            \__bidi_end_run:
-            \use:c {__bidi_native_#1:n}
-              {\bool_set_true:N \g__bidi_suppress_bool ##1}
-          }
-      }
-  }
-\sys_if_engine_xetex:T
-  {\clist_map_inline:nn {LR,RL,LRE,RLE} {\__bidi_wrap_native:n {#1}}}
 \ExplSyntaxOff

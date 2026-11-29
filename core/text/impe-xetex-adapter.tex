@@ -1,6 +1,13 @@
 % XeTeX Engine Adapter: refine transport classes by (original class, direction).
 % The original class owns font/line-break callbacks. Unicode owns direction.
 \ExplSyntaxOn
+\sys_if_engine_xetex:T
+  {
+    \cs_new_eq:NN \__engine_bidi_begin_r: \beginR
+    \cs_new_eq:NN \__engine_bidi_begin_l: \beginL
+    \cs_new_eq:NN \__engine_bidi_end_r: \endR
+    \cs_new_eq:NN \__engine_bidi_end_l: \endL
+  }
 \seq_new:N \g__engine_classes_seq
 \seq_new:N \g__engine_bidi_ranges_seq
 \int_new:N \l__engine_original_max_int
@@ -8,11 +15,8 @@
 \tl_new:N \l__engine_key_tl
 \tl_new:N \l__engine_tokens_tl
 \tl_new:N \l__engine_event_tl
-\cs_new_protected:Npn \__engine_unicode_rtl_range:nn #1#2
-  { \seq_gput_right:Nn \g__engine_bidi_ranges_seq {{#1}{#2}{rtl}} }
-\cs_new_protected:Npn \__engine_unicode_neutral_range:nn #1#2
-  { \seq_gput_right:Nn \g__engine_bidi_ranges_seq {{#1}{#2}{neutral}} }
-\cs_new_protected:Npn \__engine_unicode_ltr_range:nn #1#2 { }
+\cs_new_protected:Npn \__engine_unicode_range:nnn #1#2#3
+  { \seq_gput_right:Nn \g__engine_bidi_ranges_seq {{#1}{#2}{#3}} }
 \cs_new_protected:Npn \__engine_refine:nnn #1#2#3
   {
     \int_step_inline:nnn {#1}{#2}
@@ -30,6 +34,11 @@
         \XeTeXcharclass ##1 = \use:c {__engine_pair_\l__engine_key_tl} \relax
       }
   }
+% A primitive hbox has its own horizontal list. Direction ends written
+% there cannot close a node in its parent. Native inline commands inside
+% restricted lists still provide their own balanced direction nodes.
+\cs_new_protected:Npn \__engine_dispatch:nn #1#2
+  {\ifinner \else \__bidi_transition:nn {#1}{#2}\fi}
 \cs_new_protected:Npn \__engine_install:nn #1#2
   {
     \int_compare:nNnF {#1} = {#2}
@@ -37,7 +46,7 @@
         \tl_set:Nx \l__engine_tokens_tl
           {\exp_not:v {__engine_saved_\use:c {__engine_original_#1}/\use:c {__engine_original_#2}}}
         \tl_set:Nx \l__engine_event_tl
-          {\exp_not:N \__bidi_transition:nn
+          {\exp_not:N \__engine_dispatch:nn
             {\use:c {__engine_direction_#1}}{\use:c {__engine_direction_#2}}}
         % Font groups must close before direction nodes are emitted.
         \tl_if_in:NnTF \l__engine_tokens_tl {\__font_leave_range:}
@@ -57,7 +66,7 @@
       {
         \seq_gput_right:Nn \g__engine_classes_seq {##1}
         \cs_gset:cpn {__engine_original_##1} {##1}
-        \cs_gset:cpn {__engine_direction_##1} {ltr}
+        \cs_gset:cpn {__engine_direction_##1} {L}
       }
     \tl_set:Nx \l_tmpa_tl {\int_eval:n {\use:c {e@alloc@intercharclass@top}}}
     \seq_gput_right:NV \g__engine_classes_seq \l_tmpa_tl
@@ -83,4 +92,39 @@
     \fi
     \AddToHook{begindocument/end}[impe/engine-adapter]{\__engine_initialize:}
   }
+\AddToHook{env/LTR/begin}[impe/font-bidi-explicit-ltr]
+  { \tl_set:Nn \l__bidi_explicit_base_tl {ltr} }
+\AddToHook{env/RTL/begin}[impe/font-bidi-explicit-rtl]
+  { \tl_set:Nn \l__bidi_explicit_base_tl {rtl} }
+\sys_if_engine_xetex:T
+  {
+    \cs_if_exist:NT \setLTR
+      {
+        \AddToHook{cmd/setLTR/after}[impe/font-bidi-explicit-ltr]
+          { \tl_set:Nn \l__bidi_explicit_base_tl {ltr} }
+      }
+    \cs_if_exist:NT \setRTL
+      {
+        \AddToHook{cmd/setRTL/after}[impe/font-bidi-explicit-rtl]
+          { \tl_set:Nn \l__bidi_explicit_base_tl {rtl} }
+      }
+  }
+
+% Native inline embeddings own their direction nodes. Suspend only the
+% controller within their argument; font routing continues normally.
+\cs_new_protected:Npn \__bidi_wrap_native:n #1
+  {
+    \cs_if_exist:cT {#1}
+      {
+        \cs_new_eq:cc {__bidi_native_#1:n} {#1}
+        \cs_set_protected:cpn {#1} ##1
+          {
+            \__bidi_end_run:
+            \use:c {__bidi_native_#1:n}
+              {\bool_set_true:N \g__bidi_suppress_bool ##1}
+          }
+      }
+  }
+\sys_if_engine_xetex:T
+  {\clist_map_inline:nn {LR,RL,LRE,RLE} {\__bidi_wrap_native:n {#1}}}
 \ExplSyntaxOff

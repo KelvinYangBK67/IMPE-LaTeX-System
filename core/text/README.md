@@ -1,33 +1,60 @@
-# Text direction internals
+# Text direction in XeLaTeX
 
-Font routing selects faces and maintains its existing line-breaking callbacks.
-The Bidi Controller consumes semantic `ltr`, `rtl`, `neutral`, and `boundary`
-events. It does not read font identities, writing-model metadata, or XeTeX class
-numbers. Local font overrides do not suspend the controller.
+Font routing selects faces and maintains line breaking. The direction controller
+consumes Unicode properties without reading font faces, fallbacks or class IDs.
+The XeTeX adapter snapshots the original callbacks at the end of the preamble
+and dispatches both routing and direction events. It owns the TeX--XeT run
+primitives and native bidi interface hooks.
 
-The XeTeX Engine Adapter owns the shared inter-character transport. At the end
-of the preamble it snapshots existing callbacks and refines a transport class
-into `(original class, Unicode direction)` pairs. Unicode R/AL and non-strong
-ranges are assigned precisely, even when an external class contains both LTR
-and RTL characters. Original class numbers remain available for callback
-lookup; they never determine direction. Font groups close before controller
-callbacks run. This replaces block sampling and class-wide direction voting.
+The generator preserves all 23 Unicode 18.0.0 Bidi_Class values. It incorporates
+BidiBrackets.txt to retain opener identity, including the canonically equivalent
+angle brackets. BidiMirroring.txt is included for reference and future resolution.
+Current glyph mirroring remains with XeTeX and the font shaper. Applying an
+unconditional Unicode substitution would risk mirroring twice.
 
-The first strong event chooses the paragraph base. An RTL outer segment stays
-open across embedded LTR runs until paragraph end. Native bidi LTR/RTL scopes
-and LR/RL/LRE/RLE commands provide author overrides; no public API is added.
+The streaming controller chooses its default base from the first strong class.
+Native RTL and setRTL initialize an RTL base and still allow automatic LTR runs.
+A numeric span within an RTL run can use a nested LTR segment, including simple
+number separators. A matched closing bracket can return to the opener's run.
+This handles cases such as LTR text enclosing Hebrew in parentheses. It does
+not implement the UAX #9 N0 bracket rules. An RTL paragraph enclosing ABC in
+parentheses still exposes a mirroring failure in the PDF probe.
 
-## Validation and limits
+## Engine experiments
 
-`rtl-auto-runs.tex` checks mixed Chinese/Arabic, Hebrew, Syriac, and table cells.
-`bidi-engine-independence.tex` loads no IMPE font router and deliberately places
-Latin, Hebrew and a combining mark in one external class. Existing local-font,
-shaping, routing-scalability and Thai line-breaking regressions also apply.
+Compile tests/bidi-xetex-observation.tex with XeLaTeX. The transition from the
+boundary into the shared AB class fires once for ABBA. Installing a same-class
+transition hook raises the count to four, so the missing events are a property
+of the current adapter, not an inherent inability to trigger on those tokens.
+Capturing a paragraph by typesetting it in a box executes its macros. Replaying
+the probe's macro increments its global counter again. Unboxing the shaped
+native text does not expose the original scalar sequence through lastnodetype
+or lastbox. These observations rule out resolving a paragraph from the current class transition stream and rule out naive
+box-and-replay, without proving that another token-capture design is impossible.
 
-This is a first-strong run controller, not full UAX #9 paragraph resolution.
-Weak numbers, paired brackets, directional isolates, leading neutrals and
-arbitrary nested boxes still need a paragraph-level implementation for complete
-Unicode bidi conformance. The adapter snapshots preamble registrations; changing
-character classes or registering global routes after initialization is not
-supported. Packages that inspect raw XeTeX class numbers at runtime may require
-specific integration. Keep the PR Draft until these boundaries are reviewed.
+Nested primitive hboxes reproduced mismatched direction nodes because the
+parent and child lists shared runtime state. The adapter now skips automatic
+events in restricted horizontal lists and lets explicit native bidi scopes
+work there. Ordinary paragraphs in p-column cells still get automatic handling.
+Automatic direction inside arbitrary restricted boxes remains unfinished.
+The late font fallback regression passes. Reassigning raw XeTeX classes or
+registering new transport routes after the snapshot can still invalidate the
+adapter's mapping. Package-specific callbacks that read or mutate raw class
+numbers are outside the verified compatibility cases.
+
+## Verification
+
+Run python scripts/generate_unicode_bidi.py --check to verify reproducibility.
+Run python tests/audit_bidi_vectors.py to sample 512 cases per Unicode 18.0.0
+suite with a fixed seed. The test checks the emitted direction-level trace and
+computes L2 ordering independently of the PDF. It exits nonzero on mismatches.
+The current results are 157/512 for BidiTest and 149/512 for BidiCharacterTest.
+These are sampled diagnostics. Complete paragraph resolution including
+embeddings, overrides, isolates, W1--W7, N0--N2 and per-line L1 processing still
+requires a resolver with reliable scalar and layout boundaries.
+
+Compile rtl-auto-runs.tex and bidi-box-mixed.tex and inspect the rendered PDFs
+for mixed Chinese/Arabic, Hebrew/Syriac, numbers, native RTL, brackets and box
+boundaries. The box fixture is a diagnostic for visual defects, including the
+remaining RTL bracket case. The independence fixture drives an external mixed
+class without IMPE font routing, including both native RTL entry points.

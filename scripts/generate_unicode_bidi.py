@@ -122,47 +122,36 @@ def tex_range(start: int, end: int) -> str:
     return f'{{"{start:04X}}} {{"{end:04X}}}'
 
 
-def generate(source: str) -> str:
-    values, rtl_defaults = parse_ucd(source)
-    rtl_ranges = merge_ranges(
-        ranges_for(values, lambda cls, _cp: cls in {"R", "AL"})
-    )
-    neutral_ranges = merge_ranges(
-        ranges_for(values, lambda cls, _cp: cls not in STRONG)
-    )
-    ltr_overrides = merge_ranges(
-        ranges_for(
-            values,
-            lambda cls, cp: cls == "L"
-            and any(start <= cp <= end for start, end in rtl_defaults),
-        )
-    )
+def bracket_tags() -> dict[int, str]:
+    brackets = {}
+    for line in (DEFAULT_SOURCE.parent / f"BidiBrackets-{VERSION}.txt").read_text(encoding="utf8").splitlines():
+        fields = line.partition("#")[0].strip()
+        if fields:
+            scalar, partner, kind = (v.strip() for v in fields.split(";"))
+            opener = scalar if kind == "o" else partner
+            brackets[int(scalar, 16)] = kind + {"2329": "3008"}.get(opener, opener)
 
-    lines = [
-        f"% Generated from Unicode {VERSION} UCD DerivedBidiClass.txt.",
-        "% Run python scripts/generate_unicode_bidi.py to regenerate.",
-        "% Unicode default L is independent of font/line-break routing classes.",
-        "",
-        "% Strong RTL characters: Bidi_Class R and AL, including @missing defaults.",
-        *(
-            rf"\__engine_unicode_rtl_range:nn {tex_range(start, end)}"
-            for start, end in rtl_ranges
-        ),
-        "",
-        "% Weak, neutral, and formatting characters remain neutral for run switching.",
-        *(
-            rf"\__engine_unicode_neutral_range:nn {tex_range(start, end)}"
-            for start, end in neutral_ranges
-        ),
-        "",
-        "% Explicit L overrides inside default RTL ranges.",
-        *(
-            rf"\__engine_unicode_ltr_range:nn {tex_range(start, end)}"
-            for start, end in ltr_overrides
-        ),
-        "",
-    ]
-    return "\n".join(lines)
+    return brackets
+
+
+def generate(source: str) -> str:
+    from itertools import groupby
+    values, _ = parse_ucd(source)
+    lines = [f"% Unicode {VERSION} DerivedBidiClass. Unlisted scalars have class L."]
+    brackets = bracket_tags()
+
+    def property_key(item):
+        scalar, class_id = item
+        return class_id, brackets.get(scalar, "")
+
+    start = 0
+    for (class_id, bracket), group in groupby(enumerate(values), key=property_key):
+        end = start + sum(1 for _ in group) - 1
+        name = CLASSES[class_id - 1] + bracket
+        if name != "L":
+            lines.append(rf"\__engine_unicode_range:nnn {tex_range(start, end)} {{{name}}}")
+        start = end + 1
+    return "\n".join(lines) + "\n"
 
 
 def main() -> int:
