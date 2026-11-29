@@ -1748,9 +1748,7 @@
   {
     \tl_if_blank:nF {#1}
       {
-        \bool_lazy_and:nnT
-          { \str_if_eq_p:Vn \l__font_inline_axis_tl { horizontal } }
-          { \str_if_eq_p:Vn \l__font_inline_direction_tl { rtl } }
+        \str_if_eq:VnT \l__font_inline_axis_tl { horizontal }
           { \__font_bidi_register_range_block:n {#1} }
         \__font_global_candidate_origin:
         \int_zero:N \l_tmpa_int

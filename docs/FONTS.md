@@ -227,22 +227,17 @@ Syriac, and related historical RTL families. If the field is omitted, the
 previous family/script/feature inference remains available as a compatibility
 fallback.
 
-Unicode-range transitions still select fonts; the shared Bidi controller
-consumes resolved direction metadata independently. It is activated when a
-global horizontal RTL range is registered. On XeTeX, RTL runs remain open
-across spaces and common punctuation, then close or switch when the next
-strong script is encountered. The paragraph base direction follows the first
-routed strong script. Spaces and common ASCII punctuation are treated as neutral; XeTeX's default
-class 0 is also treated as neutral because it can contain unclassified
-characters and TeX-generated boundaries. Common
-Latin, Greek, Cyrillic, Armenian, and Georgian letters and digits receive an
-explicit strong LTR class. This is script-run automation built on XeTeX
-TeX--XeT direction nodes and the loaded bidi package, not a complete
-implementation of Unicode UAX #9 weak/neutral resolution, isolate controls,
-or arbitrary macro-generated boxes. Explicit local commands (\AR, \HE,
-\SY) and \RL / \RTL scopes remain available for deliberate overrides.
-Custom horizontal RTL families opt in through inlinedirection = rtl plus a
-registered rangeprofile.
+Unicode-range transitions still select fonts. The shared Bidi controller uses
+Unicode 18.0.0 DerivedBidiClass data, including default property ranges:
+L is the default strong direction, R and AL are RTL, and weak/neutral classes
+do not by themselves select a new run direction. Existing XeTeX font routing
+and line-breaking classes are preserved; their direction is inferred from UCD
+block samples. A heterogeneous external class is still an approximation.
+Automatic direction remains enabled by a global horizontal RTL registration.
+The first strong run selects the paragraph base unless explicitly overridden.
+This is script-run automation, not a complete implementation of UAX #9:
+weak/neutral resolution, isolates, and arbitrary macro-generated boxes remain
+limited. Native bidi controls remain available.
 
 ### Shaping, Layout, and Special Modules
 

@@ -37,9 +37,15 @@
   }
 \cs_new_protected:Npn \__impe_test_assert_ltr_char:n #1
   {
-    \int_compare:nNnF
-      { \the\XeTeXcharclass #1 } = { \the\__font_bidi_ltr_class }
-      { \PackageError{impe-test}{Latin~letters~must~use~the~strong~LTR~class}{} }
+    \__font_bidi_class_if_rtl:nTF { \the\XeTeXcharclass #1 }
+      { \PackageError{impe-test}{Expected~LTR~character~#1}{} } { }
+    \__font_bidi_class_if_neutral:nTF { \the\XeTeXcharclass #1 }
+      { \PackageError{impe-test}{Expected~strong~LTR~character~#1}{} } { }
+  }
+\cs_new_protected:Npn \__impe_test_assert_rtl_char:n #1
+  {
+    \__font_bidi_class_if_rtl:nTF { \the\XeTeXcharclass #1 }
+      { } { \PackageError{impe-test}{Expected~RTL~character~#1}{} }
   }
 \cs_new_protected:Npn \__impe_test_reset:
   {
@@ -70,6 +76,12 @@
 \__impe_test_assert_neutral_char:n { 32 }
 \__impe_test_assert_neutral_char:n { 44 }
 \__impe_test_assert_ltr_char:n { 65 }
+\__impe_test_assert_ltr_char:n { "4E2D }
+\__impe_test_assert_ltr_char:n { "20000 }
+\__impe_test_assert_ltr_char:n { "3042 }
+\__impe_test_assert_ltr_char:n { "0915 }
+\__impe_test_assert_rtl_char:n { "0627 }
+\__impe_test_assert_rtl_char:n { "05D0 }
 \ExplSyntaxOff
 
 % Bare Arabic text in paragraph and table cells: no \AR, \RL, or local/global
@@ -116,6 +128,8 @@
 \ExplSyntaxOff
 \noindent 中文 كَتَبَ، يَكْتُبُ، اُكْتُبْ 中文
 \ExplSyntaxOn
+\bool_if:NT \g__font_bidi_paragraph_rtl_bool
+  { \PackageError{impe-test}{Chinese~must~select~LTR~paragraph~base}{} }
 \__impe_test_assert:nn {1}{1}
 \ExplSyntaxOff
 \par
@@ -129,6 +143,8 @@
 \ExplSyntaxOff
 \noindent فَاءُ الْكَلِمَةِ 指第一個詞根輔音
 \ExplSyntaxOn
+\bool_if:NF \g__font_bidi_paragraph_rtl_bool
+  { \PackageError{impe-test}{Arabic~must~select~RTL~paragraph~base}{} }
 \__impe_test_assert:nn {2}{1}
 \ExplSyntaxOff
 \par
