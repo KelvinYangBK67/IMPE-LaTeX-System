@@ -74,7 +74,16 @@
       }
       {#1}
   }
+% Leave xeCJK's internal transitions in their native slots. Direction
+% dispatch is needed only at the boundary with another class family.
 \cs_new_protected:Npn \__engine_install:nn #1#2
+  {
+    \bool_lazy_and:nnF
+      {\cs_if_exist_p:c {__engine_keep_#1}}
+      {\cs_if_exist_p:c {__engine_keep_#2}}
+      {\__engine_install_transition:nn {#1}{#2}}
+  }
+\cs_new_protected:Npn \__engine_install_transition:nn #1#2
   {
     \int_compare:nNnF {#1} = {#2}
       {
@@ -117,6 +126,28 @@
              {\tex_XeTeXcharclass:D \xeCJK_token_value_charcode:N ##1}}
       }
   }
+% xeCJK can reinsert the same glyph while choosing a fallback and
+% temporarily rewrites callbacks using its registered class IDs. A transport
+% alias would escape those rewrites and reenter the original fallback.
+\cs_new_protected:Npn \__engine_keep_xecjk_class:nn #1#2
+  {
+    \cs_gset:cpn {__engine_keep_\int_eval:n {\xeCJK_class_num:n {#1}}} {}
+    \cs_gset:cpn {__engine_direction_\int_eval:n {\xeCJK_class_num:n {#1}}} {#2}
+  }
+\cs_new_protected:Npn \__engine_keep_xecjk_classes:
+  {
+    \cs_if_exist:NT \xeCJK_class_num:n
+      {
+        % Both supported xeCJK layouts register the base and sub-classes
+        % in this sequence. Class numbers are allocated at package load.
+        \seq_if_exist:NT \g__xeCJK_CJK_class_seq
+          {\seq_map_inline:Nn \g__xeCJK_CJK_class_seq
+             {\__engine_keep_xecjk_class:nn {##1}{L}}}
+        \clist_map_inline:nn {FullLeft,FullRight}
+          {\__engine_keep_xecjk_class:nn {##1}{ON}}
+        \__engine_keep_xecjk_class:nn {CM}{NSM}
+      }
+  }
 \cs_new_protected:Npn \__engine_initialize:
   {
     \int_set:Nn \l__engine_original_max_int {\use:c {xe@alloc@intercharclass}}
@@ -136,14 +167,7 @@
           {\cs_gset:cpx {__engine_saved_##1/####1}
             {\exp_not:o {\the\XeTeXinterchartoks ##1 \c_space_tl ####1 \c_space_tl}}}
       }
-    \cs_if_exist:NT \xeCJK_class_num:n
-      {
-        \clist_map_inline:nn {FullLeft,FullRight}
-          {
-            \cs_gset:cpn {__engine_keep_\int_eval:n {\xeCJK_class_num:n {##1}}} {}
-            \cs_gset:cpn {__engine_direction_\int_eval:n {\xeCJK_class_num:n {##1}}} {ON}
-          }
-      }
+    \__engine_keep_xecjk_classes:
     \seq_map_inline:Nn \g__engine_bidi_ranges_seq {\__engine_refine:nnn ##1}
     \seq_map_inline:Nn \g__engine_classes_seq
       {\seq_map_inline:Nn \g__engine_classes_seq {\__engine_install:nn {##1}{####1}}}

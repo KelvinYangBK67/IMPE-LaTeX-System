@@ -13,10 +13,23 @@ BidiMirroring.txt counterpart in an isolated LTR box. Only that path performs
 an explicit mirror. Delimiters owned by a font-routing class remain with its
 existing callback and shaping path.
 
-xeCJK uses full-width punctuation class IDs for its own punctuation state
-machine, including when a fallback face supplies the glyph. Those classes keep
-their original IDs. The adapter projects its transport IDs back to original
-class IDs for xeCJK token lookahead.
+xeCJK can reinsert a scalar during fallback and temporarily replace transition
+callbacks by its original class IDs. For example, the full-width slash may be
+in the generic CJK class rather than a dedicated punctuation class. The adapter
+preserves the IDs and internal transitions of xeCJK's registered CJK classes.
+It identifies those classes by the xeCJK registry and projects other
+transport IDs back to their original classes for xeCJK token lookahead.
+The existing full-width punctuation classes supply ON, and the combining class
+supplies NSM. Generic CJK classes supply L at their boundaries. A weak
+character in a generic CJK class does not generate an independent direction
+event, so the Unicode property table and the engine events differ there.
+
+xeCJK can load either before IMPE or later in the LaTeX preamble. In both
+cases the adapter snapshots the completed registry at begindocument/end.
+Loading the package after the document has begun and arbitrary runtime
+reassignment of classes are outside the supported setup. The two load-order
+fixtures assert raw classes and callback identity and check FandolSong glyphs
+in both LTR and RTL contexts.
 
 The streaming controller chooses its default base from the first strong class.
 Native RTL and setRTL initialize an RTL base and still allow automatic LTR runs.
