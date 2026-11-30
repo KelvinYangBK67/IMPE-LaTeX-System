@@ -8,39 +8,31 @@
 \ExplSyntaxOn
 \int_new:N \g__impe_test_bidi_open_int
 \int_new:N \g__impe_test_bidi_close_int
-\cs_new_eq:NN \__impe_test_saved_bidi_open:n \__font_bidi_open_run:n
-\cs_new_eq:NN \__impe_test_saved_bidi_close: \__font_bidi_close_run:
+\cs_new_eq:NN \__impe_test_saved_bidi_open:n \__bidi_open_run:n
+\cs_new_eq:NN \__impe_test_saved_bidi_close: \__bidi_close_run:
 
-\cs_set_protected:Npn \__font_bidi_open_run:n #1
+\cs_set_protected:Npn \__bidi_open_run:n #1
   {
     \int_gincr:N \g__impe_test_bidi_open_int
     \__impe_test_saved_bidi_open:n {#1}
   }
-\cs_set_protected:Npn \__font_bidi_close_run:
+\cs_set_protected:Npn \__bidi_close_run:
   {
-    \bool_if:NT \g__font_bidi_auto_run_bool
+    \bool_if:NT \g__bidi_auto_run_bool
       { \int_gincr:N \g__impe_test_bidi_close_int }
     \__impe_test_saved_bidi_close:
   }
+\cs_new_protected:Npn \__impe_test_assert_direction:nn #1#2
+  {
+    \str_if_eq:eeF {\use:c {__engine_direction_\the\XeTeXcharclass #1}} {#2}
+      {\PackageError{impe-test}{Incorrect~Unicode~direction~for~#1}{}}
+  }
 \cs_new_protected:Npn \__impe_test_assert_neutral_char:n #1
-  {
-    \tl_set:Nx \l_tmpa_tl
-      { \int_eval:n { \the\XeTeXcharclass #1 } }
-    \exp_args:NNV \prop_if_in:NnF
-      \g__font_bidi_neutral_class_prop
-      \l_tmpa_tl
-      {
-        \PackageError{impe-test}
-          {Character~class~\l_tmpa_tl~for~U+#1~is~not~registered~as~neutral}
-          {}
-      }
-  }
+  {\__impe_test_assert_direction:nn {#1}{neutral}}
 \cs_new_protected:Npn \__impe_test_assert_ltr_char:n #1
-  {
-    \int_compare:nNnF
-      { \the\XeTeXcharclass #1 } = { \the\__font_bidi_ltr_class }
-      { \PackageError{impe-test}{Latin~letters~must~use~the~strong~LTR~class}{} }
-  }
+  {\__impe_test_assert_direction:nn {#1}{L}}
+\cs_new_protected:Npn \__impe_test_assert_rtl_char:n #1
+  {\__impe_test_assert_direction:nn {#1}{rtl}}
 \cs_new_protected:Npn \__impe_test_reset:
   {
     \int_gzero:N \g__impe_test_bidi_open_int
@@ -53,9 +45,6 @@
     \int_compare:nNnF { \g__impe_test_bidi_close_int } = {#2}
       { \PackageError{impe-test}{Unexpected~automatic~Bidi~close~count~(open=\int_use:N\g__impe_test_bidi_open_int,~close=\int_use:N\g__impe_test_bidi_close_int)}{} }
   }
-\tl_set:Nx \l_tmpa_tl { \int_eval:n { \use:c { __font_unicode_block_Arabic_class } } }
-\prop_if_in:NVF \g__font_bidi_rtl_class_prop \l_tmpa_tl
-  { \PackageError{impe-test}{Arabic~rangeprofile~was~not registered}{} }
 \seq_if_in:NnF \g__font_range_global_blocks_seq {Arabic}
   { \PackageError{impe-test}{Arabic~rangeprofile~was~not~registered}{} }
 \seq_if_in:NnF \g__font_range_global_blocks_seq {Hebrew}
@@ -67,9 +56,15 @@
 \begin{document}
 
 \ExplSyntaxOn
-\__impe_test_assert_neutral_char:n { 32 }
-\__impe_test_assert_neutral_char:n { 44 }
+\__impe_test_assert_direction:nn {32}{WS}
+\__impe_test_assert_direction:nn {44}{CS}
 \__impe_test_assert_ltr_char:n { 65 }
+\__impe_test_assert_ltr_char:n { "4E2D }
+\__impe_test_assert_ltr_char:n { "20000 }
+\__impe_test_assert_ltr_char:n { "3042 }
+\__impe_test_assert_ltr_char:n { "0915 }
+\__impe_test_assert_direction:nn {"0627}{AL}
+\__impe_test_assert_direction:nn {"05D0}{R}
 \ExplSyntaxOff
 
 % Bare Arabic text in paragraph and table cells: no \AR, \RL, or local/global
@@ -116,6 +111,8 @@
 \ExplSyntaxOff
 \noindent 中文 كَتَبَ، يَكْتُبُ، اُكْتُبْ 中文
 \ExplSyntaxOn
+\bool_if:NT \g__bidi_paragraph_rtl_bool
+  { \PackageError{impe-test}{Chinese~must~select~LTR~paragraph~base}{} }
 \__impe_test_assert:nn {1}{1}
 \ExplSyntaxOff
 \par
@@ -129,7 +126,9 @@
 \ExplSyntaxOff
 \noindent فَاءُ الْكَلِمَةِ 指第一個詞根輔音
 \ExplSyntaxOn
-\__impe_test_assert:nn {2}{1}
+\bool_if:NF \g__bidi_paragraph_rtl_bool
+  { \PackageError{impe-test}{Arabic~must~select~RTL~paragraph~base}{} }
+\__impe_test_assert:nn {2}{0}
 \ExplSyntaxOff
 \par
 \ExplSyntaxOn
@@ -159,4 +158,6 @@
 \typeout{IMPE-TEST-RTL-AUTO-RUNS-PASS}
 \ExplSyntaxOff
 
+\noindent 中文 אב12,345גד 中文\par
+\begin{RTL}\noindent אב ABC 123 גד\par\end{RTL}
 \end{document}

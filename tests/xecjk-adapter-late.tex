@@ -1,0 +1,42 @@
+\documentclass{article}
+\newXeTeXintercharclass\IMPEProbeClassA
+\newXeTeXintercharclass\IMPEProbeClassB
+\ifdefined\IMPEXeCJKLoadEarly\usepackage{xeCJK}\fi
+\usepackage{impe}
+\ifdefined\IMPEXeCJKLoadEarly\else\usepackage{xeCJK}\fi
+\UseWriting{[file=FandolSong-Regular.otf]chinese}
+\ExplSyntaxOn
+\tl_new:N \l__impe_probe_original_tl
+\int_new:N \l__impe_probe_slash_int
+\cs_new:Npn \__impe_probe_callback:
+  {\tex_the:D \XeTeXinterchartoks
+     \xeCJK_class_num:n {CJK} \c_space_tl
+     \xeCJK_class_num:n {FullRight} \c_space_tl}
+\AddToHook{begindocument/end}[impe/probe-before]
+  {
+    \int_set:Nn \l__impe_probe_slash_int {\XeTeXcharclass "FF0F}
+    \tl_set:No \l__impe_probe_original_tl {\__impe_probe_callback:}
+  }
+\DeclareHookRule{begindocument/end}{impe/probe-before}{before}{impe/engine-adapter}
+\AddToHook{begindocument/end}[impe/probe-after]
+  {
+    \int_compare:nNnF {\XeTeXcharclass "FF0F} = {\l__impe_probe_slash_int}
+      {\errmessage{Adapter changed the xeCJK class of fullwidth slash}}
+    \int_compare:nNnF {\xeCJK_token_value_class:N ／} = {\l__impe_probe_slash_int}
+      {\errmessage{xeCJK lookup did not return the original class}}
+    \tl_set:No \l_tmpa_tl {\__impe_probe_callback:}
+    \tl_if_eq:NNF \l_tmpa_tl \l__impe_probe_original_tl
+      {\errmessage{Adapter rewrote an internal xeCJK transition}}
+  }
+\DeclareHookRule{begindocument/end}{impe/probe-after}{after}{impe/engine-adapter}
+\ExplSyntaxOff
+\begin{document}
+\Writing{[file=lmroman10-regular.otf]chinese}{實際 TTF／OTF，（甲）。}
+\par
+\begin{RTL}
+\Writing{[file=FandolSong-Regular.otf]chinese}{甲，（TTF／OTF）。}
+ABC
+\end{RTL}
+{\xeCJKsetup{AutoFallBack=false} 實際 TTF／OTF，（甲）。\par}
+\typeout{IMPE-TEST-XECJK-ADAPTER-PASS}
+\end{document}

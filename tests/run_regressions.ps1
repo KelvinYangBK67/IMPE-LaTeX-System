@@ -181,10 +181,14 @@ try {
         "font-mode-aliases",
         "rtl-writing-model",
         "rtl-auto-runs",
+        "bidi-engine-independence",
         "usewriting-api",
         "global-font-priority",
         "usewriting-local-first-use",
         "fallback-native",
+        "xecjk-adapter-early",
+        "xecjk-adapter-late",
+        "xecjk-pozhehao",
         "fallback-tangut-system",
         "fallback-precedence",
         "style-matrix",
@@ -348,6 +352,16 @@ try {
             Write-Host (($negativeLog -split "`n" | Select-Object -Last 40) -join "`n")
             throw "Layout negative regression did not reject $name correctly (exit $LASTEXITCODE)."
         }
+    }
+    $pozhehaoLog = Get-Content -LiteralPath (Join-Path $BuildRoot "xecjk-pozhehao.log") -Raw
+    if ($pozhehaoLog -notmatch 'IMPE-TEST-POZHEHAO(?:-LEGACY)?-PASS' -or
+        $pozhehaoLog -match '\\endL or \\endR problem' -or
+        $pozhehaoLog -notmatch "Glyph fallback for '。' to FandolSong-Regular\.otf") {
+        throw "PoZheHao regression did not verify direction events, balanced nodes and CJK fallback."
+    }
+    foreach ($name in @("xecjk-adapter-early", "xecjk-adapter-late")) {
+        & python (Join-Path $TestRoot "check_xecjk_adapter.py") (Join-Path $BuildRoot "$name.pdf")
+        if ($LASTEXITCODE -ne 0) { throw "xeCJK adapter PDF check failed for $name." }
     }
     & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-native.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'Native xeCJK fallback PDF regression failed.' }
@@ -662,35 +676,39 @@ $directManualSpecs = @(
 foreach ($manualSpec in $directManualSpecs) {
     $sourceBaseName = [IO.Path]::GetFileNameWithoutExtension($manualSpec.Source)
     $jobName = "$sourceBaseName-direct"
+    $directBuildRoot = Join-Path $BuildRoot "manual-direct/$($manualSpec.Id)"
+    New-Item -ItemType Directory -Path $directBuildRoot -Force | Out-Null
+    $directOutputDirectory = $directBuildRoot.Replace([char]92, [char]47)
+    $directPdf = Join-Path $directBuildRoot "$jobName.pdf"
+    $directLog = Join-Path $directBuildRoot "$jobName.log"
+    $directFls = Join-Path $directBuildRoot "$jobName.fls"
+    $directOutput = @()
     Push-Location $manualSpec.Root
     try {
         $previousErrorActionPreference = $ErrorActionPreference
         try {
             $ErrorActionPreference = "Continue"
-            $directOutput = & $latexmk.Source `
-                -g `
-                -xelatex `
-                -interaction=nonstopmode `
-                -halt-on-error `
-                "-jobname=$jobName" `
-                $manualSpec.Source 2>&1
+            $directArgs = @(
+                "-g", "-xelatex", "-interaction=nonstopmode", "-halt-on-error", "-recorder",
+                "-outdir=$directOutputDirectory", "-auxdir=$directOutputDirectory",
+                "-jobname=$jobName", $manualSpec.Source
+            )
+            $directOutput = & $latexmk.Source @directArgs 2>&1
             $directExitCode = $LASTEXITCODE
         }
         finally {
             $ErrorActionPreference = $previousErrorActionPreference
         }
+        $directOutput | Out-File -LiteralPath (Join-Path $directBuildRoot "latexmk-output.log") -Encoding utf8
         if ($directExitCode -ne 0) {
-            $directOutput | Out-Host
-            throw "Direct latexmk build failed for $($manualSpec.Id)."
+            throw "Direct latexmk build failed for $($manualSpec.Id) (exit $directExitCode)."
         }
 
-        $directPdf = Join-Path $manualSpec.Root "$jobName.pdf"
-        $directLog = Join-Path $manualSpec.Root "$jobName.log"
-        $directFls = Join-Path $manualSpec.Root "$jobName.fls"
-        foreach ($requiredDirectFile in @($directPdf, $directLog, $directFls)) {
-            if (-not (Test-Path -LiteralPath $requiredDirectFile)) {
-                throw "Direct manual build is missing $requiredDirectFile."
-            }
+        $missingDirectFiles = @(
+            @($directPdf, $directLog, $directFls) | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) }
+        )
+        if ($missingDirectFiles.Count -gt 0) {
+            throw "Direct $($manualSpec.Id) manual build is missing: $($missingDirectFiles -join ', ')."
         }
         $directLogText = Get-Content -LiteralPath $directLog -Raw
         $normalizedDirectFls = (Get-Content -LiteralPath $directFls -Raw).Replace([char]92, [char]47).ToLowerInvariant()
@@ -706,16 +724,14 @@ foreach ($manualSpec in $directManualSpecs) {
             throw "Direct $($manualSpec.Id) build did not include both manual appendices."
         }
     }
+    catch {
+        Write-Host "Direct $($manualSpec.Id) manual build source directory: $($manualSpec.Root)"
+        Write-Host "Direct $($manualSpec.Id) manual build output directory: $directBuildRoot"
+        $directOutput | Out-Host
+        Get-ChildItem -LiteralPath $directBuildRoot -Force | Select-Object Name, Length | Out-Host
+        throw
+    }
     finally {
-        foreach ($extension in @(
-            ".aux", ".fdb_latexmk", ".fls", ".log", ".out", ".pdf",
-            ".synctex.gz", ".toc", ".xdv"
-        )) {
-            $directArtifact = Join-Path $manualSpec.Root "$jobName$extension"
-            if (Test-Path -LiteralPath $directArtifact) {
-                Remove-Item -LiteralPath $directArtifact -Force
-            }
-        }
         Pop-Location
     }
 }
