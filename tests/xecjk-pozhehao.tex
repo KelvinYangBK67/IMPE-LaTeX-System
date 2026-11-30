@@ -1,0 +1,74 @@
+\documentclass{article}
+\usepackage{impe}
+\UseTemplateSet{fonts={arabic,hebrew}}
+\UseWriting{[file=FandolSong-Regular.otf]chinese}
+\ExplSyntaxOn
+\bool_new:N \g__impe_test_pozhehao_bool
+\tl_new:N \g__impe_test_pozhehao_callback_tl
+\seq_new:N \g__impe_test_pozhehao_events_seq
+\cs_new:Npn \__impe_test_pozhehao_callback:
+  {\tex_the:D \XeTeXinterchartoks
+     \xeCJK_class_num:n {PoZheHao} \c_space_tl
+     \xeCJK_class_num:n {FullRight} \c_space_tl}
+\keys_if_exist:nnT {xeCJK/options}{PoZheHaoLigature}
+  {
+    \bool_gset_true:N \g__impe_test_pozhehao_bool
+    \xeCJKsetup{PoZheHaoLigature}
+    \AddToHook{begindocument/end}[impe/poz-before]
+      {
+        \tl_gset:Ne \g__impe_test_pozhehao_callback_tl
+          {\exp_args:No \exp_not:o {\__impe_test_pozhehao_callback:}}
+        \typeout{IMPE-TEST-POZHEHAO-CLASS=\int_eval:n{\xeCJK_class_num:n{PoZheHao}}}
+      }
+    \DeclareHookRule{begindocument/end}{impe/poz-before}{before}{impe/engine-adapter}
+  }
+\cs_new_protected:Npn \__impe_test_pozhehao_class:n #1
+  {
+    \int_compare:nNnF {\XeTeXcharclass #1} = {\xeCJK_class_num:n {PoZheHao}}
+      {\errmessage{PoZheHao~class~changed~for~#1}}
+    \str_if_eq:eeF {\use:c {__engine_direction_\the\XeTeXcharclass #1}} {ON}
+      {\errmessage{PoZheHao~must~be~ON~for~#1}}
+  }
+\cs_new_eq:NN \__impe_test_pozhehao_transition:nn \__bidi_transition:nn
+\cs_set_protected:Npn \__bidi_transition:nn #1#2
+  {
+    \seq_gput_right:Nn \g__impe_test_pozhehao_events_seq {#1/#2}
+    \__impe_test_pozhehao_transition:nn {#1}{#2}
+  }
+\ExplSyntaxOff
+\begin{document}
+\ExplSyntaxOn
+\str_if_eq:eeF {\use:c {__engine_direction_\int_eval:n{\xeCJK_class_num:n{FullRight}}}} {ON}
+  {\errmessage{FullRight~must~remain~ON}}
+\bool_if:NT \g__impe_test_pozhehao_bool
+  {
+    \__impe_test_pozhehao_class:n {"2014}
+    \__impe_test_pozhehao_class:n {"2015}
+    \tl_set:Ne \l_tmpa_tl
+      {\exp_args:No \exp_not:o {\__impe_test_pozhehao_callback:}}
+    \tl_if_eq:NNF \l_tmpa_tl \g__impe_test_pozhehao_callback_tl
+      {\errmessage{PoZheHao~callback~was~rewritten}}
+  }
+\ExplSyntaxOff
+\Writing{[file=lmroman10-regular.otf]chinese}{甲，。}
+\ExplSyntaxOn
+\seq_gclear:N \g__impe_test_pozhehao_events_seq
+\ExplSyntaxOff
+\begin{RTL}
+\noindent سلام—שלום \quad שלום―ABC \quad ABC—سلام
+\par
+\end{RTL}
+\ExplSyntaxOn
+\typeout{IMPE-POZ-TRACE=\seq_use:Nn\g__impe_test_pozhehao_events_seq{,}}
+\bool_if:NTF \g__impe_test_pozhehao_bool
+  {
+    \clist_map_inline:nn {AL/ON,ON/R,R/ON,ON/L,L/ON,ON/AL}
+      {
+        \seq_if_in:NnF \g__impe_test_pozhehao_events_seq {#1}
+          {\errmessage{Missing~RTL~PoZheHao~transition~#1}}
+      }
+    \typeout{IMPE-TEST-POZHEHAO-PASS}
+  }
+  {\typeout{IMPE-TEST-POZHEHAO-LEGACY-PASS}}
+\ExplSyntaxOff
+\end{document}

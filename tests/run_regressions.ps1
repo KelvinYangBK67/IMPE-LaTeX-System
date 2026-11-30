@@ -188,6 +188,7 @@ try {
         "fallback-native",
         "xecjk-adapter-early",
         "xecjk-adapter-late",
+        "xecjk-pozhehao",
         "fallback-tangut-system",
         "fallback-precedence",
         "style-matrix",
@@ -351,6 +352,12 @@ try {
             Write-Host (($negativeLog -split "`n" | Select-Object -Last 40) -join "`n")
             throw "Layout negative regression did not reject $name correctly (exit $LASTEXITCODE)."
         }
+    }
+    $pozhehaoLog = Get-Content -LiteralPath (Join-Path $BuildRoot "xecjk-pozhehao.log") -Raw
+    if ($pozhehaoLog -notmatch 'IMPE-TEST-POZHEHAO(?:-LEGACY)?-PASS' -or
+        $pozhehaoLog -match '\\endL or \\endR problem' -or
+        $pozhehaoLog -notmatch "Glyph fallback for '。' to FandolSong-Regular\.otf") {
+        throw "PoZheHao regression did not verify direction events, balanced nodes and CJK fallback."
     }
     foreach ($name in @("xecjk-adapter-early", "xecjk-adapter-late")) {
         & python (Join-Path $TestRoot "check_xecjk_adapter.py") (Join-Path $BuildRoot "$name.pdf")

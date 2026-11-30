@@ -145,6 +145,13 @@
              {\__engine_keep_xecjk_class:nn {##1}{L}}}
         \clist_map_inline:nn {FullLeft,FullRight}
           {\__engine_keep_xecjk_class:nn {##1}{ON}}
+        % Newer xeCJK versions put em and horizontal bars in this class
+        % when PoZheHaoLigature is enabled. Both have Bidi_Class ON.
+        \seq_if_exist:NT \g__xeCJK_CJK_class_seq
+          {
+            \seq_if_in:NnT \g__xeCJK_CJK_class_seq {PoZheHao}
+              {\__engine_keep_xecjk_class:nn {PoZheHao}{ON}}
+          }
         \__engine_keep_xecjk_class:nn {CM}{NSM}
       }
   }

@@ -19,7 +19,9 @@ in the generic CJK class rather than a dedicated punctuation class. The adapter
 preserves the IDs and internal transitions of xeCJK's registered CJK classes.
 It identifies those classes by the xeCJK registry and projects other
 transport IDs back to their original classes for xeCJK token lookahead.
-The existing full-width punctuation classes supply ON, and the combining class
+The existing full-width punctuation classes supply ON, as does PoZheHao when
+xeCJK registers it. The latter preserves the neutral direction of U+2014 and
+U+2015 with PoZheHaoLigature enabled. The combining class
 supplies NSM. Generic CJK classes supply L at their boundaries. A weak
 character in a generic CJK class does not generate an independent direction
 event, so the Unicode property table and the engine events differ there.
