@@ -33,7 +33,24 @@ reassignment of classes are outside the supported setup. The two load-order
 fixtures assert raw classes and callback identity and check FandolSong glyphs
 in both LTR and RTL contexts.
 
-The streaming controller chooses its default base from the first strong class.
+The paragraph base defaults to LTR and is read from the native bidi scope at
+paragraph initialization. Text and font changes only affect inline runs.
+Standard list environments capture their direction when opened. The label
+box uses an isolated controller frame with the list base, while the paragraph
+uses the current scope. Only the label’s own horizontal list receives its
+direction events. Nested boxes retain native explicit direction commands.
+In a dot-separated RTL label, the levels appear in reverse order while each
+digit group keeps its order (for example, 12.34. appears as .34.12).
+Complex custom labels that require full weak and neutral resolution remain
+covered by Issue #66. The Chinese layout uses
+a two-em label inset and enumitem computes the hanging body offset. Native
+direction nodes at an empty paragraph start are excluded from xeCJK's
+math-to-CJK spacing rule to preserve the effect of noindent.
+
+IMPEFormatNumber accepts a counter value or integer expression. The optional
+system is western, arabic-indic or persian. This expandable formatter leaves
+the counter untouched and can be used in a custom label or counter display.
+For example: IMPEFormatNumber[persian]{value{enumi}}.
 Native RTL and setRTL initialize an RTL base and still allow automatic LTR runs.
 A numeric span within an RTL run can use a nested LTR segment, including simple
 number separators. Interword glue between two numeric fields returns to the

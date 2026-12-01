@@ -1,0 +1,80 @@
+\documentclass[lang=zh]{impeart}
+\UseWriting{[file=FandolSong-Regular.otf]chinese}
+\UseTemplateSet{features={hyperlinks}}
+% Amiri covers all three digit sets and provides Arabic shaping.
+\newfontfamily\AuditFont[Script=Arabic]{Amiri-Regular.ttf}
+\newfontfamily\AuditNumberFont{Amiri-Regular.ttf}
+
+\ExplSyntaxOn
+\NewDocumentCommand \AuditOutsideLabel { }
+  {
+    \bool_if:NT \l__bidi_label_bool
+      {\PackageError{impe-audit}{Child~box~inherited~label~direction~state}{}}
+  }
+\NewDocumentCommand \AuditInsideLabel { }
+  {
+    \bool_if:NF \l__bidi_label_bool
+      {\PackageError{impe-audit}{Parent~label~lost~direction~state}{}}
+  }
+\ExplSyntaxOff
+\newcommand\AuditBoxes[1]{%
+  \begin{description}[font=\normalfont]
+    \item[\AuditInsideLabel {\AuditFont كَتَبَ}%
+      \mbox{\AuditOutsideLabel \hbox{\AuditOutsideLabel \LR{ChildLatin}}}%
+      {\AuditFont يَكْتُبُ}\AuditInsideLabel] #1Outer 中文。
+    \item[Left\hbox{\AuditOutsideLabel \mbox{\AuditOutsideLabel
+      \RL{\AuditFont كَتَبَ}}}Right] #1Inner 中文。
+    \item[PlainLabel] #1Next 中文。
+  \end{description}%
+}
+\newcommand\AuditSerials{%
+  \begin{enumerate}[widest=1234]
+    \item[1.2.] WesternOne
+    \item[1.2.3.] WesternTwo
+    \item[12.34.] WesternThree
+    \item[١.٢.] ArabicOne
+    \item[١.٢.٣.] ArabicTwo
+    \item[١٢.٣٤.] ArabicThree
+    \item[۱.۲.] PersianOne
+    \item[۱.۲.۳.] PersianTwo
+    \item[۱۲.۳۴.] PersianThree
+  \end{enumerate}%
+}
+\newcommand\AuditCounter[2]{%
+  \renewcommand{\theenumi}{\IMPEFormatNumber[#1]{\value{enumi}}}%
+  \begin{enumerate}
+    \setcounter{enumi}{10}%
+    \addtocounter{enumi}{1}%
+    \item\label{audit:#2-a} #2First
+      \ifnum\value{enumi}=12\relax\else\errmessage{Expected counter 12}\fi
+    \item\label{audit:#2-b} #2Second
+      \ifnum\value{enumi}=13\relax\else\errmessage{Expected counter 13}\fi
+  \end{enumerate}%
+  \noindent #2RefFirst \ref{audit:#2-a}\par
+  \noindent #2RefSecond \ref{audit:#2-b}\par
+}
+
+\begin{document}
+\AuditBoxes{LeftBase}
+\begin{RTL}\AuditBoxes{RightBase}\end{RTL}
+\noindent ShapingFirst {\AuditFont كَتَبَ}\par
+\noindent ShapingLast {\AuditFont يَكْتُبُ}\par
+\newpage
+\AuditNumberFont
+\AuditSerials
+\noindent InlineLeft 123 ١٢٣ ۱۲۳\par
+\begin{RTL}
+  \AuditSerials
+  \noindent InlineRight 123 ١٢٣ ۱۲۳\par
+\end{RTL}
+\newpage
+\AuditCounter{western}{WesternLeft}
+\AuditCounter{arabic-indic}{ArabicLeft}
+\AuditCounter{persian}{PersianLeft}
+\newpage
+\begin{RTL}
+  \AuditCounter{western}{WesternRight}
+  \AuditCounter{arabic-indic}{ArabicRight}
+  \AuditCounter{persian}{PersianRight}
+\end{RTL}
+\end{document}

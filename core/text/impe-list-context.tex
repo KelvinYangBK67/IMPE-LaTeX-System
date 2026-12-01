@@ -1,0 +1,174 @@
+\RequirePackage{etoolbox}
+\makeatletter
+\ExplSyntaxOn
+\bool_new:N \l__impe_list_active_bool
+\bool_new:N \l__impe_list_rtl_bool
+\cs_new_protected:Npn \__impe_list_capture:
+  {
+    \bool_set_true:N \l__impe_list_active_bool
+    \if@RTL\bool_set_true:N \l__impe_list_rtl_bool
+    \else:\bool_set_false:N \l__impe_list_rtl_bool\fi:
+  }
+\cs_new_protected:Npn \__impe_list_label:n #1
+  {
+    \bool_if:NTF \l__impe_list_active_bool
+      {
+        \hbox
+          {
+            \__bidi_push_paragraph:
+            \bool_set_true:N \l__bidi_label_bool
+            % Only this horizontal list owns the label's direction frame.
+            % The token registers are local to the label's TeX group.
+            \everyhbox\expandafter{\the\everyhbox\bool_set_false:N \l__bidi_label_bool}
+            \everyvbox\expandafter{\the\everyvbox\bool_set_false:N \l__bidi_label_bool}
+            \bool_if:NTF \l__impe_list_rtl_bool
+              {\__bidi_set_base:n {rtl}\__engine_bidi_begin_r:}
+              {\__bidi_set_base:n {ltr}}
+            #1
+            \__bidi_end_paragraph:
+            \bool_if:NT \l__impe_list_rtl_bool {\__engine_bidi_end_r:}
+            \__bidi_pop_paragraph:
+          }
+      }
+      {#1}
+  }
+\cs_new_protected:Npn \IMPEInternalListLabel #1
+  {\makelabel{\__impe_list_label:n {#1}}}
+% The list kernel inserts a label at the first line's logical start.
+% If the author overrides that paragraph, use the other end of the
+% same line and keep the label in the direction captured by the list.
+\cs_new_protected:Npn \IMPEInternalPlaceListLabel
+  {
+    \bool_if:NTF \l__impe_list_active_bool
+      {
+        \if@RTL
+          \bool_if:NTF \l__impe_list_rtl_bool {\box\@labels}
+            {\__impe_list_opposite_label:n {ltr}}
+        \else
+          \bool_if:NTF \l__impe_list_rtl_bool
+            {\__impe_list_opposite_label:n {rtl}} {\box\@labels}
+        \fi
+      }
+      {\box\@labels}
+  }
+\cs_new_protected:Npn \__impe_list_opposite_label:n #1
+  {
+    \kern\linewidth
+    \hbox to 0pt
+      {
+        \str_if_eq:nnTF {#1}{rtl}
+          {\__engine_bidi_begin_r:\box\@labels\__engine_bidi_end_r:}
+          {\__engine_bidi_begin_l:\box\@labels\__engine_bidi_end_l:}
+        \hss
+      }
+    \kern-\linewidth
+  }
+\bool_new:N \l__impe_list_direction_shape_bool
+\dim_new:N \l__impe_list_direction_hsize_dim
+\dim_new:N \l__impe_list_direction_left_dim
+\dim_new:N \l__impe_list_direction_width_dim
+\cs_new_protected:Npn \__impe_list_save_line_shape:
+  {
+    \bool_set:Nn \l__impe_list_direction_shape_bool
+      {\l__impe_list_active_bool && \int_compare_p:nNn {\parshape} = {1}}
+    \bool_if:NT \l__impe_list_direction_shape_bool
+      {
+        \dim_set:Nn \l__impe_list_direction_hsize_dim {\hsize}
+        \dim_set:Nn \l__impe_list_direction_left_dim {\parshapeindent1}
+        \dim_set:Nn \l__impe_list_direction_width_dim {\parshapelength1}
+      }
+  }
+\cs_new_protected:Npn \__impe_list_restore_line_shape:
+  {
+    \bool_if:NT \l__impe_list_direction_shape_bool
+      {
+        \hsize=\l__impe_list_direction_hsize_dim
+        \parshape 1~\l__impe_list_direction_left_dim \l__impe_list_direction_width_dim
+      }
+  }
+\sys_if_engine_xetex:T
+  {
+    \clist_map_inline:nn {enumerate,itemize,description}
+      {\AddToHook{env/#1/begin}[impe/list-context]{\__impe_list_capture:}}
+    % A forced line break has trailing stretch glue. Keep that glue in
+    % the paragraph base so an opposite-direction run cannot absorb it.
+    \AddToHook{cmd/@gnewline/before}[impe/list-context]
+      {
+        \mode_if_horizontal:T
+          {\mode_if_inner:F {\bool_if:NT \g__bidi_auto_paragraph_bool {\__bidi_end_run:}}}
+      }
+    \clist_map_inline:nn {RTL,LTR}
+      {
+        \AddToHook{cmd/#1/before}[impe/list-context]{\__impe_list_save_line_shape:}
+        \AddToHook{cmd/#1/after}[impe/list-context]{\__impe_list_restore_line_shape:}
+      }
+    \AddToHook{begindocument/end}[impe/list-context]
+      {
+        \patchcmd{\@item}{\makelabel}{\IMPEInternalListLabel}{}
+          {\PackageWarningNoLine{impe}{Cannot~adapt~the~LaTeX~list~label~box}}
+        \patchcmd{\@item}{\box\@labels}{\IMPEInternalPlaceListLabel}{}
+          {\PackageWarningNoLine{impe}{Cannot~adapt~the~LaTeX~list~label~placement}}
+        \cs_if_exist:NT \enit@boxitem
+          {
+            \patchcmd{\enit@boxitem}{\makelabel}{\IMPEInternalListLabel}{}
+              {\PackageWarningNoLine{impe}{Cannot~adapt~the~enumitem~inline~label~box}}
+          }
+      }
+  }
+\cs_new_protected:Npn \IMPEInternalDeferNumberFormat
+  { \cs_set_protected:Npn \__impe_format_number:nn { } }
+
+\int_const:Nn \c__impe_number_width_sample_int {9}
+\cs_new_protected:Npn \__impe_measure_number:nn #1#2
+  {
+    \group_begin:
+    \cs_set_eq:cN {enit@cv@\@enumctr} \c__impe_number_width_sample_int
+    \cs_set_eq:NN \__impe_format_number:nn \__impe_format_number_digits:nn
+    \__impe_format_number_digits:nn {#1}{#2}
+    \group_end:
+  }
+
+% enumitem redirects value{} to its width samples inside the measurement group.
+% Supply a missing sample only while the IMPE formatter reads the active counter.
+\cs_new_protected:Npn \IMPEInternalMeasureListLabel
+  {
+    \cs_if_exist:cF {enit@cw@\@enumctr}
+      {
+        \cs_if_exist:cF {enit@widest@\@enumctr}
+          {
+            \cs_set_eq:NN \__impe_format_number:nn \__impe_measure_number:nn
+          }
+      }
+  }
+
+% enumitem substitutes a deferred \the\value during label normalization.
+% Defer the formatter in that same group, so it reads the counter at use time.
+\AddToHook{package/enumitem/after}
+  {
+    \patchcmd{\enit@normlabel}{\begingroup}
+      {\begingroup\IMPEInternalDeferNumberFormat}{}
+      {\PackageWarningNoLine{impe}{Cannot~defer~number~formatting~in~enumitem~label~normalization}}
+    \patchcmd{\enit@calcwidth}{\let\enit@elt\enit@getwidth}
+      {\let\enit@elt\enit@getwidth\IMPEInternalMeasureListLabel}{}
+      {\PackageWarningNoLine{impe}{Cannot~adapt~enumitem~label~width~measurement}}
+  }
+
+% Expandable, including in cross-reference writes. The counter keeps its value.
+\cs_new:Npn \__impe_digit_arabic:n #1
+  {\str_if_eq:nnTF {#1}{-}{-}{\char_generate:nn {"0660 + #1}{12}}}
+\cs_new:Npn \__impe_digit_persian:n #1
+  {\str_if_eq:nnTF {#1}{-}{-}{\char_generate:nn {"06F0 + #1}{12}}}
+\cs_new:Npn \__impe_format_number_digits:nn #1#2
+  {
+    \str_case:nnF {#1}
+      {
+        {western}{\int_eval:n {#2}}
+        {arabic-indic}{\exp_args:Ne \str_map_function:nN {\int_eval:n {#2}} \__impe_digit_arabic:n}
+        {persian}{\exp_args:Ne \str_map_function:nN {\int_eval:n {#2}} \__impe_digit_persian:n}
+      }
+      {\int_eval:n {#2}}
+  }
+\cs_new_eq:NN \__impe_format_number:nn \__impe_format_number_digits:nn
+\NewExpandableDocumentCommand \IMPEFormatNumber { O{western} m }
+  {\__impe_format_number:nn {#1}{#2}}
+\ExplSyntaxOff
