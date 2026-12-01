@@ -144,6 +144,6 @@ with fitz.open(path) as pdf:
 
 log = path.with_suffix(".log").read_text(encoding="utf-8", errors="replace")
 for diagnostic in (r"\endL or \endR problem", "Missing character:", "undefined references",
-                   "destination with the same identifier"):
+                   "destination with the same identifier", "Negative labelwidth"):
     assert diagnostic not in log, diagnostic
 print("IMPE-TEST-DECLARED-BIDI-AUDIT-PDF-PASS")

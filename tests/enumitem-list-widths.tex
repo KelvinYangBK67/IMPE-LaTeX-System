@@ -1,0 +1,53 @@
+\documentclass[lang=zh]{impeart}
+\newlength\AuditSampleWidth
+\newcommand\AuditWidth[1]{%
+  \settowidth{\AuditSampleWidth}{#1}%
+  \ifdim\labelwidth=\AuditSampleWidth\else
+    \errmessage{Expected label width \the\AuditSampleWidth, found \the\labelwidth}%
+  \fi
+}
+\let\AuditFormatNumber\IMPEFormatNumber
+\newcommand\AuditNumber[1]{\AuditFormatNumber{1+#1}}
+\newcommand\AuditCounterValue{\value{enumi}}
+
+\begin{document}
+\begin{description}
+  \ifdim\leftmargin=\leftmargini\else
+    \errmessage{Description no longer uses the default left margin}%
+  \fi
+  \item[Term] Definition.
+\end{description}
+
+\begin{enumerate}
+  \AuditWidth{0.}
+  \item Default numeric sample.
+  \begin{enumerate}
+    \AuditWidth{(m)}
+    \item Default alphabetic sample.
+  \end{enumerate}
+\end{enumerate}
+
+\begin{enumerate}[label={\AuditNumber{41}-\arabic*.},widest=123]
+  \AuditWidth{42-123.}
+  \item Explicit literal sample with an independent formatted value.
+\end{enumerate}
+
+\begingroup
+\renewcommand\theenumi{\AuditNumber{\AuditCounterValue}}
+\begin{enumerate}
+  \AuditWidth{10.}
+  \item Formatter and counter access supplied through expandable macros.
+\end{enumerate}
+\endgroup
+
+\begin{enumerate}[label={\textbf{\AuditNumber{\value*}}.}]
+  \AuditWidth{\textbf{10}.}
+  \item Formatter inside a group with enumitem's normalized counter.
+\end{enumerate}
+
+\begin{enumerate}[label={\textbf{\AuditNumber{\value*}}.},widest*=123]
+  \AuditWidth{\textbf{124}.}
+  \item Explicit numeric sample overrides the formatter's fallback.
+\end{enumerate}
+\typeout{IMPE-TEST-ENUMITEM-LIST-WIDTHS-PASS}
+\end{document}

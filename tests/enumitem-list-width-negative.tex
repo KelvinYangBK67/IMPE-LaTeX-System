@@ -1,0 +1,10 @@
+\documentclass[lang=zh]{impeart}
+\newlist{auditcustom}{enumerate}{1}
+\DeclareRobustCommand\AuditRawCounter{\the\value{auditcustomi}}
+% Even alongside IMPE formatting, a raw \value must retain enumitem's error.
+\setlist[auditcustom]{label={\IMPEFormatNumber{\value*}/\AuditRawCounter},leftmargin=*}
+\begin{document}
+\begin{auditcustom}
+  \item This list has no numeric sample for its raw counter.
+\end{auditcustom}
+\end{document}

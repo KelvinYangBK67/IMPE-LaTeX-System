@@ -183,6 +183,7 @@ try {
         "rtl-auto-runs",
         "declared-bidi-lists",
         "declared-bidi-audit",
+        "enumitem-list-widths",
         "bidi-engine-independence",
         "usewriting-api",
         "global-font-priority",
@@ -346,6 +347,7 @@ try {
         'layout-negative-local-page' = 'is not local'
         'layout-negative-direction' = 'reserved but not implemented'
         'layout-negative-incompatible' = 'not compatible'
+        'enumitem-list-width-negative' = 'No default \value for ''auditcustomi'''
     }
     foreach ($name in @($layoutNegativeTests.Keys | Sort-Object)) {
         & $xelatex.Source -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" "tests/$name.tex" | Out-Null
@@ -354,6 +356,11 @@ try {
             Write-Host (($negativeLog -split "`n" | Select-Object -Last 40) -join "`n")
             throw "Layout negative regression did not reject $name correctly (exit $LASTEXITCODE)."
         }
+    }
+    $enumitemWidthLog = Get-Content -LiteralPath (Join-Path $BuildRoot "enumitem-list-widths.log") -Raw
+    if ($enumitemWidthLog -notmatch 'IMPE-TEST-ENUMITEM-LIST-WIDTHS-PASS' -or
+        $enumitemWidthLog -match 'Negative labelwidth|Package impe Warning: Cannot (adapt|defer)') {
+        throw "enumitem width regression failed or reported a list adaptation warning."
     }
     & python (Join-Path $TestRoot "check_declared_bidi_lists.py") (Join-Path $BuildRoot "declared-bidi-lists.pdf")
     if ($LASTEXITCODE -ne 0) { throw "Declared direction and list geometry PDF regression failed." }

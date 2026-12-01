@@ -106,26 +106,51 @@
       {
         \patchcmd{\@item}{\makelabel}{\IMPEInternalListLabel}{}
           {\PackageWarningNoLine{impe}{Cannot~adapt~the~LaTeX~list~label~box}}
-        \patchcmd{\@item}{\box\@labels}{\IMPEInternalPlaceListLabel}{}{}
+        \patchcmd{\@item}{\box\@labels}{\IMPEInternalPlaceListLabel}{}
+          {\PackageWarningNoLine{impe}{Cannot~adapt~the~LaTeX~list~label~placement}}
         \cs_if_exist:NT \enit@boxitem
-          {\patchcmd{\enit@boxitem}{\makelabel}{\IMPEInternalListLabel}{}{}}
+          {
+            \patchcmd{\enit@boxitem}{\makelabel}{\IMPEInternalListLabel}{}
+              {\PackageWarningNoLine{impe}{Cannot~adapt~the~enumitem~inline~label~box}}
+          }
       }
   }
 \cs_new_protected:Npn \IMPEInternalDeferNumberFormat
-  { \cs_set_protected:Npn \IMPEFormatNumber { } }
+  { \cs_set_protected:Npn \__impe_format_number:nn { } }
 
-\int_const:Nn \IMPEInternalNumberWidthSample {9}
+\int_const:Nn \c__impe_number_width_sample_int {9}
+\cs_new_protected:Npn \__impe_measure_number:nn #1#2
+  {
+    \group_begin:
+    \cs_set_eq:cN {enit@cv@\@enumctr} \c__impe_number_width_sample_int
+    \cs_set_eq:NN \__impe_format_number:nn \__impe_format_number_digits:nn
+    \__impe_format_number_digits:nn {#1}{#2}
+    \group_end:
+  }
+
+% enumitem redirects value{} to its width samples inside the measurement group.
+% Supply a missing sample only while the IMPE formatter reads the active counter.
+\cs_new_protected:Npn \IMPEInternalMeasureListLabel
+  {
+    \cs_if_exist:cF {enit@cw@\@enumctr}
+      {
+        \cs_if_exist:cF {enit@widest@\@enumctr}
+          {
+            \cs_set_eq:NN \__impe_format_number:nn \__impe_measure_number:nn
+          }
+      }
+  }
 
 % enumitem substitutes a deferred \the\value during label normalization.
 % Defer the formatter in that same group, so it reads the counter at use time.
-% Give formatted labels a width sample without replacing enumitem's built-in
-% samples for ordinary labels or an explicit widest* value.
 \AddToHook{package/enumitem/after}
   {
     \patchcmd{\enit@normlabel}{\begingroup}
-      {\begingroup\IMPEInternalDeferNumberFormat}{}{}
-    \patchcmd{\enit@calcwidth}{\enit@valueerror\@enumctr}
-      {\IMPEInternalNumberWidthSample}{}{}
+      {\begingroup\IMPEInternalDeferNumberFormat}{}
+      {\PackageWarningNoLine{impe}{Cannot~defer~number~formatting~in~enumitem~label~normalization}}
+    \patchcmd{\enit@calcwidth}{\let\enit@elt\enit@getwidth}
+      {\let\enit@elt\enit@getwidth\IMPEInternalMeasureListLabel}{}
+      {\PackageWarningNoLine{impe}{Cannot~adapt~enumitem~label~width~measurement}}
   }
 
 % Expandable, including in cross-reference writes. The counter keeps its value.
@@ -133,7 +158,7 @@
   {\str_if_eq:nnTF {#1}{-}{-}{\char_generate:nn {"0660 + #1}{12}}}
 \cs_new:Npn \__impe_digit_persian:n #1
   {\str_if_eq:nnTF {#1}{-}{-}{\char_generate:nn {"06F0 + #1}{12}}}
-\NewExpandableDocumentCommand \IMPEFormatNumber { O{western} m }
+\cs_new:Npn \__impe_format_number_digits:nn #1#2
   {
     \str_case:nnF {#1}
       {
@@ -143,4 +168,7 @@
       }
       {\int_eval:n {#2}}
   }
+\cs_new_eq:NN \__impe_format_number:nn \__impe_format_number_digits:nn
+\NewExpandableDocumentCommand \IMPEFormatNumber { O{western} m }
+  {\__impe_format_number:nn {#1}{#2}}
 \ExplSyntaxOff
