@@ -242,7 +242,11 @@
         \cs_new_eq:cc {__bidi_native_#1:n} {#1}
         \cs_set_protected:cpn {#1} ##1
           {
-            \__bidi_end_run:
+            \mode_if_horizontal:T
+              {
+                \bool_lazy_or:nnT {\l__bidi_label_bool} {!\mode_if_inner_p:}
+                  {\__bidi_end_run:}
+              }
             \use:c {__bidi_native_#1:n}
               {\bool_set_true:N \g__bidi_suppress_bool ##1}
           }

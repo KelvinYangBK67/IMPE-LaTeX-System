@@ -180,6 +180,9 @@
     \providecommand{\IMPEListLineStretch}{1.35}
     \setlist[enumerate]{
       labelindent=2em,
+      % enumitem temporarily redirects value{} while measuring a label.
+      % Supply a numeric sample as well as a formatted label width.
+      widest*=9,
       leftmargin=*,
       align=left,
       labelsep=0.5em,

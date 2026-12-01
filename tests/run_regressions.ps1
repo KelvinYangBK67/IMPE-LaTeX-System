@@ -182,6 +182,7 @@ try {
         "rtl-writing-model",
         "rtl-auto-runs",
         "declared-bidi-lists",
+        "declared-bidi-audit",
         "bidi-engine-independence",
         "usewriting-api",
         "global-font-priority",
@@ -257,7 +258,7 @@ try {
     )
 
     foreach ($name in $tests) {
-        $passes = if ($name -in @("hyperlink-anchors", "index-native-preloaded", "index-native-multiple")) { 3 } elseif ($name -eq "feature-api-compat") { 2 } else { 1 }
+        $passes = if ($name -in @("hyperlink-anchors", "index-native-preloaded", "index-native-multiple")) { 3 } elseif ($name -in @("feature-api-compat", "declared-bidi-audit")) { 2 } else { 1 }
         foreach ($pass in 1..$passes) {
             Write-Host "Running $name (pass $pass of $passes)..."
             $texInput = "tests/$name.tex"
@@ -356,6 +357,8 @@ try {
     }
     & python (Join-Path $TestRoot "check_declared_bidi_lists.py") (Join-Path $BuildRoot "declared-bidi-lists.pdf")
     if ($LASTEXITCODE -ne 0) { throw "Declared direction and list geometry PDF regression failed." }
+    & python (Join-Path $TestRoot "check_declared_bidi_audit.py") (Join-Path $BuildRoot "declared-bidi-audit.pdf")
+    if ($LASTEXITCODE -ne 0) { throw "Nested labels, serial numbers or counter references failed PDF regression." }
     $pozhehaoLog = Get-Content -LiteralPath (Join-Path $BuildRoot "xecjk-pozhehao.log") -Raw
     if ($pozhehaoLog -notmatch 'IMPE-TEST-POZHEHAO(?:-LEGACY)?-PASS' -or
         $pozhehaoLog -match '\\endL or \\endR problem' -or
