@@ -52,6 +52,10 @@
         \else:\__bidi_set_base:n {ltr}\fi:
         \bool_gset_true:N \g__engine_paragraph_start_bool
       }
+    \AddToHook{cmd/bidi@RTL@everypar/after}[impe/empty-direction-boundary]
+      {
+        \int_compare:nNnT {\lastnodetype} = {10} {\kern0pt\relax}
+      }
   }
 \cs_new_protected:Npn \__engine_dispatch:nn #1#2
   {
@@ -67,8 +71,9 @@
                 {
                   \bool_gset_false:N \g__engine_paragraph_start_bool
                   \str_if_eq:nnT {#1}{boundary}
-                    {\int_compare:nNnT {\lastnodetype} = {10}
-                       {\bool_set_true:N \l__engine_start_boundary_bool}}
+                    {\int_compare:nNnT {\lastnodetype} = {12}
+                       {\dim_compare:nNnT {\lastkern} = {0pt}
+                          {\bool_set_true:N \l__engine_start_boundary_bool}}}
                 }
             }
           \__bidi_transition:nn {#1}{#2}

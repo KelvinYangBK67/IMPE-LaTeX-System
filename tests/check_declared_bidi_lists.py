@@ -63,6 +63,8 @@ with fitz.open(path) as pdf:
     two_em = 2 * chinese[0][3]
     close(chinese[0][0], left + two_em)
     close(marker_chars(page_rows, "中文不縮")[0][0], left)
+    math_prefix = [c for c in row_for(page_rows, "數學開頭")[1] if c[2].strip()][:2]
+    assert math_prefix[1][0] > math_prefix[0][1] + 2.0, math_prefix
     close(marker_chars(page_rows, "Indent")[0][0], left + two_em)
     close(marker_chars(page_rows, "CustomSpacing")[0][0], left + 13 * 72 / 72.27)
     close(row_for(page_rows, "ArabicLead")[1][0][0], left)
@@ -70,6 +72,7 @@ with fitz.open(path) as pdf:
     close(row_for(page_rows, "Mixed")[1][3][0], marker_chars(page_rows, "WrapOne")[0][0])
     close(marker_chars(page_rows, "NextOne")[0][0], marker_chars(page_rows, "WrapOne")[0][0])
     close(marker_chars(page_rows, "NestedOne")[0][0], marker_chars(page_rows, "NestedWrap")[0][0])
+    close(row_for(page_rows, "NestedOne")[1][0][0], marker_chars(page_rows, "NextOne")[0][0] + two_em)
     close(marker_chars(page_rows, "BulletOne")[0][0], marker_chars(page_rows, "BulletWrap")[0][0])
     close(row_for(page_rows, "BulletOne")[1][0][0], left + two_em)
     close(row_for(page_rows, "OverrideOne")[1][0][0], left + 7 * 72 / 72.27)
