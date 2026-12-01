@@ -60,4 +60,41 @@
 \item \begin{RTL} OverrideRight\\WrapRight\end{RTL}
 \item BackLeft
 \end{enumerate}
+\newpage
+\noindent ListEdge\par
+中文缩进 ListParagraph\par
+\begin{enumerate}[widest=123]
+  \setcounter{enumi}{122}
+  \item FirstEnum\newline FirstWrap
+  \begin{enumerate}
+    \item SecondEnum
+    \begin{enumerate}
+      \item ThirdEnum\newline WrapEnumThird
+    \end{enumerate}
+  \end{enumerate}
+  \begin{itemize}
+    \item MixedBullet
+    \begin{enumerate}
+      \item MixedEnum\newline WrapEnumMixed
+    \end{enumerate}
+    \begin{enumerate}[labelindent=7pt]
+      \item NestedOverride
+    \end{enumerate}
+  \end{itemize}
+\end{enumerate}
+\begin{itemize}
+  \item FirstBullet
+  \begin{itemize}
+    \item SecondBullet
+    \begin{itemize}
+      \item ThirdBullet\newline WrapBulletThird
+    \end{itemize}
+  \end{itemize}
+  \begin{enumerate}
+    \item MixedNumber
+    \begin{itemize}
+      \item MixedDot\newline WrapDotMixed
+    \end{itemize}
+  \end{enumerate}
+\end{itemize}
 \end{document}

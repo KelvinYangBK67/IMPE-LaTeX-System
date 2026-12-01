@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{nextbook}[2026/12/01 v1.1.3 Compatibility alias for impebook]
+\ProvidesClass{nextbook}[2026/12/01 v1.1.4 Compatibility alias for impebook]
 
 \makeatletter
 \DeclareOption*{\PassOptionsToClass{\CurrentOption}{impebook}}

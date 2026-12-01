@@ -1,0 +1,72 @@
+\UseWriting{[file=FandolSong-Regular.otf]chinese}
+\UseTemplateSet{features={hyperlinks}}
+\AddToHook{cmd/@starttoc/before}{\noindent TocEdge\par}
+
+\ifdefined\chapter
+  \let\TocFirst\chapter
+  \let\TocSecond\section
+  \let\TocThird\subsection
+  \let\TocFourth\subsubsection
+  \let\TocFifth\paragraph
+  \def\TocFirstCounter{chapter}
+  \def\TocSecondCounter{section}
+\else
+  \let\TocFirst\section
+  \let\TocSecond\subsection
+  \let\TocThird\subsubsection
+  \let\TocFourth\paragraph
+  \let\TocFifth\subparagraph
+  \def\TocFirstCounter{section}
+  \def\TocSecondCounter{subsection}
+\fi
+
+% A preamble override can keep the default renderer and customize one entry.
+\setcounter{tocdepth}{5}
+\makeatletter
+\newif\ifAuditTocOverride
+\DeclareRobustCommand\AuditEnableTocOverride{\AuditTocOverridetrue}
+\let\AuditDefaultSubsection\l@subsection
+\renewcommand*\l@subsection[2]{%
+  \ifAuditTocOverride
+    \@dottedtocline{2}{6em}{3em}{#1}{#2}%
+  \else
+    \AuditDefaultSubsection{#1}{#2}%
+  \fi
+}
+\makeatother
+
+\begin{document}
+\renewcommand\contentsname{目录}
+\setcounter{secnumdepth}{5}
+\tableofcontents
+\clearpage
+\part{PartEntry}
+\TocFirst{TopShort}
+\TocSecond{SecondShort}
+\TocThird{ThirdEntry}
+\TocFourth{FourthEntry}
+\TocFifth{FifthEntry} 中文内容。
+\ifdefined\chapter
+  \subparagraph{SixthEntry} 中文内容。
+\fi
+\phantomsection
+\addcontentsline{toc}{\TocSecondCounter}{SecondUnnumbered}
+\phantomsection
+\addcontentsline{toc}{\TocFirstCounter}{TopUnnumbered}
+\setcounter{\TocFirstCounter}{1234}
+\TocFirst[TopLong 这是一个用于测试自动换行的中文目录标题。
+  alignment across multiple lines with the same title column for every continuation line]{TopLong}
+\label{top-long}
+\setcounter{\TocSecondCounter}{67890}
+\TocSecond[SecondLong 这是一个用于测试较长编号的中文目录标题。
+  alignment across multiple lines with the same title column for every continuation line]{SecondLong}
+\label{second-long}
+\begingroup
+\renewcommand\thesubsection{345.67}
+\subsection{NumericSubsection}
+\endgroup
+\addtocontents{toc}{\protect\AuditEnableTocOverride}
+\phantomsection
+\addcontentsline{toc}{subsection}{\protect\numberline{99}UserTocOverride}
+\noindent Refer to \ref{top-long} and \ref{second-long}.
+\end{document}

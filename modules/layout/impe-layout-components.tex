@@ -98,6 +98,9 @@
   \let\numberline\NextLayoutTocNumberline
 }
 
+% enumitem evaluates the default after LaTeX enters the new list depth.
+\newcommand{\IMPEInternalListLabelIndent}{\ifnum\@listdepth>\@ne 0pt\else 2em\fi}
+
 \makeatother
 
 \cs_new_protected:cpn { __layout_component_page_a4_1in: }
@@ -179,7 +182,7 @@
       {\endlist}
     \providecommand{\IMPEListLineStretch}{1.35}
     \setlist[enumerate]{
-      labelindent=2em,
+      labelindent=\IMPEInternalListLabelIndent,
       leftmargin=*,
       align=left,
       labelsep=0.5em,
@@ -192,7 +195,7 @@
       before=\setstretch{\IMPEListLineStretch}
     }
     \setlist[itemize]{
-      labelindent=2em,
+      labelindent=\IMPEInternalListLabelIndent,
       leftmargin=*,
       align=left,
       labelsep=0.5em,

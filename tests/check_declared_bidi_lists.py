@@ -53,8 +53,33 @@ def amiri_words(page, y):
     return [sorted(word) for word in words]
 
 
+def check_list_depth(page):
+    page_rows = rows(page)
+    left = marker_chars(page_rows, "ListEdge")[0][0]
+    paragraph = row_for(page_rows, "ListParagraph")[1][0]
+    first_label = row_for(page_rows, "FirstEnum")[1]
+    close(paragraph[0], left + 2 * paragraph[3])
+    close(first_label[0][0], paragraph[0])
+    assert content(first_label).startswith("123."), first_label
+    close(row_for(page_rows, "FirstBullet")[1][0][0], paragraph[0])
+    for parent, child in (
+        ("FirstEnum", "SecondEnum"), ("SecondEnum", "ThirdEnum"),
+        ("FirstEnum", "MixedBullet"), ("MixedBullet", "MixedEnum"),
+        ("FirstBullet", "SecondBullet"), ("SecondBullet", "ThirdBullet"),
+        ("FirstBullet", "MixedNumber"), ("MixedNumber", "MixedDot"),
+    ):
+        close(row_for(page_rows, child)[1][0][0], marker_chars(page_rows, parent)[0][0])
+    for first, wrap in (("FirstEnum", "FirstWrap"), ("ThirdEnum", "WrapEnumThird"),
+                        ("MixedEnum", "WrapEnumMixed"), ("ThirdBullet", "WrapBulletThird"),
+                        ("MixedDot", "WrapDotMixed")):
+        close(marker_chars(page_rows, first)[0][0], marker_chars(page_rows, wrap)[0][0])
+    override = row_for(page_rows, "NestedOverride")[1][0][0]
+    close(override, marker_chars(page_rows, "MixedBullet")[0][0] + 7 * 72 / 72.27)
+
+
 path = Path(sys.argv[1])
 with fitz.open(path) as pdf:
+    check_list_depth(pdf[2])
     page = pdf[0]
     page_rows = rows(page)
     ref = rows(pdf[1])
@@ -72,7 +97,7 @@ with fitz.open(path) as pdf:
     close(row_for(page_rows, "Mixed")[1][3][0], marker_chars(page_rows, "WrapOne")[0][0])
     close(marker_chars(page_rows, "NextOne")[0][0], marker_chars(page_rows, "WrapOne")[0][0])
     close(marker_chars(page_rows, "NestedOne")[0][0], marker_chars(page_rows, "NestedWrap")[0][0])
-    close(row_for(page_rows, "NestedOne")[1][0][0], marker_chars(page_rows, "NextOne")[0][0] + two_em)
+    close(row_for(page_rows, "NestedOne")[1][0][0], marker_chars(page_rows, "NextOne")[0][0])
     close(marker_chars(page_rows, "BulletOne")[0][0], marker_chars(page_rows, "BulletWrap")[0][0])
     close(row_for(page_rows, "BulletOne")[1][0][0], left + two_em)
     close(row_for(page_rows, "OverrideOne")[1][0][0], left + 7 * 72 / 72.27)

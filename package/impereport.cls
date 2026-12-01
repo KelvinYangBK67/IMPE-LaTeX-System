@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{impereport}[2026/12/01 v1.1.3 IMPE class for report]
+\ProvidesClass{impereport}[2026/12/01 v1.1.4 IMPE class for report]
 \def\IMPEClassBase{report}
 \def\IMPEClassBeamerTag{beamer}
 \def\IMPEClassLayoutEn{en_report}
