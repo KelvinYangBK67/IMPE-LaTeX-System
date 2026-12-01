@@ -49,6 +49,10 @@ def check_columns(rows, article):
         assert start > 0, (marker, chars)
         close(chars[0][0], left + level * em)
 
+    _, override, start = row_for(rows, "UserTocOverride")
+    assert content(override[:start]) == "99", override
+    close(override[0][0], left + 6 * em)
+
     _, part, index = row_for(rows, "PartEntry")
     close(part[0][0], left)
     assert index > 0 and part[index][3] > em, part

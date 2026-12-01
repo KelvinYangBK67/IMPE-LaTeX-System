@@ -98,7 +98,7 @@
 
 \newcommand{\NextUiZhApplySectionNumbering}{%
   \setcounter{secnumdepth}{3}%
-  \setcounter{tocdepth}{3}%
+  \@ifclassloaded{beamer}{\setcounter{tocdepth}{3}}{}%
   \renewcommand{\thesection}{\zhnumber{\arabic{section}}}%
   \renewcommand{\thesubsection}{（\zhnumber{\arabic{subsection}}）}%
   \renewcommand{\thesubsubsection}{\arabic{subsubsection}.}%
@@ -196,6 +196,7 @@
 \newcommand{\NextUiZhApplyTocSpacing}{%
   \@ifclassloaded{beamer}{}{%
     \@ifundefined{@dottedtocline}{}{%
+      \setcounter{tocdepth}{3}%
       \@ifundefined{chapter}{%
         \renewcommand*{\l@section}{\NextUiZhDottedTocLine{1}{0em}{2.3em}}%
         \renewcommand*{\l@subsection}{\NextUiZhDottedTocLine{2}{1em}{3.2em}}%
@@ -212,11 +213,6 @@
       }%
     }%
   }%
-}
-
-\newcommand{\NextUiZhApplySectionFormat}{%
-  \NextUiZhApplySectionNumbering
-  \NextUiZhApplyTocSpacing
 }
 
 \newcommand{\NextUiZhApplyCaptionFormat}{%
@@ -286,6 +282,9 @@
   }%
 }
 
+% Set TOC defaults before packages and author settings in the preamble.
+\NextUiZhApplyTocSpacing
+
 \AtBeginDocument{%
   \NextUiZhSetName{abstractname}{摘要}%
   \NextUiZhSetName{contentsname}{目錄}%
@@ -297,7 +296,7 @@
   \@ifundefined{refname}{}{\renewcommand{\refname}{參考文獻}}%
   \@ifundefined{AgendaTitle}{}{\renewcommand{\AgendaTitle}{目錄}}%
   \NextUiZhApplyDate
-  \NextUiZhApplySectionFormat
+  \NextUiZhApplySectionNumbering
   \NextUiZhApplyCaptionFormat
   \NextUiZhPatchStarredToc
   \@ifclassloaded{book}{%
