@@ -41,16 +41,54 @@
 % A primitive hbox has its own horizontal list. Direction ends written
 % there cannot close a node in its parent. Native inline commands inside
 % restricted lists still provide their own balanced direction nodes.
+\bool_new:N \g__engine_paragraph_start_bool
+\bool_new:N \l__engine_start_boundary_bool
+\cs_new_protected:Npn \__engine_bidi_set_paragraph_base: {}
+\sys_if_engine_xetex:T
+  {
+    \cs_set_protected:Npn \__engine_bidi_set_paragraph_base:
+      {
+        \use:c {if@RTL}\__bidi_set_base:n {rtl}
+        \else:\__bidi_set_base:n {ltr}\fi:
+        \bool_gset_true:N \g__engine_paragraph_start_bool
+      }
+  }
 \cs_new_protected:Npn \__engine_dispatch:nn #1#2
-  {\ifinner \else \__bidi_transition:nn {#1}{#2}\fi}
+  {
+    \bool_set_false:N \l__engine_start_boundary_bool
+    \mode_if_horizontal:T
+      {
+        \ifinner
+          \bool_if:NT \l__bidi_label_bool {\__bidi_transition:nn {#1}{#2}}
+        \else
+          \str_if_eq:nnF {#2}{boundary}
+            {
+              \bool_if:NT \g__engine_paragraph_start_bool
+                {
+                  \bool_gset_false:N \g__engine_paragraph_start_bool
+                  \str_if_eq:nnT {#1}{boundary}
+                    {\int_compare:nNnT {\lastnodetype} = {10}
+                       {\bool_set_true:N \l__engine_start_boundary_bool}}
+                }
+            }
+          \__bidi_transition:nn {#1}{#2}
+        \fi
+      }
+  }
+% xeCJK treats a TeX--XeT direction node like a math boundary. At
+% paragraph start there is no preceding inline content to separate.
+\cs_new_protected:Npn \__engine_cjk_boundary_glue:
+  {\bool_if:NF \l__engine_start_boundary_bool {\xeCJK_check_for_glue:}}
 \prop_new:N \g__engine_mirror_prop
 \cs_new_protected:Npn \__engine_unicode_mirror:nn #1#2
   {\prop_gput:Nee \g__engine_mirror_prop {\int_eval:n {#1}} {\int_eval:n {#2}}}
-\cs_new_protected:Npn \__engine_mirror_delimiter:
+\cs_new_protected:Npn \__engine_mirror_delimiter:n #1
   {
     \mode_if_horizontal:T
       {
-        \ifinner \else \exp_after:wN \__engine_mirror_outer: \fi
+        \bool_lazy_or:nnT {\l__bidi_label_bool}
+          {\int_compare_p:nNn {#1} = {0} && !\mode_if_inner_p:}
+          {\__engine_mirror_outer:}
       }
   }
 \cs_new_protected:Npn \__engine_mirror_outer:
@@ -89,6 +127,8 @@
       {
         \tl_set:Nx \l__engine_tokens_tl
           {\exp_not:v {__engine_saved_\use:c {__engine_original_#1}/\use:c {__engine_original_#2}}}
+        \tl_replace_once:Nnn \l__engine_tokens_tl
+          {\xeCJK_check_for_glue:}{\__engine_cjk_boundary_glue:}
         \tl_set:Nx \l__engine_event_tl
           {\exp_not:N \__engine_dispatch:nn
             {\use:c {__engine_direction_#1}}{\use:c {__engine_direction_#2}}}
@@ -100,12 +140,10 @@
             \tl_put_left:Nn \l__engine_tokens_tl {\__font_leave_range:}
           }
           {\tl_put_left:NV \l__engine_tokens_tl \l__engine_event_tl}
-        \int_compare:nNnT {\use:c {__engine_original_#2}} = {0}
+        \int_compare:nNnT {\exp_args:Ne \str_count:n {\use:c {__engine_direction_#2}}} > {3}
           {
-            \int_compare:nNnT {\exp_args:Ne \str_count:n {\use:c {__engine_direction_#2}}} > {3}
-              {
-                \tl_put_right:Nn \l__engine_tokens_tl {\__engine_mirror_delimiter:}
-              }
+            \tl_put_right:Nx \l__engine_tokens_tl
+              {\exp_not:N \__engine_mirror_delimiter:n {\use:c {__engine_original_#2}}}
           }
         \XeTeXinterchartoks #1 \c_space_tl #2 = \expandafter {\l__engine_tokens_tl}
       }
@@ -190,24 +228,6 @@
     \fi
     \AddToHook{begindocument/end}[impe/engine-adapter]{\__engine_initialize:}
   }
-\AddToHook{env/LTR/begin}[impe/font-bidi-explicit-ltr]
-  { \tl_set:Nn \l__bidi_explicit_base_tl {ltr} }
-\AddToHook{env/RTL/begin}[impe/font-bidi-explicit-rtl]
-  { \tl_set:Nn \l__bidi_explicit_base_tl {rtl} }
-\sys_if_engine_xetex:T
-  {
-    \cs_if_exist:NT \setLTR
-      {
-        \AddToHook{cmd/setLTR/after}[impe/font-bidi-explicit-ltr]
-          { \tl_set:Nn \l__bidi_explicit_base_tl {ltr} }
-      }
-    \cs_if_exist:NT \setRTL
-      {
-        \AddToHook{cmd/setRTL/after}[impe/font-bidi-explicit-rtl]
-          { \tl_set:Nn \l__bidi_explicit_base_tl {rtl} }
-      }
-  }
-
 % Native inline embeddings own their direction nodes. Suspend only the
 % controller within their argument; font routing continues normally.
 \cs_new_protected:Npn \__bidi_wrap_native:n #1

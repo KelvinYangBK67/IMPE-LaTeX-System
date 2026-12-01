@@ -1,0 +1,64 @@
+\RequirePackage{etoolbox}
+\makeatletter
+\ExplSyntaxOn
+\bool_new:N \l__impe_list_active_bool
+\bool_new:N \l__impe_list_rtl_bool
+\cs_new_protected:Npn \__impe_list_capture:
+  {
+    \bool_set_true:N \l__impe_list_active_bool
+    \if@RTL\bool_set_true:N \l__impe_list_rtl_bool
+    \else:\bool_set_false:N \l__impe_list_rtl_bool\fi:
+  }
+\cs_new_protected:Npn \__impe_list_label:n #1
+  {
+    \bool_if:NTF \l__impe_list_active_bool
+      {
+        \hbox
+          {
+            \__bidi_push_paragraph:
+            \bool_set_true:N \l__bidi_label_bool
+            \bool_if:NTF \l__impe_list_rtl_bool
+              {\__bidi_set_base:n {rtl}\__engine_bidi_begin_r:}
+              {\__bidi_set_base:n {ltr}}
+            #1
+            \__bidi_end_paragraph:
+            \bool_if:NT \l__impe_list_rtl_bool {\__engine_bidi_end_r:}
+            \__bidi_pop_paragraph:
+          }
+      }
+      {#1}
+  }
+\cs_new_protected:Npn \IMPEInternalListLabel #1
+  {\makelabel{\__impe_list_label:n {#1}}}
+\sys_if_engine_xetex:T
+  {
+    \clist_map_inline:nn {enumerate,itemize,description}
+      {\AddToHook{env/#1/begin}[impe/list-context]{\__impe_list_capture:}}
+    % A forced line break has trailing stretch glue. Keep that glue in
+    % the paragraph base so an opposite-direction run cannot absorb it.
+    \AddToHook{cmd/@gnewline/before}[impe/list-context]
+      {\mode_if_horizontal:T {\bool_if:NT \g__bidi_auto_paragraph_bool {\__bidi_end_run:}}}
+    \AddToHook{begindocument/end}[impe/list-context]
+      {
+        \patchcmd{\@item}{\makelabel}{\IMPEInternalListLabel}{}
+          {\PackageWarningNoLine{impe}{Cannot~adapt~the~LaTeX~list~label~box}}
+        \cs_if_exist:NT \enit@boxitem
+          {\patchcmd{\enit@boxitem}{\makelabel}{\IMPEInternalListLabel}{}{}}
+      }
+  }
+% Expandable, including in cross-reference writes. The counter keeps its value.
+\cs_new:Npn \__impe_digit_arabic:n #1
+  {\str_if_eq:nnTF {#1}{-}{-}{\char_generate:nn {"0660 + #1}{12}}}
+\cs_new:Npn \__impe_digit_persian:n #1
+  {\str_if_eq:nnTF {#1}{-}{-}{\char_generate:nn {"06F0 + #1}{12}}}
+\NewExpandableDocumentCommand \IMPEFormatNumber { O{western} m }
+  {
+    \str_case:nnF {#1}
+      {
+        {western}{\int_eval:n {#2}}
+        {arabic-indic}{\exp_args:Ne \str_map_function:nN {\int_eval:n {#2}} \__impe_digit_arabic:n}
+        {persian}{\exp_args:Ne \str_map_function:nN {\int_eval:n {#2}} \__impe_digit_persian:n}
+      }
+      {\int_eval:n {#2}}
+  }
+\ExplSyntaxOff

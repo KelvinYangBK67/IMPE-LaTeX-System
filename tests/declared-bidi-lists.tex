@@ -1,0 +1,50 @@
+\documentclass[lang=zh]{impeart}
+\UseWriting{[file=FandolSong-Regular.otf]chinese}
+\newfontfamily\DirectionArabic[Script=Arabic]{Amiri-Regular.ttf}
+\begin{document}
+\noindent Baseline\par
+中文普通\par
+\noindent 中文不縮\par
+\indent Indent\par
+{\parindent=13pt CustomSpacing\par}
+\noindent{\DirectionArabic العربية} ArabicLead\par
+\noindent{\DirectionArabic العربية}\par
+\section{Lists}
+\begin{enumerate}[widest=123]
+\setcounter{enumi}{11}
+\item {\DirectionArabic كَتَبَ} Mixed 中文。\newline WrapOne
+\par SecondParagraph
+\item NextOne
+\begin{itemize}
+\item NestedOne\newline NestedWrap
+\end{itemize}
+\end{enumerate}
+\begin{itemize}\item BulletOne\newline BulletWrap\end{itemize}
+\begin{itemize}[labelindent=7pt,leftmargin=*]\item OverrideOne\end{itemize}
+\begin{description}
+\item[{\DirectionArabic كَتَبَ، يَكْتُبُ، كِتَابَةٌ}] DescriptionOne
+\end{description}
+\begin{RTL}
+\begin{enumerate}[widest=123]
+\item RtlOne\newline RtlWrap
+\setcounter{enumi}{11}\item RtlTwelve
+\setcounter{enumi}{122}\item RtlHundred
+\item[{\DirectionArabic\IMPEFormatNumber[arabic-indic]{123}}.] ArabicDigits
+\item[{\DirectionArabic\IMPEFormatNumber[persian]{123}}.] PersianDigits
+\item[(\IMPEFormatNumber{123})] CustomLabel
+\end{enumerate}
+\noindent RTLSecond 中文 123\par
+\begin{LTR}\noindent NestedLTR\par\end{LTR}
+\noindent RestoredRTL\par
+\end{RTL}
+\noindent RestoredLTR\par
+\newpage
+\noindent RefFirst {\DirectionArabic كَتَبَ}\par
+\noindent RefSecond {\DirectionArabic يَكْتُبُ}\par
+\noindent RefThird {\DirectionArabic كِتَابَةٌ}\par
+\ExplSyntaxOn
+\str_if_eq:eeF {\IMPEFormatNumber{12+111}} {123} {\errmessage{Western~format}}
+\str_if_eq:eeF {\IMPEFormatNumber[arabic-indic]{-123}} {-١٢٣} {\errmessage{Arabic~format}}
+\str_if_eq:eeF {\IMPEFormatNumber[persian]{123}} {۱۲۳} {\errmessage{Persian~format}}
+\ExplSyntaxOff
+\end{document}

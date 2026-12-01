@@ -34,8 +34,8 @@
 \noindent A א A\par
 \noindent א A
 \ExplSyntaxOn
-\bool_if:NF \g__bidi_paragraph_rtl_bool
-  {\PackageError{impe-test}{First~strong~RTL~not~selected}{}}
+\bool_if:NT \g__bidi_paragraph_rtl_bool
+  {\PackageError{impe-test}{Strong~RTL~text~changed~the~default~LTR~base}{}}
 \ExplSyntaxOff
 \par
 \begin{LTR}

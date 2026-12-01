@@ -1,0 +1,93 @@
+"""Assert glyph order, list alignment and paragraph origins in the PDF."""
+import sys
+from pathlib import Path
+
+import fitz
+
+
+def rows(page):
+    result = {}
+    for block in page.get_text("rawdict")["blocks"]:
+        for line in block.get("lines", []):
+            for span in line["spans"]:
+                for char in span["chars"]:
+                    x, y = char["origin"]
+                    result.setdefault(round(y, 1), []).append((x, char["bbox"][2], char["c"], span["size"]))
+    return {y: sorted(chars) for y, chars in result.items()}
+
+
+def content(chars):
+    return "".join(char[2] for char in chars)
+
+
+def row_for(page_rows, marker):
+    hits = [(y, chars) for y, chars in page_rows.items() if marker in content(chars)]
+    assert len(hits) == 1, (marker, hits)
+    return hits[0]
+
+
+def marker_chars(page_rows, marker):
+    _, chars = row_for(page_rows, marker)
+    start = content(chars).index(marker)
+    return chars[start : start + len(marker)]
+
+
+def close(actual, expected):
+    assert abs(actual - expected) < 0.6, (actual, expected)
+
+
+def amiri_words(page, y):
+    glyphs = sorted(
+        (c[2][0], c[1], c[0])
+        for span in page.get_texttrace()
+        if "Amiri" in span["font"]
+        for c in span["chars"]
+        if abs(c[2][1] - y) < 0.15
+    )
+    words = [[]]
+    for _, gid, scalar in glyphs:
+        if scalar == 0x60C:
+            words.append([])
+        elif scalar != 0x20:
+            words[-1].append(gid)
+    return [sorted(word) for word in words]
+
+
+path = Path(sys.argv[1])
+with fitz.open(path) as pdf:
+    page = pdf[0]
+    page_rows = rows(page)
+    ref = rows(pdf[1])
+    left = marker_chars(page_rows, "Baseline")[0][0]
+    chinese = marker_chars(page_rows, "中文普通")
+    two_em = 2 * chinese[0][3]
+    close(chinese[0][0], left + two_em)
+    close(marker_chars(page_rows, "中文不縮")[0][0], left)
+    close(marker_chars(page_rows, "Indent")[0][0], left + two_em)
+    close(marker_chars(page_rows, "CustomSpacing")[0][0], left + 13 * 72 / 72.27)
+    close(row_for(page_rows, "ArabicLead")[1][0][0], left)
+    close(marker_chars(page_rows, "12.")[0][0], left + two_em)
+    close(row_for(page_rows, "Mixed")[1][3][0], marker_chars(page_rows, "WrapOne")[0][0])
+    close(marker_chars(page_rows, "NextOne")[0][0], marker_chars(page_rows, "WrapOne")[0][0])
+    close(marker_chars(page_rows, "NestedOne")[0][0], marker_chars(page_rows, "NestedWrap")[0][0])
+    close(marker_chars(page_rows, "BulletOne")[0][0], marker_chars(page_rows, "BulletWrap")[0][0])
+    close(row_for(page_rows, "BulletOne")[1][0][0], left + two_em)
+    close(row_for(page_rows, "OverrideOne")[1][0][0], left + 7 * 72 / 72.27)
+    for marker, number in (("RtlOne", ".1"), ("RtlTwelve", ".12"),
+                           ("RtlHundred", ".123"), ("ArabicDigits", ".١٢٣"),
+                           ("PersianDigits", ".۱۲۳"), ("CustomLabel", "(123)")):
+        _, chars = row_for(page_rows, marker)
+        assert "".join(content(chars).split()).endswith(number), content(chars)
+    close(marker_chars(page_rows, "RtlOne")[-1][1], marker_chars(page_rows, "RtlWrap")[-1][1])
+    close(marker_chars(page_rows, "RtlOne")[-1][1], marker_chars(page_rows, "RtlTwelve")[-1][1])
+    close(marker_chars(page_rows, "NestedLTR")[0][0], left)
+    close(marker_chars(page_rows, "RestoredLTR")[0][0], left)
+    assert marker_chars(page_rows, "RestoredRTL")[0][0] > left + 200
+    description_y, _ = row_for(page_rows, "DescriptionOne")
+    expected = [amiri_words(pdf[1], row_for(ref, marker)[0])[0]
+                for marker in ("RefThird", "RefSecond", "RefFirst")]
+    assert all(expected) and amiri_words(page, description_y) == expected
+
+log = path.with_suffix(".log").read_text(encoding="utf-8", errors="replace")
+assert r"\endL or \endR problem" not in log
+print("IMPE-TEST-DECLARED-BIDI-LISTS-PDF-PASS")

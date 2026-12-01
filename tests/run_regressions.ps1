@@ -181,6 +181,7 @@ try {
         "font-mode-aliases",
         "rtl-writing-model",
         "rtl-auto-runs",
+        "declared-bidi-lists",
         "bidi-engine-independence",
         "usewriting-api",
         "global-font-priority",
@@ -353,6 +354,8 @@ try {
             throw "Layout negative regression did not reject $name correctly (exit $LASTEXITCODE)."
         }
     }
+    & python (Join-Path $TestRoot "check_declared_bidi_lists.py") (Join-Path $BuildRoot "declared-bidi-lists.pdf")
+    if ($LASTEXITCODE -ne 0) { throw "Declared direction and list geometry PDF regression failed." }
     $pozhehaoLog = Get-Content -LiteralPath (Join-Path $BuildRoot "xecjk-pozhehao.log") -Raw
     if ($pozhehaoLog -notmatch 'IMPE-TEST-POZHEHAO(?:-LEGACY)?-PASS' -or
         $pozhehaoLog -match '\\endL or \\endR problem' -or
