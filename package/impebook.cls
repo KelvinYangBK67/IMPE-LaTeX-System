@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{impebook}[2026/12/01 v1.1.3 IMPE class for book]
+\ProvidesClass{impebook}[2026/12/01 v1.1.4 IMPE class for book]
 \def\IMPEClassBase{book}
 \def\IMPEClassBeamerTag{beamer}
 \def\IMPEClassLayoutEn{en_book}

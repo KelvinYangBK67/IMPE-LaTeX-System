@@ -104,28 +104,82 @@
   \renewcommand{\thesubsubsection}{\arabic{subsubsection}.}%
 }
 
-\newdimen\NextUiZhTocMinLabelWidth
-\newdimen\NextUiZhTocLabelWidth
-\newcommand{\NextUiZhTocNumberline}[1]{%
-  \settowidth{\NextUiZhTocLabelWidth}{#1\hspace{0.8em}}%
-  \ifdim\NextUiZhTocLabelWidth<\NextUiZhTocMinLabelWidth
-    \NextUiZhTocLabelWidth=\NextUiZhTocMinLabelWidth
-  \fi
-  \hb@xt@\NextUiZhTocLabelWidth{#1\hfil}%
-}
+% Use the previous TOC's widest number at each level. Numberline hangs the
+% label to the left of the title column, shared by every line of every entry.
+\ExplSyntaxOn
+\prop_new:N \g__impe_zh_toc_saved_width_prop
+\prop_new:N \g__impe_zh_toc_measured_width_prop
+\box_new:N \l__impe_zh_toc_number_box
+\dim_new:N \l__impe_zh_toc_number_dim
+\tl_new:N \l__impe_zh_toc_level_tl
+
+\cs_new_protected:Npn \IMPEInternalTocWidth #1#2
+  {\prop_gput:Nnn \g__impe_zh_toc_saved_width_prop {#1}{#2}}
+
+\cs_new_protected:Npn \NextUiZhTocNumberline #1
+  {
+    \hbox_set:Nn \l__impe_zh_toc_number_box {#1\kern0.8em}
+    \dim_set:Nn \l_tmpa_dim {\box_wd:N \l__impe_zh_toc_number_box}
+    \prop_get:NVNTF \g__impe_zh_toc_measured_width_prop \l__impe_zh_toc_level_tl \l_tmpa_tl
+      {\dim_set:Nn \l_tmpb_dim {\dim_max:nn {\l_tmpa_tl}{\l_tmpa_dim}}}
+      {\dim_set_eq:NN \l_tmpb_dim \l_tmpa_dim}
+    \prop_gput:NVx \g__impe_zh_toc_measured_width_prop \l__impe_zh_toc_level_tl
+      {\dim_use:N \l_tmpb_dim}
+    \hbox_overlap_left:n
+      {
+        \hbox_to_wd:nn {\l__impe_zh_toc_number_dim}
+          {\box_use_drop:N \l__impe_zh_toc_number_box\hss}
+      }
+    % Keep a newly grown label clear of its title before the next LaTeX run.
+    \dim_compare:nNnT {\l_tmpa_dim} > {\l__impe_zh_toc_number_dim}
+      {\kern\dim_eval:n {\l_tmpa_dim-\l__impe_zh_toc_number_dim}}
+  }
+
+\cs_new_protected:Npn \NextUiZhTocColumns #1#2#3
+  {
+    \tl_set:Nn \l__impe_zh_toc_level_tl {#1}
+    \dim_set:Nn \l__impe_zh_toc_number_dim {#3}
+    \prop_get:NnNT \g__impe_zh_toc_saved_width_prop {#1}\l_tmpa_tl
+      {
+        \dim_set:Nn \l__impe_zh_toc_number_dim
+          {\dim_max:nn {\l__impe_zh_toc_number_dim}{\l_tmpa_tl}}
+      }
+    \skip_set:Nn \leftskip {#2+\l__impe_zh_toc_number_dim}
+  }
+
+\AddToHook{enddocument/afterlastpage}[impe/zh-toc-widths]
+  {
+    \if@filesw
+      \bool_set_false:N \l_tmpa_bool
+      \prop_map_inline:Nn \g__impe_zh_toc_measured_width_prop
+        {
+          \iow_now:Nx \@mainaux
+            {
+              \token_to_str:N \ifdefined \c_space_tl
+              \token_to_str:N \IMPEInternalTocWidth
+              \token_to_str:N \IMPEInternalTocWidth {#1}{#2}
+              \token_to_str:N \fi
+            }
+          \prop_get:NnNTF \g__impe_zh_toc_saved_width_prop {#1}\l_tmpa_tl
+            {\dim_compare:nNnF {\l_tmpa_tl} = {#2}{\bool_set_true:N \l_tmpa_bool}}
+            {\bool_set_true:N \l_tmpa_bool}
+        }
+      \bool_if:NT \l_tmpa_bool
+        {\PackageWarningNoLine{impe}{Contents~number~widths~changed.~Rerun~to~align~contents~entries}}
+    \fi
+  }
+\ExplSyntaxOff
+
 \newcommand{\NextUiZhDottedTocLine}[5]{%
   \ifnum #1>\c@tocdepth \else
     \vskip \z@ \@plus.2\p@
-    {\leftskip #2\relax
+    {\NextUiZhTocColumns{#1}{#2}{#3}%
      \rightskip \@tocrmarg
      \parfillskip -\rightskip
-     \parindent #2\relax
+     \parindent \z@
      \@afterindenttrue
      \interlinepenalty\@M
      \leavevmode
-     \NextUiZhTocMinLabelWidth=#3\relax
-     \advance\leftskip \NextUiZhTocMinLabelWidth
-     \null\nobreak\hskip -\leftskip
      \begingroup
        \let\numberline\NextUiZhTocNumberline
        #4%
@@ -142,12 +196,20 @@
 \newcommand{\NextUiZhApplyTocSpacing}{%
   \@ifclassloaded{beamer}{}{%
     \@ifundefined{@dottedtocline}{}{%
-      \@ifundefined{chapter}{}{%
+      \@ifundefined{chapter}{%
+        \renewcommand*{\l@section}{\NextUiZhDottedTocLine{1}{0em}{2.3em}}%
+        \renewcommand*{\l@subsection}{\NextUiZhDottedTocLine{2}{1em}{3.2em}}%
+        \renewcommand*{\l@subsubsection}{\NextUiZhDottedTocLine{3}{2em}{4.1em}}%
+        \renewcommand*{\l@paragraph}{\NextUiZhDottedTocLine{4}{3em}{4.1em}}%
+        \renewcommand*{\l@subparagraph}{\NextUiZhDottedTocLine{5}{4em}{5em}}%
+      }{%
         \renewcommand*{\l@chapter}{\NextUiZhDottedTocLine{0}{0em}{1.5em}}%
+        \renewcommand*{\l@section}{\NextUiZhDottedTocLine{1}{1em}{2.3em}}%
+        \renewcommand*{\l@subsection}{\NextUiZhDottedTocLine{2}{2em}{3.2em}}%
+        \renewcommand*{\l@subsubsection}{\NextUiZhDottedTocLine{3}{3em}{4.1em}}%
+        \renewcommand*{\l@paragraph}{\NextUiZhDottedTocLine{4}{4em}{5em}}%
+        \renewcommand*{\l@subparagraph}{\NextUiZhDottedTocLine{5}{5em}{6em}}%
       }%
-      \renewcommand*{\l@section}{\NextUiZhDottedTocLine{1}{2em}{2.3em}}%
-      \renewcommand*{\l@subsection}{\NextUiZhDottedTocLine{2}{4em}{3.2em}}%
-      \renewcommand*{\l@subsubsection}{\NextUiZhDottedTocLine{3}{6em}{4.1em}}%
     }%
   }%
 }
