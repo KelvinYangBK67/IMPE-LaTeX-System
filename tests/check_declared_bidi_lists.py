@@ -90,6 +90,14 @@ with fitz.open(path) as pdf:
     expected = [amiri_words(pdf[1], row_for(ref, marker)[0])[0]
                 for marker in ("RefThird", "RefSecond", "RefFirst")]
     assert all(expected) and amiri_words(page, description_y) == expected
+    right_labels = [row_for(ref, marker)[1][-1][1]
+                    for marker in ("OrdinaryRight", "OverrideBody", "BackRight")]
+    left_labels = [row_for(ref, marker)[1][0][0]
+                   for marker in ("OrdinaryLeft", "OverrideRight", "BackLeft")]
+    for edges in (right_labels, left_labels):
+        close(max(edges), min(edges))
+    close(marker_chars(ref, "OverrideBody")[0][0], marker_chars(ref, "WrapOverride")[0][0])
+    close(marker_chars(ref, "OverrideRight")[-1][1], marker_chars(ref, "WrapRight")[-1][1])
 
 log = path.with_suffix(".log").read_text(encoding="utf-8", errors="replace")
 assert r"\endL or \endR problem" not in log

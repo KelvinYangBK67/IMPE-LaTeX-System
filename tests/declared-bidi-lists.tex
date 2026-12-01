@@ -48,4 +48,16 @@
 \str_if_eq:eeF {\IMPEFormatNumber[arabic-indic]{-123}} {-١٢٣} {\errmessage{Arabic~format}}
 \str_if_eq:eeF {\IMPEFormatNumber[persian]{123}} {۱۲۳} {\errmessage{Persian~format}}
 \ExplSyntaxOff
+\begin{RTL}
+\begin{enumerate}
+\item OrdinaryRight
+\item \begin{LTR} OverrideBody\\WrapOverride\end{LTR}
+\item BackRight
+\end{enumerate}
+\end{RTL}
+\begin{enumerate}
+\item OrdinaryLeft
+\item \begin{RTL} OverrideRight\\WrapRight\end{RTL}
+\item BackLeft
+\end{enumerate}
 \end{document}

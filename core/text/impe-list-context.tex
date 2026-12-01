@@ -30,6 +30,58 @@
   }
 \cs_new_protected:Npn \IMPEInternalListLabel #1
   {\makelabel{\__impe_list_label:n {#1}}}
+% The list kernel inserts a label at the first line's logical start.
+% If the author overrides that paragraph, use the other end of the
+% same line and keep the label in the direction captured by the list.
+\cs_new_protected:Npn \IMPEInternalPlaceListLabel
+  {
+    \bool_if:NTF \l__impe_list_active_bool
+      {
+        \if@RTL
+          \bool_if:NTF \l__impe_list_rtl_bool {\box\@labels}
+            {\__impe_list_opposite_label:n {ltr}}
+        \else
+          \bool_if:NTF \l__impe_list_rtl_bool
+            {\__impe_list_opposite_label:n {rtl}} {\box\@labels}
+        \fi
+      }
+      {\box\@labels}
+  }
+\cs_new_protected:Npn \__impe_list_opposite_label:n #1
+  {
+    \kern\linewidth
+    \hbox to 0pt
+      {
+        \str_if_eq:nnTF {#1}{rtl}
+          {\__engine_bidi_begin_r:\box\@labels\__engine_bidi_end_r:}
+          {\__engine_bidi_begin_l:\box\@labels\__engine_bidi_end_l:}
+        \hss
+      }
+    \kern-\linewidth
+  }
+\bool_new:N \l__impe_list_direction_shape_bool
+\dim_new:N \l__impe_list_direction_hsize_dim
+\dim_new:N \l__impe_list_direction_left_dim
+\dim_new:N \l__impe_list_direction_width_dim
+\cs_new_protected:Npn \__impe_list_save_line_shape:
+  {
+    \bool_set:Nn \l__impe_list_direction_shape_bool
+      {\l__impe_list_active_bool && \int_compare_p:nNn {\parshape} = {1}}
+    \bool_if:NT \l__impe_list_direction_shape_bool
+      {
+        \dim_set:Nn \l__impe_list_direction_hsize_dim {\hsize}
+        \dim_set:Nn \l__impe_list_direction_left_dim {\parshapeindent1}
+        \dim_set:Nn \l__impe_list_direction_width_dim {\parshapelength1}
+      }
+  }
+\cs_new_protected:Npn \__impe_list_restore_line_shape:
+  {
+    \bool_if:NT \l__impe_list_direction_shape_bool
+      {
+        \hsize=\l__impe_list_direction_hsize_dim
+        \parshape 1~\l__impe_list_direction_left_dim \l__impe_list_direction_width_dim
+      }
+  }
 \sys_if_engine_xetex:T
   {
     \clist_map_inline:nn {enumerate,itemize,description}
@@ -38,10 +90,16 @@
     % the paragraph base so an opposite-direction run cannot absorb it.
     \AddToHook{cmd/@gnewline/before}[impe/list-context]
       {\mode_if_horizontal:T {\bool_if:NT \g__bidi_auto_paragraph_bool {\__bidi_end_run:}}}
+    \clist_map_inline:nn {RTL,LTR}
+      {
+        \AddToHook{cmd/#1/before}[impe/list-context]{\__impe_list_save_line_shape:}
+        \AddToHook{cmd/#1/after}[impe/list-context]{\__impe_list_restore_line_shape:}
+      }
     \AddToHook{begindocument/end}[impe/list-context]
       {
         \patchcmd{\@item}{\makelabel}{\IMPEInternalListLabel}{}
           {\PackageWarningNoLine{impe}{Cannot~adapt~the~LaTeX~list~label~box}}
+        \patchcmd{\@item}{\box\@labels}{\IMPEInternalPlaceListLabel}{}{}
         \cs_if_exist:NT \enit@boxitem
           {\patchcmd{\enit@boxitem}{\makelabel}{\IMPEInternalListLabel}{}{}}
       }
