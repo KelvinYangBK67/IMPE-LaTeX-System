@@ -114,12 +114,18 @@
 \cs_new_protected:Npn \IMPEInternalDeferNumberFormat
   { \cs_set_protected:Npn \IMPEFormatNumber { } }
 
+\int_const:Nn \IMPEInternalNumberWidthSample {9}
+
 % enumitem substitutes a deferred \the\value during label normalization.
 % Defer the formatter in that same group, so it reads the counter at use time.
+% Give formatted labels a width sample without replacing enumitem's built-in
+% samples for ordinary labels or an explicit widest* value.
 \AddToHook{package/enumitem/after}
   {
     \patchcmd{\enit@normlabel}{\begingroup}
       {\begingroup\IMPEInternalDeferNumberFormat}{}{}
+    \patchcmd{\enit@calcwidth}{\enit@valueerror\@enumctr}
+      {\IMPEInternalNumberWidthSample}{}{}
   }
 
 % Expandable, including in cross-reference writes. The counter keeps its value.
