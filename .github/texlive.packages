@@ -1,6 +1,7 @@
 # Baseline engines, formats, and standard LaTeX packages.
 scheme-small
 collection-luatex
+hyphen-thai
 
 # IMPE runtime and manual dependencies exercised by the regression suite.
 adjustbox

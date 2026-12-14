@@ -80,28 +80,17 @@ def audit(kind, values):
             j = rng.randrange(i + 1)
             if j < len(sample):
                 sample[j] = case
-    tex = [r"""\documentclass{article}\usepackage{bidi}
-\newif\ifNextSystemInstalled\NextSystemInstalledtrue
-\input{core/text/impe-bidi-controller.tex}
-\input{core/text/impe-xetex-adapter.tex}
-\begin{document}\ExplSyntaxOn\XeTeXinterchartokenstate=0\relax
-\cs_new:Npn \ObservedLevel {
-  \bool_if:NTF \g__bidi_paragraph_rtl_bool
-    {\bool_if:NTF \g__bidi_auto_run_bool {2}{1}}
-    {\bool_if:NTF \g__bidi_number_embedding_bool {2}{\bool_if:NTF \g__bidi_auto_run_bool {1}{0}}}}
+    tex = [r"""\documentclass{article}\usepackage{impe}
+\begin{document}
+\directlua{dofile("tests/bidi_trace.lua")}
 """]
     for k, (types, base, _, _) in enumerate(sample):
-        tex.append([r"{\setLTR",r"{\setRTL","{"][base] + r"\noindent")
-        prev = "boundary"
-        for t in types:
-            tex.append(r"\__bidi_transition:nn {%s}{%s}\typeout{OBS-%d-\ObservedLevel}" % (prev, t, k))
-            prev = t
-        tex.append(r"\par}")
+        tex.append(r'\directlua{observe(%d,%d,"%s")}' % (k, base, " ".join(types)))
     tex.append(r"\end{document}")
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "audit.tex"
         path.write_text("\n".join(tex), encoding="utf8")
-        subprocess.run(["xelatex","-halt-on-error","-interaction=batchmode", f"-output-directory={directory}", str(path)], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["lualatex","-halt-on-error","-interaction=batchmode", f"-output-directory={directory}", str(path)], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
         observed = [[] for _ in sample]
         for line in path.with_suffix(".log").read_text(errors="replace").splitlines():
             if line.startswith("OBS-"):

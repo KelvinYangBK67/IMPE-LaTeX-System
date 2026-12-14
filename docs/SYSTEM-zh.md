@@ -73,7 +73,7 @@ checkout 內的文件可載入 package 層原始碼：
 
 標準入口是 `impe.sty`，以及 `impeart`、`impebook`、`impereport`、
 `impebeamer` 類別。中文文件在標準類別上使用 `lang=zh`；原有
-`*_zh` 與 `next*` 仍為受支援的相容入口。
+
 
 ## 統一設定
 
@@ -114,13 +114,13 @@ checkout 內的文件可載入 package 層原始碼：
 | Class | Layout | Global fonts | UI |
 | --- | --- | --- | --- |
 | `impeart` | `en_doc` | `cmu` | 英文 |
-| `impeart_zh` | `zh_doc` | `cmu,shanggu` | 中文 |
+| `impeart[lang=zh]` | `zh_doc` | `cmu,shanggu` | 中文 |
 | `impebook` | `en_book` | `cmu` | 英文 |
-| `impebook_zh` | `zh_book` | `cmu,shanggu` | 中文 |
+| `impebook[lang=zh]` | `zh_book` | `cmu,shanggu` | 中文 |
 | `impereport` | `en_report` | `cmu` | 英文 |
-| `impereport_zh` | `zh_report` | `cmu,shanggu` | 中文 |
+| `impereport[lang=zh]` | `zh_report` | `cmu,shanggu` | 中文 |
 | `impebeamer` | `beamer` | `cmu` | 英文 |
-| `impebeamer_zh` | `beamer_zh` | `cmu,shanggu` | 中文 |
+| `impebeamer[lang=zh]` | `beamer_zh` | `cmu,shanggu` | 中文 |
 
 Wrapper 載入 `impe` 時會套用這些預設值。若要手動選擇每個 component，請使用標準
 class 加上明確的 `\UseTemplateSet`。
@@ -158,8 +158,7 @@ Unicode 區段資料、人工維護的書寫系統設定檔、字體資源包及
 
 ## 支援與擴充契約
 
-已測試的引擎與平台矩陣見專案 [README](../README-zh.md)。1.x 的公開、deprecated、
-內部及舊版相容邊界定義於 [STABILITY-zh.md](STABILITY-zh.md)。
+已測試的引擎與平台矩陣見專案 [README](../README-zh.md)。2.x 的公開介面範圍定義於 [STABILITY-zh.md](STABILITY-zh.md)。
 
 擴充應優先使用 catalog：可由既有 metadata 表達的一般字體與文字差異應放在
 `catalog/`；需要自定義行為時加入帶 namespace 的 module。跨字族共用的
@@ -168,8 +167,8 @@ Unicode 區段資料、人工維護的書寫系統設定檔、字體資源包及
 
 ## 發佈封裝
 
-- `IMPE-LaTeX-System-vX.Y.Z-full.zip`：執行環境、相容入口與允許收錄的本地字體
-- `IMPE-LaTeX-System-vX.Y.Z-core.zip`：執行環境與相容入口；已安裝字體可透過
+- `IMPE-LaTeX-System-vX.Y.Z-full.zip`：執行環境、Lua 模組與允許收錄的本地字體
+- `IMPE-LaTeX-System-vX.Y.Z-core.zip`：執行環境與Lua 模組；已安裝字體可透過
   TeX Live 或系統環境解析
 `\ProvidesPackage{impe}`、class 名稱、執行檔前綴與
 `tex/latex/impe/` 安裝 namespace 沿用 IMPE 標準名稱。版本號取自倉庫根目錄的 `VERSION`。

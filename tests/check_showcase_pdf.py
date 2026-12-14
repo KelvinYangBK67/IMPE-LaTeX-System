@@ -1,4 +1,4 @@
-"""Validate the complete XeLaTeX PDF, not just its successful XDV output."""
+"""Validate the complete LuaLaTeX Showcase PDF."""
 from pathlib import Path
 import re
 import sys

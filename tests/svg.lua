@@ -9,6 +9,8 @@ local ratio,ops=parse(svg([[<title>Title</title><desc>Test</desc>
 assert(ratio==2 and ops:find(" c\n") and ops:find(" S")==nil)
 assert(not ops:find("Title"))
 for _,text in ipairs{
+  svg('<g transform="scale(10000000)"><g transform="scale(10000000)"/></g>'),
+  svg('<path d="M1 1 L'..string.rep("9",10000)..' 1"/>'),
   svg('<script/>'),svg('<path onclick="bad()" d="M1 1"/>'),
   svg('<path fill="url(http://example.com)" d="M1 1"/>'),
   svg('<use href="file:///not-allowed"/>'),svg('<path d="M1 1 a 2 2"/>'),

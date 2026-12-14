@@ -91,6 +91,12 @@ catalog-first 原則。
 
 ## 安裝
 
+泰文斷詞需要 TeX Live 的 **hyphen-thai**。Windows 使用 CP1252 時，latexmk 4.90 可能在啟動 TeX 前把中文參數轉成問號。此時可直接執行 LuaLaTeX。請先建立輸出目錄及其章節子目錄。
+
+```powershell
+lualatex -no-shell-escape -output-directory="輸出 files" "main 書.tex"
+```
+
 使用 full 或 core 封裝時，解壓後執行：
 
 ```bat
@@ -182,9 +188,9 @@ tests/            回歸測試
 
 `scripts\build_release.bat` 會生成：
 
-- `IMPE-LaTeX-System-vX.Y.Z-full.zip`：執行環境、相容 wrapper 與允許收錄的
+- `IMPE-LaTeX-System-vX.Y.Z-full.zip`：執行環境、Lua 模組 與允許收錄的
   本地字體庫
-- `IMPE-LaTeX-System-vX.Y.Z-core.zip`：執行環境與相容 wrapper；已安裝字體可由
+- `IMPE-LaTeX-System-vX.Y.Z-core.zip`：執行環境與Lua 模組；已安裝字體可由
   TeX Live 或系統解析
 
 獨立發佈的手冊與 Showcase PDF 繼續使用 `impe-` 專案前綴。
@@ -204,7 +210,7 @@ tests\run_regressions.ps1
 tests\run_regressions.ps1 -PublicFonts
 ```
 
-測試涵蓋標準與相容入口、字體路由、入門範本、手冊建置及安裝。
+測試涵蓋標準入口、字體路由、入門範本、手冊建置及安裝。
 發行腳本從源碼重新編譯 Showcase 與三語手冊，並核對手冊 PDF 的可重現性。
 驗證方法見[發行驗證指南](docs/RELEASE-1.1.0-LOCAL.md)；字體封裝政策見
 [字體庫說明](assets/FONT-LIBRARY-zh.md)。

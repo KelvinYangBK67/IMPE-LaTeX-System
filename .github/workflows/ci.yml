@@ -104,12 +104,14 @@ jobs:
           $root = (Get-Location).Path.Replace([char]92, [char]47)
           $sep = [IO.Path]::PathSeparator
           $env:TEXINPUTS = "$root/tests/xsr-fixtures$sep$root/package$sep$root$sep"
-          foreach ($case in @('native-stacks','xsr-integration','usewriting-xsr','xsr-glyphs-only','fallback-cjk-glyph-matrix')) {
+          foreach ($case in @('native-punctuation','native-stacks','xsr-integration','usewriting-xsr','xsr-glyphs-only','fallback-cjk-glyph-matrix')) {
             & lualatex -no-shell-escape -interaction=nonstopmode -halt-on-error -output-directory=tests/build "tests/$case.tex"
             if ($LASTEXITCODE) { throw "Failed $case" }
           }
           python tests/check_unicode_extraction.py tests/build/xsr-integration.pdf xsr
           if ($LASTEXITCODE) { throw "Lost ActualText" }
+          python tests/check_native_punctuation.py tests/build/native-punctuation.pdf
+          if ($LASTEXITCODE) { throw "Punctuation rendering failed" }
           python tests/check_fallback_cjk_matrix.py tests/build/fallback-cjk-glyph-matrix.pdf
 
       - name: Exercise installed Unicode paths
@@ -132,3 +134,5 @@ jobs:
           path: |
             tests/build/*.pdf
             tests/build/*.log
+            tests/build-lua/*.pdf
+            tests/build-lua/*.log

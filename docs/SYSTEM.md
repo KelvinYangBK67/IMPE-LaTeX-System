@@ -78,7 +78,7 @@ Checkout-local documents may load the package-layer source:
 
 Canonical entries are `impe.sty` and the `impeart`, `impebook`, `impereport`,
 and `impebeamer` classes. Set `lang=zh` on a canonical class for Chinese
-text; `*_zh` and `next*` remain compatibility wrappers.
+text.
 
 ## Unified Setup
 
@@ -119,13 +119,13 @@ family's registered behavior. `\UseLocalFont(s)`, `\UseGlobalFont(s)`, `globalfo
 | Class | Layout | Global fonts | UI |
 | --- | --- | --- | --- |
 | `impeart` | `en_doc` | `cmu` | English |
-| `impeart_zh` | `zh_doc` | `cmu,shanggu` | Chinese |
+| `impeart[lang=zh]` | `zh_doc` | `cmu,shanggu` | Chinese |
 | `impebook` | `en_book` | `cmu` | English |
-| `impebook_zh` | `zh_book` | `cmu,shanggu` | Chinese |
+| `impebook[lang=zh]` | `zh_book` | `cmu,shanggu` | Chinese |
 | `impereport` | `en_report` | `cmu` | English |
-| `impereport_zh` | `zh_report` | `cmu,shanggu` | Chinese |
+| `impereport[lang=zh]` | `zh_report` | `cmu,shanggu` | Chinese |
 | `impebeamer` | `beamer` | `cmu` | English |
-| `impebeamer_zh` | `beamer_zh` | `cmu,shanggu` | Chinese |
+| `impebeamer[lang=zh]` | `beamer_zh` | `cmu,shanggu` | Chinese |
 
 Defaults are applied when the wrapper loads `impe`. Use a standard class and
 an explicit `\UseTemplateSet` to select every component manually.
@@ -168,7 +168,7 @@ The default local font root is `assets/fonts`. Override it with
 ## Support and Extension Contracts
 
 The tested engine and platform matrix is in the project [README](../README.md).
-The 1.x public, deprecated, internal, and legacy compatibility boundaries are
+The 2.x public API boundaries are
 defined in [STABILITY.md](STABILITY.md).
 
 Extensions should start in the catalog: ordinary font and script differences
@@ -178,9 +178,9 @@ generic mechanisms belong in `core/`. See
 
 ## Releases
 
-- `IMPE-LaTeX-System-vX.Y.Z-full.zip`: runtime, compatibility entries, and
+- `IMPE-LaTeX-System-vX.Y.Z-full.zip`: runtime, Lua modules, and
   permitted local fonts
-- `IMPE-LaTeX-System-vX.Y.Z-core.zip`: runtime and compatibility entries;
+- `IMPE-LaTeX-System-vX.Y.Z-core.zip`: runtime and Lua modules;
   installed fonts resolve through TeX Live or the system
 The `\ProvidesPackage{impe}` identifier, class names, runtime file prefixes,
 and the `tex/latex/impe/` installation namespace retain the canonical IMPE names. The version comes

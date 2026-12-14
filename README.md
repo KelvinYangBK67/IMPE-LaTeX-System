@@ -94,6 +94,12 @@ rule for new fonts, scripts, layouts, and features.
 
 ## Installation
 
+Thai line breaking requires the TeX Live package **hyphen-thai**. On Windows with CP1252, latexmk 4.90 may replace Unicode arguments with question marks before launching TeX. Run LuaLaTeX directly in that case. Create the output directory and its chapter subdirectories first.
+
+```powershell
+lualatex -no-shell-escape -output-directory="輸出 files" "main 書.tex"
+```
+
 For a packaged full or core distribution, extract the archive and run:
 
 ```bat

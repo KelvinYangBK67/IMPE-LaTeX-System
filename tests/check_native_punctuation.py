@@ -1,4 +1,4 @@
-"""Verify actual xeCJK punctuation glyphs and balanced direction nodes."""
+"""Verify actual native CJK punctuation glyphs and balanced direction nodes."""
 from collections import Counter
 from pathlib import Path
 import sys
@@ -26,4 +26,4 @@ if any(glyphs[char] != 3 for char in punctuation):
 log = path.with_suffix(".log").read_text(encoding="utf-8", errors="replace")
 if r"\endL or \endR problem" in log:
     raise SystemExit("Unbalanced direction nodes")
-print("IMPE-TEST-XECJK-ADAPTER-PDF-PASS")
+print("IMPE-TEST-NATIVE-PUNCTUATION-PDF-PASS")

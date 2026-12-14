@@ -5,7 +5,20 @@ local function num(x)
   return ("%.9f"):format(x)
 end
 local function emit(out,op,...)
+  assert(#out<100000,"SVG operator limit")
   local t={...}
+  if op=="q" then
+    out.saved[#out.saved+1]=out.ctm
+  elseif op=="Q" then
+    out.ctm=table.remove(out.saved)
+  elseif op=="cm" then
+    local a,b,c,d,e,f=table.unpack(out.ctm)
+    local x,y,z,w,u,v=...
+    out.ctm={a*x+c*y,b*x+d*y,a*z+c*w,b*z+d*w,a*u+c*v+e,b*u+d*v+f}
+    for _,component in ipairs(out.ctm) do
+      assert(math.abs(component)<=1e9,"excessive SVG transform")
+    end
+  end
   for i,v in ipairs(t) do t[i]=num(v) end
   t[#t+1]=op
   out[#out+1]=table.concat(t," ")
@@ -16,8 +29,13 @@ local function tokens(s)
     local j=s:match("^[%s,]+()",i)
     if j then i=j
     else
-      local token=s:match("^[%a]",i) or s:match("^[+-]?%d*%.?%d+[Ee][+-]?%d+",i)
-                or s:match("^[+-]?%d*%.?%d+",i)
+      local token=s:match("^[%a]",i) or s:match("^[+-]?%d+%.?%d*",i)
+                or s:match("^[+-]?%.%d+",i)
+      if token and not token:match("^%a") then
+        local exponent=s:match("^[Ee][+-]?%d+",i+#token)
+        if exponent then token=token..exponent end
+        assert(#token<=64 and math.abs(tonumber(token))<=1e9,"invalid SVG number")
+      end
       assert(token and #t<50000,"invalid or excessive SVG data")
       i=i+#token
       t[#t+1]=tonumber(token) or token
@@ -85,7 +103,7 @@ local function read(data)
   assert(#data<=2000000 and utf8.len(data),"invalid SVG size or encoding")
   data=data:gsub("^\239\187\191",""):gsub("^%s*<%?xml%s+[^<>]*%?>",""):gsub("<!%-%-.-%-%->","")
   assert(not data:find("<[!?]"),"unsafe declaration")
-  local stack,out={},{}
+  local stack,out={},{saved={},ctm={1,0,0,1,0,0}}
   local ratio,pos,count=nil,1,0
   local function close(tag)
     local top=table.remove(stack)

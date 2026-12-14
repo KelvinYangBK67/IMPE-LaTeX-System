@@ -67,16 +67,18 @@ local function lookup(cp)
   return hi>0 and resources[intervals[hi][2]] or nil
 end
 local function instance(path,size,script)
+  local byScript=instances[path]
+  if not byScript then byScript={} instances[path]=byScript end
+  script=script or "dflt"
+  local bySize=byScript[script]
+  if not bySize then bySize={} byScript[script]=bySize end
+  if bySize[size] then return bySize[size] end
   local source=path:match("%.%w+$") and ("["..path.."]") or ("name:"..path)
   local spec=source..":mode=harf;script="..(script or "dflt")..";"
-  local key=spec..size
-  local id=instances[key]
-  if not id then
-    local f=luaotfload.define_font(spec,size)
-    assert(f,"Cannot resolve IMPE font "..path)
-    id=type(f)=="number" and f or font.define(f)
-    instances[key]=id
-  end
+  local f=luaotfload.define_font(spec,size)
+  assert(f,"Cannot resolve IMPE font "..path)
+  local id=type(f)=="number" and f or font.define(f)
+  bySize[size]=id
   return id
 end
 local function cjk(c)
@@ -85,12 +87,28 @@ local function cjk(c)
       or c>=0x20000 and c<=0x3347f or c>=0x1100 and c<=0x11ff
       or c==0x201c or c==0x201d or c==0x2018 or c==0x2019 or c==0x3007
 end
+local warned,warningCount={},0
 local function choose(r,size,s,c,allow)
   local first
   local function try(path,script)
     local id=instance(path,size,script)
     first=first or id
-    if not allow or font.getfont(id).characters[c] then return id end
+    if not allow or font.getfont(id).characters[c] then
+      if first~=id and warningCount<4096 then
+        local key=table.concat({r.name,r.profile,s,c,path},"|")
+        if not warned[key] then
+          warned[key]=true
+          warningCount=warningCount+1
+          texio.write_nl("term and log",string.format(
+            "IMPE Warning: Glyph fallback for U+%04X (%s, %s)",c,r.profile,r.name))
+          texio.write_nl("term and log","  Using "..path)
+          if warningCount==4096 then
+            texio.write_nl("term and log","IMPE: further fallback warnings suppressed")
+          end
+        end
+      end
+      return id
+    end
   end
   local function candidate(f)
     for _,i in ipairs(ranks[s]) do
@@ -165,11 +183,59 @@ function M.direction(cp)
   end
   return "L"
 end
+-- Apply TeX Live Thai patterns before shaping, without visible hyphens.
+-- Each weight describes the boundary before the corresponding scalar.
+local thaiPatterns
+local function thai(c) return c and c>=0xe01 and c<=0xe4e end
+local function thaiBreaks(start)
+  if not thaiPatterns then
+    local path=assert(kpse.find_file("hyph-th.pat.txt","tex"),
+                      "Install TeX Live hyphen-thai for Thai line breaking")
+    thaiPatterns={}
+    for pattern in io.lines(path) do
+      local branch,weights,pos=thaiPatterns,{},0
+      for _,c in utf8.codes(pattern:gsub("%s+$","")) do
+        if c>=48 and c<=57 then weights[pos]=c-48
+        else
+          branch[c]=branch[c] or {}
+          branch=branch[c]
+          pos=pos+1
+        end
+      end
+      branch.weights=weights
+    end
+  end
+  local chars,nodes,weights={46},{},{}
+  local n=start
+  while n and n.id==glyph and thai(n.char) do
+    chars[#chars+1]=n.char
+    nodes[#chars]=n
+    n=n.next
+  end
+  chars[#chars+1]=46
+  for i=1,#chars do
+    local branch=thaiPatterns
+    for j=i,#chars do
+      branch=branch[chars[j]]
+      if not branch then break end
+      if branch.weights then
+        for offset,w in pairs(branch.weights) do
+          weights[i+offset]=math.max(weights[i+offset] or 0,w)
+        end
+      end
+    end
+  end
+  local breaks={}
+  for i=4,#chars-3 do
+    if (weights[i] or 0)%2==1 then breaks[node.direct.todirect(nodes[i])]=true end
+  end
+  return breaks
+end
 local manual=luatexbase.attributes.IMPEDirection
 local function route(head,group,direction)
   local baseRTL=direction==1 or direction=="TRT"
   local opposite=baseRTL and "TLT" or "TRT"
-  local n,prev,last=head
+  local n,prev,last,breaks=head
   local function finish()
     if last then
       local d=node.new("dir")
@@ -202,6 +268,14 @@ local function route(head,group,direction)
           if lock and node.has_attribute(n,sans)==1 then coordinate=coordinate|4 end
           n.font=choose(face,size,coordinate,cp,cjk(cp) and face.cjk)
         end
+        if thai(cp) then
+          if not thai(prev) then breaks=thaiBreaks(n) end
+          if breaks and breaks[node.direct.todirect(n)] then
+            local g=node.new("glue")
+            g.stretch=size//10
+            head=node.insert_before(head,n,g)
+          end
+        else breaks=nil end
         if prev then head=spacing(head,n,prev,cp,size) end
         if node.has_attribute(n,manual) then finish()
         elseif baseRTL or last or cp>=0x590 then
@@ -220,11 +294,19 @@ local function route(head,group,direction)
         prev=cp
       end
     else
-      if n.id~=node.id("glue") then finish() end
+      -- A nested box has its own direction. Keep it inside an outer
+      -- opposite-direction run only when that run resumes afterwards.
+      if n.id~=node.id("glue") and n.id~=node.id("hlist")
+          and n.id~=node.id("disc") and n.id~=node.id("kern") then finish() end
       prev=nil
       if n.id==mathnode and n.subtype==0 then
         local stop=node.end_of_math(n)
-        if stop then nextnode=stop.next end
+        if stop then
+          nextnode=stop.next
+          if nextnode and nextnode.id==glyph and cjk(nextnode.char) then
+            head=spacing(head,nextnode,0,nextnode.char,font.getfont(nextnode.font).size)
+          end
+        end
       end
     end
     n=nextnode
@@ -233,4 +315,5 @@ local function route(head,group,direction)
   return head
 end
 luatexbase.add_to_callback("pre_shaping_filter",route,"impe.route")
+M.route=route
 return M

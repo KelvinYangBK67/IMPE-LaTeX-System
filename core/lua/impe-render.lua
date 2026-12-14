@@ -199,4 +199,4 @@ local function replace(head,n,id,egypt,attr,lock,special,r)
   end
   return head,p
 end
-return {replace=replace}
+return {replace=replace,stack=stack,layout=layout}
