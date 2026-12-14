@@ -26,7 +26,7 @@
 \UseFont{preset}[local|global] 仍維持原有載入模型，
 \SA、\JP、\MOv 等舊捷徑也繼續相容。
 
-**自動缺字備援只限 CJK。** xeCJK 以 Serif/Sans × Regular/Bold ×
+**自動缺字備援只限 CJK。** IMPE 以 Serif/Sans × Regular/Bold ×
 Upright/Italic 的 2×2×2 矩陣按逐字字形覆蓋選擇：
 先找目前字體資源中實際存在的其他字體樣式，再找相同書寫系統設定檔，
 最後才找其他 CJK 書寫系統設定檔 的候選字體。字體樣式存在但缺少該字時繼續尋找；
@@ -110,7 +110,7 @@ core/fonts/impe-fonts-system.tex
 - `impe-font-egyptian.tex`
   埃及文字體與 Unicode 自動組字
 - `impe-font-khitan_small.tex`
-  契丹小字的 XSR 原生堆疊接口
+  契丹小字的 Lua 原生堆疊接口
 - `impe-font-mlmodern.tex`
   `mlmodern` 字族的 NFSS/package 整合
 
@@ -176,7 +176,7 @@ core/fonts/impe-fonts-system.tex
 
 ### CJK / 內部路由
 
-`scriptclass = cjk` 是內部路由提示，用於選擇 xeCJK 路徑。包含 `japanese` 在內的 CJK global 字族會透過 xeCJK 替換文件的 CJK main / sans / mono 通道。一般字族的 OpenType shaping 則透過 `script`、`language`、`features` 表達。
+`scriptclass = cjk` 是內部路由提示，用於選擇 IMPE 路徑。包含 `japanese` 在內的 CJK global 字族會透過 IMPE 替換文件的 CJK main / sans / mono 通道。一般字族的 OpenType shaping 則透過 `script`、`language`、`features` 表達。
 
 在自動範圍路由中，日文字體與朝鮮文字體分別接管其專屬文字（假名與諺文）以及 CJK 標點；共用漢字仍使用文件的 CJK 字體，讓中文字體保持優先。需要明確採用日本漢字或朝鮮漢字的字形時，可分別使用局部命令 `\JP{...}`、`\KR{...}`。漢喃文字體透過 `\HN{...}` 明確局部選用。
 
@@ -191,7 +191,7 @@ family/script/feature 方向推導，作為相容性回退。
 Unicode 範圍 transition 仍然負責字體選擇。共用 Bidi controller 依據
 Unicode 18.0.0 DerivedBidiClass 資料（含預設屬性範圍）識別方向：
 L 為預設強方向，R、AL 為 RTL，弱方向與中性字符本身不觸發方向切換。
-既有 XeTeX 字體路由與斷行類別保留，並依 UCD 區塊取樣識別方向；
+既有 LuaTeX 字體路由與斷行類別保留，並依 UCD 區塊取樣識別方向；
 混合方向的外部類別仍屬近似處理。註冊全域水平 RTL 字族後啟用自動方向，
 段落基礎方向取決於第一個強方向 run，原生 bidi 方向控制仍可使用。
 目前屬 run 自動處理，尚未完整實作 UAX #9 的弱／中性解析、isolate
@@ -250,7 +250,7 @@ catalog/impe-fonts-catalog.tex
 - `regular` / `bold` / `italic` / `bolditalic` 指向具體字體檔案
 - `local = {...}` 會建立區域命令字族
 - `global = {...}` 會把字族綁定進文件全域預設
-- `unicodeblocks = {...}` 透過 XeLaTeX Unicode block transitions 路由指定區段，其餘文字沿用原有 main/sans/mono 字體棧
+- `unicodeblocks = {...}` 透過 LuaLaTeX Unicode block transitions 路由指定區段，其餘文字沿用原有 main/sans/mono 字體棧
 - `layout = vertical` 會選擇內建 vertical layout route
 - `verticalstrategy` / `verticalrotation` / `verticalorigin` / `verticaltopcorrection` 會配置 `layout = vertical`
 - `specialmodule` 指定外部或自定義 TeX module route
@@ -262,12 +262,7 @@ catalog/impe-fonts-catalog.tex
 transition 會在該作用域內暫停，因此 `\HI{...}` 之類的命令維持局部字體
 優先於全域 Devanagari owner；離開作用域後會恢復自動路由。
 
-range 路由為實際已配置的 XeTeX interchar class 與段落邊界 class 建立
-transition，並在文檔開始時補登其他套件較晚配置的 class。同一字族
-擁有的相鄰 Unicode block 之間仍保留空 transition，使 shaping run 可以連續。
-
-載入 `thai` 字族時，IMPE 會選用 XeTeX 的 ICU `th_TH` 斷行 locale，
-讓連續泰文長句取得字典式斷行位置，由系統安排斷點。
+Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使用有作用域的節點屬性。泰語斷詞仍須驗證。
 
 ## 最小示例
 
@@ -346,8 +341,8 @@ transition，並在文檔開始時補登其他套件較晚配置的 class。同�
 | `sogdian_old` | `SGO` | `local` | 否 | 古粟特文 |
 | `chinese_simplified` | `SC` | `local` | 否 | 簡體中文 |
 | `chinese_traditional` | `TC` | `local` | 否 | 繁體中文 |
-| `japanese` | `JP` | `local` | 是 | 日文；global 使用 xeCJK 的 CJK 字體通道 |
-| `wenjin` | `WJ` | `local` | 是 | 文津宋體，P0 爲主字體，P2/P3 作 xeCJK 回退 |
+| `japanese` | `JP` | `local` | 是 | 日文；global 使用 IMPE 的 CJK 字體通道 |
+| `wenjin` | `WJ` | `local` | 是 | 文津宋體，P0 爲主字體，P2/P3 作 IMPE 回退 |
 | `shanggu` | `-` | `global` | 是 | 尙古字體（明體／黑體），全域 CJK 字族 |
 | `sim` | `-` | `global` | 是 | Windows CJK 字族 |
 | `korean` | `KR` | `local` | 否 | 朝鮮文 |
@@ -392,13 +387,10 @@ transition，並在文檔開始時補登其他套件較晚配置的 class。同�
   普通空格及標點終止自動片段。波蘭記法不接受 EHFC 分段符，成對圍合內仍沿用原文法。
   變體、鏡像、損傷後綴保留，PDF 每格保留輸入順序。宏拼接請用顯式命令包住完整序列。
 - `khitan_small`
-  `\KHS{...}` 預設由 XSR 排出原生二維 cluster；
-  `\KHSstack{...}` 與 `\KHSstackblock{...}` 保留為顯式堆疊命令。
+  `\KHS{...}` 預設由 Lua 排出原生二維 cluster；
   請先載入 `\UseFonts{egyptian,khitan_small}` 並設定實際契丹字體檔案；
-  XSR 處理 cluster 與 Type B 的 U+16FE4 標記；`\Font{khitan_small}{...}`
-  也使用堆疊路徑。XSR 1.2 使首個 cluster 與宿主段落對齊，包含表格儲存格。
-  Python 渲染器須透過字體註冊資訊讀取真實 TTF／OTF 字體檔案，
-  僅靠已安裝字族名稱仍不足以提供字體檔案；建議以安裝的 IMPE 建製程式在停用 shell escape 下自動收集。
+  Lua 處理 cluster 與 Type B 的 U+16FE4 標記；`\Font{khitan_small}{...}`
+  也使用相同的堆疊排版。
 
 ## 本地字體庫與公開封裝
 

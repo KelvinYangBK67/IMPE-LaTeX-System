@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0 (Draft)
+
+LuaLaTeX-only development draft. Native routing and stack composition, inline image resources and class cleanup. See [migration status](docs/migration/audit.md) before testing.
+
+
 [繁體中文版本](./CHANGELOG-zh.md)
 
 All notable versioned changes to IMPE LaTeX System are documented in this file.

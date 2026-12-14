@@ -6,9 +6,7 @@
 
 Features load curated LaTeX packages and expose their native interfaces.
 Use the standard environments provided by `tables`, `image` and `drawing`.
-Legacy `Table*`, `NiceBooktable*`, `OneImage*`, `PanelFigure*` and
-`ExampleBlock` commands remain supported in IMPE 1.x; `lists_envs` serves
-compatibility documents. Layout presets set class-specific header defaults;
+Layout presets set class-specific header defaults and
 the `headers` feature provides the running-head controls.
 
 ## Structure
@@ -64,7 +62,6 @@ Current public features include:
 - `tables`
 - `image`
 - `drawing`
-- `lists_envs`
 - `headers`
 
 Compatibility aliases: `bib` loads `citations`, and `header` loads `headers`.
@@ -247,8 +244,8 @@ Available citation style commands:
 - `\SetCitationBiblatexOptions{...}`
   Direct override for custom `biblatex` options.
 
-Compile documents that use this feature with `xelatex`, `biber`, `xelatex`,
-`xelatex`.
+Compile documents that use this feature with `lualatex`, `biber`, `lualatex`,
+`lualatex`.
 
 The effective `biblatex` options are stored in `\NextCitationBiblatexOptions`.
 Override them before loading the feature if a document needs another style:
@@ -307,16 +304,13 @@ need an external indexer pass; for the IMPE-created default index use
 texindy -L english -C utf8 -M <job>-impe <job>.idx
 ```
 
-then run XeLaTeX twice. Named indexes use the indexer's native command
+then run LuaLaTeX twice. Named indexes use the indexer's native command
 matching their `\makeindex` settings. Pre-existing MakeIndex defaults use
 `makeindex <job>.idx`.
 
 For term registration, descriptions and first-use behavior, use the separate
 native `glossaries-extra` package directly (and its documented indexing
 integration if desired); it is not automatically loaded by this feature.
-Historical `\Term` forms, `\IndexTitle`, their original formatting,
-and first-occurrence semantics remain available **only for 1.x source
-compatibility**. They are not the recommended authoring API.
 
 ### `tables`
 
@@ -324,117 +318,14 @@ Recommended use: `\UseFeature{tables}` loads the standard table package stack
 (`booktabs`, `longtable`, `tabularx`, `threeparttable`, etc.). Write native
 `table`/`tabular`/`longtable` markup; `L/C/R` and `P/M/B` columns and
 `\TablesSetup` remain available. Defaults are applied at feature load, so later
-preamble settings can override them. The convenience environments listed below
-are **compatibility APIs**, retained for existing source only.
-
-
-Loads table packages and applies a small house style for table spacing:
-
-- `booktabs`
-- `longtable`
-- `array`
-- `graphicx`
-- `tabularx`
-- `multirow`
-- `threeparttable`
-- `ragged2e`
-- `caption`
-
-Public column types:
-
-- `L`, `C`, `R`
-  `tabularx` columns with ragged-right, centered, and ragged-left alignment.
-- `P{width}`, `M{width}`, `B{width}`
-  fixed-width paragraph columns with ragged-right, centered, and ragged-left
-  alignment.
-
-Public helper:
-
-- `\TablesSetup`
-
-For table rules and row spacing, use the native `booktabs` commands directly:
-`\toprule`, `\midrule`, `\bottomrule`, `\cmidrule`, and `\addlinespace`.
-
-Public environments:
-
-- `TableInlineFit`
-- `TableLong`
-- `TableBook`
-- `TableBookX`
-- `TableBookNotes`
-- `NiceBooktable`
-- `NiceBooktableX`
-- `NiceBooktableNotes`
-
-Example:
-
-```tex
-\UseTemplateSet{
-  features = {tables}
-}
-
-\begin{TableBook}{ll}{Sample table}{tab:sample}
-  Item & Note \\
-  \midrule
-  A & First item \\
-\end{TableBook}
-```
+Preamble settings can override the defaults.
 
 ### `image`
 
 Recommended use: `\UseFeature{image}` prepares the normal image packages;
 write native `figure`, `\includegraphics` and `subfigure` where appropriate.
 Image search paths are appended, not substituted for user-defined
-`\graphicspath` entries. The wrappers below are **compatibility-only**;
-no general-purpose panel abstraction is promised for new code.
-
-
-Loads image and caption tooling:
-
-- `graphicx`
-- `xparse`
-- `caption`
-- `adjustbox`
-- `keyval`
-- `subcaption`
-
-Public defaults:
-
-- `\TemplateFigurePaths`
-- `\OneImageDefaultWidth`
-- `\OneImageMaxHeight`
-- `\OneImageDefaultPlacement`
-- `\PanelDefaultCols`
-- `\PanelDefaultHeight`
-- `\PanelDefaultMode`
-- `\PanelDefaultPlacement`
-
-Public environments:
-
-- `OneImage`
-  Standard single-image figure. In beamer, it renders inline in the frame.
-- `OneImageInline`
-  Inline centered image.
-- `PanelFigure`
-  Multi-panel figure with subcaptions in documents and minipages in beamer.
-- `PanelFigure*`
-  Uncaptioned panel layout.
-
-Public command:
-
-- `\Panel`
-  Adds one panel inside a `PanelFigure` or `PanelFigure*`.
-
-Example:
-
-```tex
-\UseTemplateSet{
-  features = {image}
-}
-
-\begin{OneImage}[htbp][0.8\linewidth][0.7\textheight]{example.png}[Caption][fig:example]
-\end{OneImage}
-```
+existing graphicspath entries.
 
 ### `drawing`
 
@@ -446,7 +337,7 @@ package interfaces. See `tests/drawing.tex` for examples.
 ### `glyphs`
 
 The glyphs feature is separate from Egyptian and Khitan font families.
-Enable `\UseFeature{glyphs}` or `features={glyphs}`; it loads only XSR's
+Enable `\UseFeature{glyphs}` or `features={glyphs}`; it loads only Lua's
 inline/vector image components, not the script detector or font backends.
 
 Example:
@@ -465,28 +356,7 @@ Before \IMPEGlyph{bs-042} after.
 
 The optional metadata does not create a hidden PDF text layer, and
 trim only clips the rendered TeX box, not the original source image.
-The same label/path pair can be repeated; a different path for an existing label is an error. The underlying XSR drawing commands are not IMPE's public API.
-
-### `lists_envs` (compatibility-only)
-
-Loads `setspace` and defines a single display environment:
-
-- `ExampleBlock`
-
-`ExampleBlock` creates an indented italic block with increased line spacing,
-useful for quoted examples, linguistic data, or teaching handouts.
-
-Example:
-
-```tex
-\UseTemplateSet{
-  features = {lists_envs}
-}
-
-\begin{ExampleBlock}
-This is an indented example block.
-\end{ExampleBlock}
-```
+The same label/path pair can be repeated; a different path for an existing label is an error. The underlying Lua drawing commands are not IMPE's public API.
 
 ## Runtime Behavior
 

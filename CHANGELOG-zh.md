@@ -1,5 +1,10 @@
 # 變更日誌
 
+## 2.0.0 (Draft)
+
+僅支援 LuaLaTeX 的開發草稿。遷移字體路由、堆疊排版與行內字形，移除舊類別。驗收狀態見[遷移記錄](docs/migration/audit.md)。
+
+
 [English Version](./CHANGELOG.md)
 
 IMPE LaTeX System 的版本化變更記錄於此。

@@ -19,7 +19,7 @@ tools are under `scripts/`.
 ### `core/`
 
 - `core/fonts/`: declarations, fallback resolution, writing models, routing,
-  shaping options and registry behavior; script-specific XSR font backends
+  shaping options and registry behavior; script-specific Lua font backends
 - `core/layout/`: class detection, preset parsing, component application, and
   the layout registry
 - `core/features/impe-features-system.tex`: feature catalog loading,
@@ -130,13 +130,11 @@ family's registered behavior. `\UseLocalFont(s)`, `\UseGlobalFont(s)`, `globalfo
 Defaults are applied when the wrapper loads `impe`. Use a standard class and
 an explicit `\UseTemplateSet` to select every component manually.
 
-## Layout and legacy snapshot (1.0.6)
+## Layout defaults
 
 The canonical layout defaults are book: ISO B5; article/report: distinct A4
 geometries; and Beamer: Madrid 4:3. Each class selects the appropriate
-`lang=en` or `lang=zh` typography. A single preamble `\UseLegacyLayout`
-restores the class/language-specific 1.0.5 layout (Beamer now defaults to
-Madrid and 4:3 again, unless an explicit native aspect ratio is given). Native paper overrides use
+Typography follows the language option. For custom paper layouts use
 `\geometry{...}` and native page-style overrides use `fancyhdr`; both
 are already loaded by canonical paper layouts. See [Layouts](LAYOUTS.md).
 
@@ -159,8 +157,7 @@ feature module.
 Unicode block data, curated Writing Profiles, font resource packs, and
 backward-compatible presets are distinct registries. For global CJK bindings
 the active Writing Profile is recorded independently of the resource identity;
-xeCJK handles glyph-level fallback with the 2×2×2 face matrix.
-These mechanisms do not replace the legacy XeTeX interchar ownership arbiter.
+IMPE handles glyph-level fallback with the 2×2×2 face matrix.
 See [USEWRITING-1.0.5.md](USEWRITING-1.0.5.md).
 
 ## Font Root

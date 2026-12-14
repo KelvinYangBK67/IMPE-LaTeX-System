@@ -6,8 +6,6 @@
 
 Feature 負責載入按用途組合的 LaTeX 套件，並提供原生套件介面。
 使用 `tables`、`image`、`drawing` 時，推薦其標準表格、圖片及繪圖環境。
-舊有 `Table*`、`NiceBooktable*`、`OneImage*`、`PanelFigure*` 及
-`ExampleBlock` 在 IMPE 1.x 仍受支援；`lists_envs` 供相容文件使用。
 各類別的頁眉預設值由版面 Preset 設定；`headers` 功能提供頁眉控制。
 
 ## 結構
@@ -61,7 +59,6 @@ Features 採用扁平、可組合的結構。
 - `tables`
 - `image`
 - `drawing`
-- `lists_envs`
 - `headers`
 
 相容別名：`bib` 載入 `citations`，`header` 載入 `headers`。
@@ -234,7 +231,7 @@ See Section~\ref{sec:intro}.
 - `\SetCitationBiblatexOptions{...}`
   直接覆寫自定義 `biblatex` options。
 
-使用這個 feature 的文件通常需要依序編譯：`xelatex`、`biber`、`xelatex`、`xelatex`。
+使用這個 feature 的文件通常需要依序編譯：`lualatex`、`biber`、`lualatex`、`lualatex`。
 
 實際使用的 `biblatex` options 存在 `\NextCitationBiblatexOptions` 中。如果文件需要其他格式，可以在載入 feature 前覆寫：
 
@@ -287,128 +284,25 @@ IMPE 建立的預設索引需在輸出目錄執行：
 texindy -L english -C utf8 -M <job>-impe <job>.idx
 ```
 
-然後再執行兩遍 XeLaTeX。具名索引依其 `\makeindex` 宣告自行
+然後再執行兩遍 LuaLaTeX。具名索引依其 `\makeindex` 宣告自行
 編譯；既有 MakeIndex 預設則使用 `makeindex <job>.idx`。
 
 術語註冊、描述、首見形式等直接使用可獨立載入的
 `glossaries-extra` 原生 API；是否同步索引，由用戶按其原生
-設定決定。原有 `\Term` 全部形式、`\IndexTitle`、
-粗體呈現、首次索引語義繼續保留，但**僅作 1.x 相容接口**，
-不再推薦新文件使用。
+設定決定。
 
 ### `tables`
 
 新文件推薦 `\UseFeature{tables}` 一次載入 `booktabs`、`longtable`、
 `tabularx`、`threeparttable` 等成熟套件，再直接使用原生環境。
 保留 `L/C/R`、`P/M/B` 欄型與 `\TablesSetup`。預設在 Feature 載入時
-套用，之後的導言區設定可以覆寫。下列自訂環境僅作**相容用途**。
-
-
-載入表格套件並套用輕量表格間距風格：
-
-- `booktabs`
-- `longtable`
-- `array`
-- `graphicx`
-- `tabularx`
-- `multirow`
-- `threeparttable`
-- `ragged2e`
-- `caption`
-
-公開欄位型別：
-
-- `L`、`C`、`R`
-  `tabularx` 欄位，分別為靠左不齊右、置中、靠右不齊左。
-- `P{width}`、`M{width}`、`B{width}`
-  固定寬度段落欄位，分別為靠左不齊右、置中、靠右不齊左。
-
-公開輔助命令：
-
-- `\TablesSetup`
-
-表格線條與行距請直接使用 `booktabs` 原生命令：
-`\toprule`、`\midrule`、`\bottomrule`、`\cmidrule`、`\addlinespace`。
-
-公開環境：
-
-- `TableInlineFit`
-- `TableLong`
-- `TableBook`
-- `TableBookX`
-- `TableBookNotes`
-- `NiceBooktable`
-- `NiceBooktableX`
-- `NiceBooktableNotes`
-
-例：
-
-```tex
-\UseTemplateSet{
-  features = {tables}
-}
-
-\begin{TableBook}{ll}{Sample table}{tab:sample}
-  Item & Note \\
-  \midrule
-  A & First item \\
-\end{TableBook}
-```
+套用，之後的導言區設定可以覆寫。
 
 ### `image`
 
 新文件推薦 `\UseFeature{image}` 後直接使用原生 `figure`、
 `\includegraphics`、`subfigure` 等語法。IMPE 的圖片路徑現在只追加，
-不覆寫既有 `\graphicspath`。下列單圖及多圖便利環境僅保留**相容用途**，
-不作為新文件的通用多圖抽象。
-
-
-載入圖片和 caption 工具：
-
-- `graphicx`
-- `xparse`
-- `caption`
-- `adjustbox`
-- `keyval`
-- `subcaption`
-
-公開預設值：
-
-- `\TemplateFigurePaths`
-- `\OneImageDefaultWidth`
-- `\OneImageMaxHeight`
-- `\OneImageDefaultPlacement`
-- `\PanelDefaultCols`
-- `\PanelDefaultHeight`
-- `\PanelDefaultMode`
-- `\PanelDefaultPlacement`
-
-公開環境：
-
-- `OneImage`
-  標準單圖 figure。在 beamer 中會改成非浮動的 inline 圖片。
-- `OneImageInline`
-  置中的 inline 圖片。
-- `PanelFigure`
-  多 panel 圖；非 beamer 使用 subcaption，beamer 使用 minipage。
-- `PanelFigure*`
-  無 caption 的 panel 排版。
-
-公開命令：
-
-- `\Panel`
-  在 `PanelFigure` 或 `PanelFigure*` 中加入一個 panel。
-
-例：
-
-```tex
-\UseTemplateSet{
-  features = {image}
-}
-
-\begin{OneImage}[htbp][0.8\linewidth][0.7\textheight]{example.png}[Caption][fig:example]
-\end{OneImage}
-```
+不覆寫已有的圖片路徑。
 
 ### `drawing`
 
@@ -419,7 +313,7 @@ texindy -L english -C utf8 -M <job>-impe <job>.idx
 ### `glyphs`
 
 `glyphs` 與埃及文、契丹小字的字族獨立，啟用 `\UseFeature{glyphs}`
-或 `features={glyphs}` 時載入 XSR 的行內／向量圖片功能。
+或 `features={glyphs}` 時載入 Lua 的行內／向量圖片功能。
 
 ```tex
 \UseFeature{glyphs}
@@ -436,27 +330,7 @@ texindy -L english -C utf8 -M <job>-impe <job>.idx
 
 登記的元資料不另加 PDF 隱形文字層；`trim` 僅裁切顯示的 TeX 盒子，
 原始圖像檔案保持不變。
-同一標籤重複指定同一路徑是安全的；不同路徑會報錯。底層 XSR 字形命令不作為 IMPE 公開 API。
-
-### `lists_envs`（僅相容）
-
-載入 `setspace`，並定義一個展示用環境：
-
-- `ExampleBlock`
-
-`ExampleBlock` 會建立縮排、斜體、較大行距的段落區塊，適合引文例句、語言材料或教學講義。
-
-例：
-
-```tex
-\UseTemplateSet{
-  features = {lists_envs}
-}
-
-\begin{ExampleBlock}
-This is an indented example block.
-\end{ExampleBlock}
-```
+同一標籤重複指定同一路徑是安全的；不同路徑會報錯。底層 Lua 字形命令不作為 IMPE 公開 API。
 
 ## 執行時行為
 

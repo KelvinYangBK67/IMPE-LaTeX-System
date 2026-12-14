@@ -19,5 +19,5 @@ $ENV{'SOURCE_DATE_EPOCH'} = '1790035200'
     unless defined $ENV{'SOURCE_DATE_EPOCH'} && $ENV{'SOURCE_DATE_EPOCH'} =~ /^\d+$/;
 $ENV{'FORCE_SOURCE_DATE'} = '1';
 
-$pdf_mode = 5;
+$pdf_mode = 4;
 $do_cd = 1;

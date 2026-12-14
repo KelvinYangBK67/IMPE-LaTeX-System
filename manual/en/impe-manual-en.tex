@@ -1,4 +1,4 @@
-% !TeX program = xelatex
+% !TeX program = lualatex
 \documentclass[11pt]{impeart}
 
 % The manual deliberately applies a global house style.  Ordinary documents
@@ -25,15 +25,7 @@
      {Compile from manual/en or run scripts/build_manual.ps1 from the repository root.}}
 
 % Keep the generated manual reproducible when SOURCE_DATE_EPOCH is fixed.
-\ifdefined\XeTeXversion
-  \special{pdf:trailerid [
-    <5677bc84f2edee3de328d781062f390b>
-    <778a1a55595b871c7ecbd03469f75deb>
-  ]}
-\else\ifdefined\pdftrailerid
-  \expandafter\pdftrailerid\expandafter{IMPE-\IMPEVersion-manual-en}
-\fi
-\fi
+\pdfvariable suppressoptionalinfo 512\relax
 
 \title{IMPE \LaTeX{} System}
 \subtitle{User Manual}
@@ -57,7 +49,7 @@
 
 \section{Introduction}
 
-The IMPE \LaTeX{} System is a modular \XeLaTeX{} framework for reusable layouts,
+The IMPE \LaTeX{} System is a modular LuaLaTeX{} framework for reusable layouts,
 font routing, multilingual typesetting, and optional document features.
 
 The system has three principal author-facing components:
@@ -74,12 +66,7 @@ loads the additional families or features required by the document. When
 more explicit control is wanted, the same components can be declared in a
 single \verb|\UseTemplateSet| call.
 
-\XeLaTeX{} is the primary document engine for IMPE.  This choice allows the system
-to rely on Unicode text, OpenType fonts, \texttt{fontspec}, and \XeTeX{}'s
-inter-character mechanisms while retaining the familiar \LaTeX{} document model.
-Specialized writing systems can additionally use the bundled XSR renderer,
-which runs from the \XeLaTeX{} workflow. Compile IMPE documents with
-\XeLaTeX{}.
+IMPE requires LuaLaTeX. The engine selects OpenType fonts and shapes Unicode text with HarfBuzz.
 
 This manual is a user-oriented introduction. Detailed subsystem documentation is maintained in the
 repository under \texttt{docs/}.  In particular, the font, layout, feature, and
@@ -100,16 +87,16 @@ that motivated the system.
 \subsection{Distribution forms}
 
 IMPE 1.1.0 is distributed in two forms. They share the same
-public class/package names and the core \XeLaTeX{} runtime, but differ in
+public class/package names and the core LuaLaTeX{} runtime, but differ in
 font assets and installation workflow.
 
 \begin{description}
   \item[\texttt{Full}] The complete managed release, including the runtime,
-    compatibility entry points, vendored XSR, and only those local font files
+    Lua modules, and only those local font files
     approved for redistribution and actually present when the archive is built.
     A public Full archive is not a promise that every catalogued font is bundled.
   \item[\texttt{Core}] The managed runtime, compatibility entry points, vendored
-    XSR and installers, without a local font library. Existing \TeX{} Live and
+    Lua and installers, without a local font library. Existing \TeX{} Live and
     system fonts can be resolved directly; other required files must be supplied.
 \end{description}
 
@@ -122,9 +109,7 @@ public Full archive uses an explicit reviewed font allowlist.
 Direct installation places the managed package under
 \texttt{TEXMFHOME/tex/latex/impe/}. Its canonical entry points are
 \texttt{impe.sty}, \texttt{impeart.cls}, \texttt{impebook.cls},
-\texttt{impereport.cls} and \texttt{impebeamer.cls}; the
-\texttt{\_zh} wrappers and historical \texttt{next*} names are retained for
-compatibility in direct releases.
+\texttt{impereport.cls} and \texttt{impebeamer.cls}.
 
 The provided installers work from an extracted Full/Core release or from a
 complete source checkout. Typical entry points are:
@@ -141,39 +126,15 @@ sh ./install.sh
 sh ./scripts/install.sh
 \end{verbatim}
 
-The Windows installer accepts \texttt{-TexmfRoot} and
-\texttt{-SkipXsrPython}; the Unix installer accepts an optional TEXMF
+The Windows installer accepts \texttt{-TexmfRoot}. The Unix installer accepts an optional TEXMF
 destination as its positional argument. When its installation completes, refresh
 the \TeX{} filename database if the installer could not run
 \texttt{mktexlsr}. A package installed through the \TeX{} distribution's own
 package manager follows that distribution's installation rules instead.
 
-\subsection{XSR and the Python renderer}
-
-IMPE bundles XSR \textbf{1.3}. Full and Core installers copy its \TeX{}
-integration and normally set up a \emph{private} Python virtual environment for
-its renderer, without installing XSR into the user's global Python environment.
-Dynamic Egyptian hieroglyphic composition, native Khitan stacking, and XSR
-vector glyph processing may require that renderer.
-
-The normal managed installation requires Python \textbf{3.11 or newer},
-\texttt{venv}, and \texttt{pip}; the initial dependency installation may require
-network access. A \TeX{}-only installation can skip automatic Python setup:
-
-\begin{verbatim}
-# Windows:
-.\scripts\install.ps1 -SkipXsrPython
-# Unix:
-IMPE_SKIP_XSR_PYTHON=1 sh ./scripts/install.sh
-\end{verbatim}
-
-The \TeX{}-only option installs the \TeX{} runtime, not a working dynamic
-Python renderer; configure the renderer separately if using XSR. Dynamic XSR
-jobs need an allowed XeLaTeX shell-escape invocation or the XSR preprocessing
-route. Ordinary documents not requesting those renderers do not start Python.
-The XSR script backends also need the real readable TTF/OTF files used to
-produce their glyph outlines: an installed font family name by itself is
-insufficient for the Python font-file reader.
+\subsection{Compiling a document}
+Run \verb|lualatex main.tex| or \verb|latexmk -lualatex main.tex|.
+The Lua modules run inside the engine. A bibliography or index can require additional passes.
 
 \subsection{Font resources and local configuration}
 
@@ -194,7 +155,7 @@ the command from the document preamble:
 The path is only an example. Full installations can provide an automatically
 managed local root. Unresolved ordinary fonts default to a soft warning and
 LaTeX fallback; that fallback does not substitute for the actual outline file
-required by an XSR script renderer.
+required by an Lua script renderer.
 
 \subsection{A quick installation check}
 
@@ -209,9 +170,7 @@ IMPE is ready. \LIB{Local Libertinus text.}
 \end{document}
 \end{verbatim}
 
-This checks normal \XeLaTeX{} operation; it does not test XSR/Python or every
-optional feature. See the project README and the installation checklist for
-separate XSR and release validation.
+
 
 \section{Quick Start}
 
@@ -344,10 +303,7 @@ can override the class defaults.
 
 Other class options, such as \texttt{12pt}, \texttt{twoside}
 and the native Beamer \texttt{aspectratio} option, are passed
-through to the underlying class. The historical
-\texttt{impe*\_zh} and \texttt{next*} class names remain
-supported as compatibility entry points; they are listed
-separately in Section~\ref{sec:compatibility}.
+through to the underlying class.
 
 \subsection{Using \texttt{impe.sty} directly}
 
@@ -607,7 +563,7 @@ registration capabilities and effects, not an unconditional promise that
 every requested font becomes the document's main face.
 
 \emph{Automatic missing-glyph fallback currently applies to CJK only.}
-The xeCJK backend searches the active resource's declared faces using the
+The IMPE backend searches the active resource's declared faces using the
 Serif/Sans $\times$ Regular/Bold $\times$ Upright/Italic
 (2$\times$2$\times$2) style matrix. It then considers available registered
 resources of the same Writing Profile, followed by other CJK profiles.
@@ -627,7 +583,7 @@ unrelated text stays with its existing font. Existing local commands take
 precedence within their argument and suppress the outer automatic range
 router there. Leaving their scope restores global routing.
 
-For CJK, IMPE uses xeCJK main/sans/mono channels. Shared Han characters
+For CJK, IMPE uses IMPE main/sans/mono channels. Shared Han characters
 retain the active document CJK selection, while kana and Hangul can be
 claimed as distinct script ranges. Use local selection such as
 \verb|\JP{...}| or \verb|\KR{...}| when a regional form of a shared
@@ -637,7 +593,7 @@ Writing Profiles follow the existing route-ownership rules.
 \subsection{Shaping, line breaking and writing directions}
 
 OpenType shaping for Indic, Arabic and other complex scripts remains the
-responsibility of \XeTeX{} and the selected OpenType fonts. IMPE supplies
+responsibility of LuaTeX{} and the selected OpenType fonts. IMPE supplies
 script, language and feature settings and selected script-specific breaking
 behavior: Sanskrit Devanagari akshara boundaries, Tibetan tsheg boundaries
 and Thai dictionary-based line breaks are supported in their documented
@@ -646,45 +602,19 @@ renderers. For Mongolian, Manchu and Old Uyghur, IMPE supplies local rotated
 vertical forms; these are distinct from page-wide writing-direction
 changes.
 
-\subsection{XSR 1.3: Egyptian, Khitan and inline glyph images}
-
-IMPE bundles XSR 1.3 for Egyptian composition, Khitan Small Script
-stacking and inline image glyphs. The Egyptian and Khitan font presets
-activate their respective script backends; \texttt{glyphs} provides
-independent inline image registration.
-
-\begin{description}
-  \item[Egyptian hieroglyphs] Load \verb|\UseFont{egyptian}|, then use the
-    renderer's supported Unicode hieroglyphic controls or
-    \verb|\IMPEEgyptianText{...}| where explicit selection is preferable.
-  \item[Khitan Small Script] Load \verb|\UseFont{khitan_small}| and use
-    \verb|\KHS{...}|, the default \emph{native XSR stack} renderer.
-    \verb|\KHSstack{...}| and \verb|\KHSstackblock{...}| remain
-    explicit aliases. Unicode cluster separators and U+16FE4 fillers
-    are retained; XSR 1.3 uses normal host-text interword spacing and
-    vertically centers stacks of differing heights.
-  \item[Registered inline images] Load \verb|\UseFeature{glyphs}| and
-    register glyph assets with \verb|\IMPEGlyphRegister|; insert them
-    through \verb|\IMPEGlyph|. Its image rendering is independent
-    of Egyptian and Khitan script detection.
-\end{description}
-
-Dynamic rendering requires Python 3.11+, the installed private XSR
-runtime or an equivalent configured renderer, XeLaTeX shell escape
-(or XSR preprocessing), and readable source/font files.
-
-XSR 1.1 and later can preserve the original linear Unicode source of
-Egyptian quadrats and Khitan clusters via PDF \texttt{/ActualText},
-including controls and separators, while drawing the stacked visual output.
-This preserves Unicode source text alongside visual stacking;
-actual copy behavior depends on the PDF reader. The mechanism
-applies to these XSR text compositions, while ordinary equations
-and image glyphs retain their respective PDF text behavior.
+\subsection{Egyptian, Khitan and inline glyph images}
+Load \verb|\UseFonts{egyptian,khitan_small}| for automatic routing.
+Use \verb|\EG| for linear Egyptian text, \verb|\IMPEEgyptianText| for
+composition and \verb|\KHS| for Khitan clusters. Keep each Egyptian run
+in one notation. Check the original Unicode sequence in PDF ActualText.
+For images, load \verb|\UseFeature{glyphs}| and register an SVG, PNG,
+JPEG or PDF with \verb|\IMPEGlyphRegister{label}{path}|. Use
+\verb|\IMPEGlyphSetup{breakable=true}| for breaks between adjacent glyphs.
 
 \subsection{Further font documentation}
 
 The complete family catalog, source/font resolution, writing options,
-style-face mapping, compatibility presets, XSR requirements and
+style-face mapping, compatibility presets, Lua requirements and
 script-specific notes are maintained in \texttt{docs/FONTS.md} and
 \texttt{docs/USEWRITING-1.0.5.md}. The public Showcase illustrates
 the actual rendered output.
@@ -776,15 +706,12 @@ The public feature IDs in IMPE 1.1.0 are:
   \item[\texttt{drawing}] TikZ/PGF, pgfplots (compatibility 1.18)
     and forest for diagrams, plots and trees.
   \item[\texttt{glyphs}] Standalone inline image glyph registration
-    via XSR's vector backend, separate from script font detectors.
+    via Lua's vector backend, separate from script font detectors.
   \item[\texttt{headers}] Configurable running heads using
     \texttt{fancyhdr}.
 \end{description}
 
-The retained \texttt{lists\_envs} feature provides the
-\texttt{ExampleBlock} environment for existing documents;
-the aliases \texttt{bib} and \texttt{header} are also supported.
-See Section~\ref{sec:compatibility} for these compatibility APIs.
+The aliases \texttt{bib} and \texttt{header} are also supported.
 
 \begin{verbatim}
 \UseFeatures{math,hyperlinks,tables,image,drawing,glyphs}
@@ -836,7 +763,7 @@ Later Buddhism\index{Buddhism} can be marked again.
 
 If no native default index already exists, the feature initializes
 one using xindy. Run the indexer in the document output directory
-and then XeLaTeX twice:
+and then LuaLaTeX twice:
 
 \begin{verbatim}
 texindy -L english -C utf8 -M <job>-impe <job>.idx
@@ -899,76 +826,9 @@ stable destinations and linked contents. Native
 See \texttt{docs/FEATURES.md} for technical details.
 
 \section{Compatibility and Migration}\label{sec:compatibility}
-
-IMPE 1.x establishes \texttt{impe*} as the canonical
-public naming scheme. New documents use
-\texttt{impe.sty}, \texttt{impeart}, \texttt{impebook},
-\texttt{impereport} or \texttt{impebeamer}, with
-\texttt{lang=zh} where desired. Historical \texttt{next*}
-names and \texttt{\_zh} wrappers remain usable.
-Their exact mappings are to the corresponding canonical class
-with the \texttt{lang=zh} option: for example,
-\verb|\documentclass{impeart_zh}| becomes
-\verb|\documentclass[lang=zh]{impeart}|. The same
-mapping applies to \texttt{impereport\_zh},
-\texttt{impebook\_zh} and \texttt{impebeamer\_zh}. The \texttt{nextart},
-\texttt{nextreport}, \texttt{nextbook},
-\texttt{nextbeamer}, \texttt{nextsystem} and their
-available \texttt{\_zh} variants are legacy package/class names
-in Full/Core installations.
-
-The existing \verb|\UseFont| IDs, local shorthand
-commands (for example \verb|\SA|, \verb|\JP|,
-\verb|\MOv|), and explicit \texttt{[local|global]}
-modes are supported. The Writing Profile/Resource
-interface adds options rather than altering the old
-preset namespace or rewriting its compatibility recipes.
-
-The recommended indexing interface is now native-first.
-The \verb|\Term[options]{display}[description]|
-and \verb|\IndexTitle| helpers retain their formatting and
-first-occurrence semantics. Native \verb|\index| continues to
-register every ordinary occurrence. For new
-first-use terminology or glossary definitions, consider
-the separate \texttt{glossaries-extra} package directly.
-
-The compatible table helpers \texttt{TableInlineFit}, \texttt{TableLong},
-\texttt{TableBook}, \texttt{TableBookX},
-\texttt{TableBookNotes}, \texttt{NiceBooktable*},
-\texttt{OneImage}, \texttt{OneImageInline},
-\texttt{PanelFigure}, \texttt{PanelFigure*},
-and \verb|\Panel| helpers remain available.
-Prefer native \LaTeX{} tables, figures and
-subfigures in new sources. The \texttt{lists\_envs}
-\texttt{ExampleBlock} environment is also retained
-for compatibility.
-
-For a document that needs the 1.0.5 layout parameters,
-select \verb|\UseLegacyLayout| immediately after the
-canonical document class, before author overrides:
-
-\begin{verbatim}
-\documentclass[lang=zh]{impebook}
-\UseLegacyLayout
-\end{verbatim}
-
-This compatibility helper chooses the historical layout for
-the active class and language. The earlier \texttt{report}
-layout ID and \texttt{legacy\_*} layout IDs remain available;
-font versions and other dependencies can still affect pagination.
-
-The direct installer recognizes managed installations
-from the 0.1.x series under \texttt{tex/latex/nextsystem/}.
-It installs the canonical runtime under
-\texttt{tex/latex/impe/}, migrates recognized local
-overrides when appropriate, removes only files known to
-belong to the old managed runtime, and preserves other
-user-created files. New persistent configuration should
-use \texttt{impe.local.tex}.
-
-Compatibility preserves public entry points and documented
-commands. Font and layout updates may change line breaks
-or pagination.
+Select \verb|\documentclass[lang=zh]{impebook}| for a Chinese book.
+Use the class defaults or explicit layout settings. Use native tables,
+figures and \verb|\index|. See \texttt{docs/migration/audit.md} for the 1.1.5 mapping.
 
 \section{Package Structure and Extension Points}
 
@@ -1043,7 +903,7 @@ reference or who want to extend the system.
     setup, release model, and extension boundaries.
   \item[\texttt{docs/FONTS.md}] family registration, local and global modes,
     routing, fallback, shaping, writing behavior, vertical support, and
-    XSR integration.
+    Lua integration.
   \item[\texttt{docs/LAYOUTS.md}] public layout presets, compatibility targets,
     and the component model from which presets are built.
   \item[\texttt{docs/FEATURES.md}] public feature ids and the commands,
@@ -1120,9 +980,7 @@ Chinese article layout and implicit font defaults.
 
 For an externally supplied document class, load
 \verb|\usepackage{impe}| and declare the desired layout,
-fonts and features. The historical \texttt{impe*\_zh}
-and \texttt{next*} entry points are listed with the
-compatibility interfaces below.
+fonts and features.
 
 \subsection{Core setup and font presets}
 
@@ -1274,9 +1132,9 @@ Useful settings include \verb|\UseCitationStyle|,
 \verb|\UseMathFont|, and \verb|\HeaderStyle|.
 For IMPE's initialized default xindy index, run
 \texttt{texindy -L english -C utf8 -M <job>-impe <job>.idx}
-between XeLaTeX passes.
+between LuaLaTeX passes.
 The \texttt{egyptian} and \texttt{khitan\_small} font presets
-activate their XSR script renderers.
+activate their Lua script renderers.
 
 \subsection{Registered font preset identifiers and local commands (59)}
 
@@ -1348,7 +1206,7 @@ become the effective primary font.
 \texttt{syriac} & L & \texttt{\string\SY} & Syriac. \\
 \texttt{syriac\_eastern} & L+R & \texttt{\string\SYE} & Eastern Syriac with registered range routing. \\
 \texttt{kharosthi} & L & \texttt{\string\KH} & Kharosthi. \\
-\texttt{egyptian} & L & \texttt{\string\EG} & Egyptian hieroglyphic composition (XSR; also \texttt{\string\IMPEEgyptianText}). \\
+\texttt{egyptian} & L & \texttt{\string\EG} & Egyptian hieroglyphic composition (Lua; also \texttt{\string\IMPEEgyptianText}). \\
 \texttt{khitan\_small} & L & \texttt{\string\KHS} & Khitan Small Script with its specialized composer. \\
 \texttt{pahlavi\_parthian} & L+R & \texttt{\string\PAR} & Inscriptional Parthian. \\
 \texttt{pahlavi\_inscriptional} & L+R & \texttt{\string\PAH} & Inscriptional Pahlavi. \\
@@ -1688,92 +1546,7 @@ The optional vertical offset defaults to \texttt{0pt}.
 These commands become available when their corresponding family
 is loaded. The Egyptian font preset supplies \verb|\EG|
 and \verb|\IMPEEgyptianText|. For Khitan, \verb|\KHS|
-is the normal stacked entry point;
-\verb|\KHSstack| and \verb|\KHSstackblock|
-offer explicit inline and paragraph-level stack forms.
-Their XSR rendering requirements are described in the Fonts section.
-
-\subsection{Compatibility class, layout and feature names}
-
-The following names are retained to support existing source documents.
-New documents use the canonical classes and features listed first
-in this appendix.
-
-\begin{longtable}{@{}p{0.43\linewidth}p{0.48\linewidth}@{}}
-\toprule
-\textbf{Compatibility class} & \textbf{Canonical replacement} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Compatibility class} & \textbf{Canonical replacement} \\
-\midrule
-\endhead
-\texttt{impeart\_zh} & \texttt{impeart} with \texttt{lang=zh} \\
-\texttt{impereport\_zh} & \texttt{impereport} with \texttt{lang=zh} \\
-\texttt{impebook\_zh} & \texttt{impebook} with \texttt{lang=zh} \\
-\texttt{impebeamer\_zh} & \texttt{impebeamer} with \texttt{lang=zh} \\
-\texttt{nextart}, \texttt{nextreport}, \texttt{nextbook},
-  \texttt{nextbeamer} & Matching canonical \texttt{impe*} wrapper \\
-\texttt{next*\_zh} & Matching canonical wrapper with \texttt{lang=zh} \\
-\texttt{nextsystem.sty} & \texttt{impe.sty} \\
-\bottomrule
-\end{longtable}
-
-\begin{longtable}{@{}p{0.35\linewidth}p{0.57\linewidth}@{}}
-\toprule
-\textbf{Compatibility ID} & \textbf{Current role} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Compatibility ID} & \textbf{Current role} \\
-\midrule
-\endhead
-\texttt{report} & Historical Chinese-report layout alias. \\
-\texttt{legacy\_*} & Historical 1.0.5 layout parameter presets. \\
-\texttt{\string\UseLegacyLayout} & Select the 1.0.5 layout
-  for the current canonical class/language. \\
-\texttt{bib} & Feature alias for \texttt{citations}. \\
-\texttt{header} & Feature alias for \texttt{headers}. \\
-\texttt{lists\_envs} & Feature for the retained
-  \texttt{ExampleBlock} environment. \\
-\bottomrule
-\end{longtable}
-
-\subsection{Compatibility-only feature helpers}
-
-These helpers remain available for existing documents.
-The native package interfaces listed above are recommended
-for new authoring:
-
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.43\linewidth}>{\raggedright\arraybackslash}p{0.50\linewidth}@{}}
-\toprule
-\textbf{Legacy interface} & \textbf{Supported purpose} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Legacy interface} & \textbf{Supported purpose} \\
-\midrule
-\endhead
-\shortstack[l]{\texttt{\string\Term[options]\{display\}}\\\texttt{[description]}} &
-  Bold first-occurrence term and its historical index entry. \\
-\texttt{\string\IndexTitle} &
-  Original default index-title override. \\
-\texttt{TableInlineFit}, \texttt{TableLong} &
-  Old fixed-format table environments. \\
-\shortstack[l]{\texttt{TableBook*},\\\texttt{NiceBooktable*}} &
-  Old book-style and annotated table helpers. \\
-\shortstack[l]{\texttt{OneImage*}, \texttt{PanelFigure*},\\\texttt{\string\Panel}} &
-  Historical figure and multi-panel helpers. \\
-\texttt{ExampleBlock} &
-  Historical indented example display. \\
-\bottomrule
-\end{longtable}
-
-The old table/figure control commands, column types \texttt{L},
-\texttt{C}, \texttt{R}, \texttt{P}, \texttt{M}, \texttt{B}
-and original image defaults remain available as documented in
-\texttt{docs/FEATURES.md}. Prefer the native package commands
-above for new documents.
+is the stacked entry point.
 
 \subsection{Advanced extension interfaces}
 

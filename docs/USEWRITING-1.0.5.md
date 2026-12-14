@@ -1,6 +1,6 @@
 # IMPE writing and font selection (1.0.5)
 
-Introduced in 1.0.5 and supported in IMPE 1.1.0, this API separates
+Introduced in 1.0.5 and supported in IMPE 2.0.0, this API separates
 Unicode Writing Profiles from font resources. The filename records its
 original release.
 New public interfaces are `\UseWriting`, `\DeclareWriting`, and `\Writing`.
@@ -235,12 +235,9 @@ and is not controlled by `stylemap`.
 
 The writing engine resolves the Profile's Unicode coverage independently
 from a Font Pack. Script, shaping behavior, RTL, existing local vertical
-builders, and XSR come from the selected Profile's default declaration;
+builders, and Lua come from the selected Profile's default declaration;
 font faces and glyph fallback come from the selected Pack or explicit font.
-This first-phase adapter preserves existing local/global binding pathways
-rather than replacing them with a new competing XeTeX interchar router.
-Overlapping new Unicode profiles still use the established binding
-and routing rules.
+Lua selects bound faces before luaotfload shapes the text.
 
 Global `\UseWriting` bindings coexist with inline commands such as
 `\MOv` and `\IMPEEgyptianText`. The existing `\UseFont` presets,
@@ -252,29 +249,29 @@ scopes and script-specific renderers use the shared preset dispatcher.
 - A successfully loaded global font enters the reusable fallback pool under
   its **explicit Writing Profile**, not under a profile inferred from its font
   resource. Legacy `\UseFont` declarations preserve their old profile mapping.
-- For CJK text, IMPE delegates actual missing-glyph substitution to **xeCJK**.
+- For CJK text, the Lua router checks the selected face for each scalar.
   Candidates of the same Writing Profile precede candidates from other CJK
   profiles. Tangut punctuation can use a loaded Chinese resource or an
   available TeX-provided Fandol font.
 - When a font is globally registered after `\begin{document}`, the CJK
-  resource pool and previously installed xeCJK fallback families are refreshed.
-  A generation-based cache check prevents xeCJK from continuing to use stale
+  resource pool and previously installed IMPE fallback families are refreshed.
+  A generation-based cache check prevents IMPE from continuing to use stale
   already-resolved fallback fonts. Redundant refreshes of identical candidate
   lists are skipped.
 - The log emits a de-duplicated `Glyph fallback for ... to ...` warning after
-  actual xeCJK substitution. Repeated identical substitutions from the same
+  actual IMPE substitution. Repeated identical substitutions from the same
   source do not generate repeated IMPE warnings.
 - **CJK only:** the **2×2×2 Style Matrix** is applied at glyph-miss
   time, not only at font declaration time. For a requested face, candidate
   positions use the same rank list as missing-face resolution (for example,
   Sans Bold Italic: 7 → 6 → 5 → 3 → 4 → 2 → 1 → 0). A face that exists but
-  lacks the character is skipped by xeCJK's native glyph-coverage test.
+  lacks the character is skipped by IMPE's native glyph-coverage test.
 - Within the CJK fallback chain, candidate faces from the active font resource
   come first, followed by globally registered resources of the same Writing
   Profile, and then other CJK Profiles. Only **explicitly declared** face
   resources participate in the matrix walk; declaration-time substitutions
   must not masquerade as additional font faces.
-- xeCJK's family chain is rebuilt when the requested serif/sans, weight or
+- IMPE's family chain is rebuilt when the requested serif/sans, weight or
   shape coordinate changes; cache revision checks avoid stale font selection.
   Repeated misses at an unchanged coordinate reuse the installed chain.
 - **Automatic glyph-miss fallback applies only to CJK.** Other scripts retain

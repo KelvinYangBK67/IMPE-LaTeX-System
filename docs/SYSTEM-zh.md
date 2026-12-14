@@ -18,7 +18,7 @@ assets/     本地執行資源
 ### `core/`
 
 - `core/fonts/`：宣告、回退 解析、writing model、路由、shaping 選項、
-  registry 行為；按文字需要載入 XSR 字體後端
+  registry 行為；按文字需要載入 Lua 字體後端
 - `core/layout/`：class 偵測、preset 解析、component 套用與 layout registry
 - `core/features/impe-features-system.tex`：feature catalog 載入、
   `\UseFeature` 與 `\UseFeatures`
@@ -129,8 +129,6 @@ class 加上明確的 `\UseTemplateSet`。
 
 標準 Layout 預設：Book 採 ISO B5；Article／Report 各有獨立 A4
 版式；Beamer 預設恢復 Madrid／4:3。兩種語言的正文參數不同。
-導言區的 `\UseLegacyLayout` 可按 Class 與語言一鍵恢復 1.0.5
-默認設定；Beamer 已預設 Madrid／4:3，且尊重顯式的原生長寬比例。
 紙本 Layout 已載入 `geometry` 與 `fancyhdr`，用戶可直接以其原生
 命令覆寫。詳見 [Layouts](LAYOUTS-zh.md)。
 
@@ -150,8 +148,7 @@ class 加上明確的 `\UseTemplateSet`。
 
 Unicode 區段資料、人工維護的書寫系統設定檔、字體資源包及與舊版
 相容的 preset 分開註冊。全域 CJK 綁定會獨立保存書寫系統設定檔，
-字形缺漏由 xeCJK 及 2×2×2 字體面矩陣處理。
-本機制不取代舊有 XeTeX interchar 全域區段路由仲裁。
+字形缺漏由 IMPE 及 2×2×2 字體面矩陣處理。
 詳見 [USEWRITING-1.0.5.md](USEWRITING-1.0.5.md)。
 
 ## 字體根目錄

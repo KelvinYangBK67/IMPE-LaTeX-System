@@ -1,6 +1,6 @@
-% !TeX program = xelatex
+% !TeX program = lualatex
 %
-% IMPE LaTeX System — Canonical Showcase (v1.1.0)
+% IMPE LaTeX System — Canonical Showcase (v2.0.0)
 % Build with scripts/build_showcase.ps1 from the repository root.
 
 \documentclass[11pt,twoside]{impeart}
@@ -85,7 +85,7 @@
 \title{IMPE \LaTeX~System}
 \subtitle{Canonical Typesetting Showcase}
 \author{YANG Sikai}
-\date{v1.1.0}
+\date{v2.0.0}
 
 \begin{document}
 
@@ -205,7 +205,7 @@ Sans bold italic \\
 
 \StyleCategory{Ancient Near Eastern scripts}
 \StyleRow{Cuneiform}{\CU}{𒁾𒊬}
-\StyleRow{Egyptian Hieroglyphs}{\EG}{𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛}
+\StyleRow{Egyptian Hieroglyphs}{\IMPEEgyptianText}{𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛}
 
 \StyleCategory{East Asian scripts and Han families}
 \StyleRow{Bopomofo}{\ZY}{ㄅㄆㄇㄈ}
@@ -489,7 +489,7 @@ than a critical edition.
 Two kinds of composition meet on these pages. Devanagari, Tibetan,
 Brahmi, Kharoshthi, and Thai rely on the shaping of ordinary Unicode text
 by the selected OpenType fonts. Egyptian Hieroglyphs and Khitan Small
-Script instead use XSR to arrange signs into two-dimensional units while
+Script instead use the Lua renderer to arrange signs into two-dimensional units while
 preserving their original Unicode sequences.
 \index{OpenType shaping}\index{Two-dimensional composition}
 
@@ -622,7 +622,7 @@ the original Unicode hieroglyphic signs and format controls remain.
 \index{Egyptian Hieroglyph Format Controls}
 
 \par\medskip\noindent
-{\large\EG{𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛𓅱𓍒𓄿𓏜𓄣𓐱𓏤𓐰𓎡𓄂𓐰𓂝𓀀𓅓𓂝𓐰𓎡𓄖𓐰𓂻𓈖𓐰𓈖𓐰𓏥𓄚𓐰𓈖𓏌𓅱𓉐𓊏𓐰𓊪𓂡𓐍𓐰𓂋𓊪𓐱𓏲𓐰𓆱𓎛𓀝𓀜𓏠𓐰𓈖𓇋𓏏𓊧𓆱𓄂𓐰𓏏𓐱𓏏𓏲𓂋𓐰𓂞𓐰𓏏𓁷𓐰𓏤𓇾𓐰𓈇𓐱𓏤𓂋𓐰𓂞𓎛𓎡𓐰𓈖𓏌𓐰𓏲𓀁𓊹𓇼𓄿𓀢𓀁𓊃𓐰𓀀𓐱𓏤𓎟𓁷𓐰𓏤𓎛𓊪𓐰𓏏𓂘𓐰𓂝𓌢𓈖𓐰𓏌𓅱𓀀𓏭𓐰𓆑𓇩𓅱𓐰𓏏𓀀𓐰𓏥𓏏𓐰𓈖𓐰𓏥𓇍𓇋𓏏𓐰𓂻𓎙𓐰𓂧𓏏𓐰𓏛𓂜𓐰𓈖𓈖𓐰𓉔𓅱𓅪𓐰𓈖𓀎𓀀𓐰𓏥𓈖𓐰𓏥𓄖𓐰𓂻𓈖𓐰𓈖𓐰𓏥𓄖𓅱𓐴𓏭𓍯𓍯𓏏𓐰𓈉𓊃𓐰𓈖𓏕𓐰𓂻𓈖𓐰𓈖𓐰𓏥𓊃𓐰𓈖𓅐𓏏𓐰𓈉𓅓𓂝𓐰𓎡𓂋𓐰𓆑𓈖𓐰𓏥𓇍𓇋𓂻𓐰𓈖𓐰𓏥𓅓𓊵𓐰𓏏𓊪𓐰𓏛𓇾𓐰𓈇𓐱𓏤𓈖𓐰𓏥𓄖𓐰𓂻𓈖𓐰𓏥𓇓𓏲𓄔𓅓𓂋𓐰𓎡𓈖𓐰𓀀𓄂𓐰𓂝𓀀𓏌𓐰𓎡𓀀𓆄𓏲𓐰𓅪𓇉𓄿𓅱𓏛𓐰𓏥𓇋𓐰𓂝𓈗𓂝𓐰𓏏𓐱𓏲𓇋𓐝𓅓𓐰𓂝𓈗𓁷𓐰𓏤𓂭𓐰𓏥𓐰𓎡𓇋𓐍𓐰𓏛𓅱𓐰𓈚𓃀𓀁𓐰𓎡𓅱𓄞𓐰𓂧𓐰𓏏𓀁𓐰𓎡𓌃𓂧𓐰𓅱𓀁𓎡𓐰𓈖}\par}
+{\large\IMPEEgyptianText{𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛𓅱𓍒𓄿𓏜𓄣𓐱𓏤𓐰𓎡𓄂𓐰𓂝𓀀𓅓𓂝𓐰𓎡𓄖𓐰𓂻𓈖𓐰𓈖𓐰𓏥𓄚𓐰𓈖𓏌𓅱𓉐𓊏𓐰𓊪𓂡𓐍𓐰𓂋𓊪𓐱𓏲𓐰𓆱𓎛𓀝𓀜𓏠𓐰𓈖𓇋𓏏𓊧𓆱𓄂𓐰𓏏𓐱𓏏𓏲𓂋𓐰𓂞𓐰𓏏𓁷𓐰𓏤𓇾𓐰𓈇𓐱𓏤𓂋𓐰𓂞𓎛𓎡𓐰𓈖𓏌𓐰𓏲𓀁𓊹𓇼𓄿𓀢𓀁𓊃𓐰𓀀𓐱𓏤𓎟𓁷𓐰𓏤𓎛𓊪𓐰𓏏𓂘𓐰𓂝𓌢𓈖𓐰𓏌𓅱𓀀𓏭𓐰𓆑𓇩𓅱𓐰𓏏𓀀𓐰𓏥𓏏𓐰𓈖𓐰𓏥𓇍𓇋𓏏𓐰𓂻𓎙𓐰𓂧𓏏𓐰𓏛𓂜𓐰𓈖𓈖𓐰𓉔𓅱𓅪𓐰𓈖𓀎𓀀𓐰𓏥𓈖𓐰𓏥𓄖𓐰𓂻𓈖𓐰𓈖𓐰𓏥𓄖𓅱𓐴𓏭𓍯𓍯𓏏𓐰𓈉𓊃𓐰𓈖𓏕𓐰𓂻𓈖𓐰𓈖𓐰𓏥𓊃𓐰𓈖𓅐𓏏𓐰𓈉𓅓𓂝𓐰𓎡𓂋𓐰𓆑𓈖𓐰𓏥𓇍𓇋𓂻𓐰𓈖𓐰𓏥𓅓𓊵𓐰𓏏𓊪𓐰𓏛𓇾𓐰𓈇𓐱𓏤𓈖𓐰𓏥𓄖𓐰𓂻𓈖𓐰𓏥𓇓𓏲𓄔𓅓𓂋𓐰𓎡𓈖𓐰𓀀𓄂𓐰𓂝𓀀𓏌𓐰𓎡𓀀𓆄𓏲𓐰𓅪𓇉𓄿𓅱𓏛𓐰𓏥𓇋𓐰𓂝𓈗𓂝𓐰𓏏𓐱𓏲𓇋𓐝𓅓𓐰𓂝𓈗𓁷𓐰𓏤𓂭𓐰𓏥𓐰𓎡𓇋𓐍𓐰𓏛𓅱𓐰𓈚𓃀𓀁𓐰𓎡𓅱𓄞𓐰𓂧𓐰𓏏𓀁𓐰𓎡𓌃𓂧𓐰𓅱𓀁𓎡𓐰𓈖}\par}
 \smallskip
 
 {\footnotesize\noindent

@@ -2,14 +2,10 @@
 
 [繁體中文](README-zh.md)
 
-IMPE is a modular XeLaTeX framework for reusable layouts, font routing,
+IMPE is a modular LuaLaTeX framework for reusable layouts, font routing,
 multilingual typesetting, and optional document features.
 
-Current release: **1.1.0**. See the [Changelog](CHANGELOG.md) and [GitHub Releases](https://github.com/KelvinYangBK67/IMPE-LaTeX-System/releases).
-
-Development `VERSION` is **1.1.5** (pending release); the last published GitHub Release is 1.1.0.
-
-The 1.1.0 API is documented here and under [`docs/`](docs/SYSTEM.md). The release includes English, German and Traditional Chinese manuals and the canonical Showcase; see [release construction and verification](docs/RELEASE-1.1.0-LOCAL.md).
+**2.0.0 development draft.** See the [migration ledger](docs/migration/audit.md) for limitations.
 
 ## Quick Start
 
@@ -36,8 +32,7 @@ Hello, IMPE.
 The canonical entries are `impe.sty` and the `impeart`, `impebook`,
 `impereport` and `impebeamer` classes. For Chinese documents, set the class
 option `lang=zh`, for example `\documentclass[lang=zh]{impeart}`.
-The historical `impe*_zh` and `next*` classes remain supported compatibility
-entries in the full and core distributions. Use `\LayoutSetup{...}` and `LayoutScope` for document-wide and
+Use \LayoutSetup and LayoutScope for document-wide and
 paragraph-local parameters; see [Layouts](docs/LAYOUTS.md).
 
 ## Layout
@@ -48,9 +43,6 @@ typography, running heads, footer numbers and chapter-opening pages are
 independently calibrated. Existing public layout API remains available,
 but default PDF pagination is not frozen.
 
-To restore the original 1.0.5 layout of an existing document, add
-`\UseLegacyLayout` directly after the document class, before any other
-layout overrides. It automatically selects the correct language and class.
 Paper classes already load `geometry` and `fancyhdr`; for advanced control
 use native `\geometry{...}` and `\fancyhead{...}` after the defaults.
 See [Layouts](docs/LAYOUTS.md) and [stability policy](docs/STABILITY.md).
@@ -72,7 +64,7 @@ select a pack explicitly:
 
 The configuration in \DeclareWriting is stored without activating a font;
 \Font and \Writing select their fonts only within the supplied text.
-CJK missing glyphs use xeCJK's 2×2×2 face-priority fallback; non-CJK
+CJK missing glyphs use IMPE's 2×2×2 face-priority fallback; non-CJK
 automatic missing-glyph substitution is intentionally excluded.
 See [1.0.5 Writing API](docs/USEWRITING-1.0.5.md).
 
@@ -82,23 +74,21 @@ Enable `\UseFeature{index}` and use the native `imakeidx` commands
 `\index`, `\makeindex`, and `\printindex`. IMPE's default index
 integrates ordinary occurrences with its unique PDF hyperlink targets;
 advanced encapsulations, cross-references and named indexes retain their
-native interfaces. The historical `\Term` shortcut is compatibility-only.
+native interfaces.
 See [Feature reference](docs/FEATURES.md#index-native-first).
 
 ## Support Matrix
 
 | Area | Support |
 | --- | --- |
-| Document engine | XeLaTeX |
-| LuaLaTeX | No supported runtime backend |
-| Unicode-range global routing | XeLaTeX |
-| Optional XSR integration | Bundled XSR 1.6, Python and shell-free collect/batch/latexmk |
-| TeX Live | 2026 tested |
-| Windows | CI tested |
-| Linux | CI tested |
+| Document engine | LuaLaTeX |
+| Unicode-range global routing | LuaLaTeX |
+| Stack and glyph rendering | Native Lua and PDF resources |
+| TeX Live | 2025 local development, 2026 CI target |
+| Windows and Linux | Regression suite in progress |
 | macOS | Best effort; validation relies on local builds |
 
-The [API and compatibility policy](docs/STABILITY.md) defines the 1.x public
+The [API and compatibility policy](docs/STABILITY.md) defines the 2.x public
 contract. The [extension guide](docs/EXTENDING.md) describes the catalog-first
 rule for new fonts, scripts, layouts, and features.
 
@@ -110,7 +100,9 @@ For a packaged full or core distribution, extract the archive and run:
 install.bat
 ```
 
-On Windows, installation offers an **opt-in** LaTeX Workshop user-settings update when VS Code is detected. It adds an IMPE XeLaTeX/XSR recipe that compiles in the main `.tex` directory, keeps the existing PDF output-directory preference, and backs up `settings.json` while preserving other settings and comments. The recipe uses the installed IMPE build runner, which collects XSR requests with XeLaTeX, renders them in the private Python runtime, then runs latexmk with `-no-shell-escape`. For scripted installation, use `scripts/install.ps1 -ConfigureVSCode` (or `-SkipVSCodePrompt` to suppress the question). Other editors can use the same runner directly: `python scripts/impe_build.py --output-dir=build main.tex` in a source checkout, or `<user-texmf>/scripts/impe/xsr-venv/<python> <user-texmf>/scripts/impe/impe_build.py --output-dir=build main.tex` after installing. This workflow does not alter global TeX Live security settings; advanced TeX programs with geometry-dependent conditional XSR requests may require explicit build handling.
+Run `lualatex main.tex` or `latexmk -lualatex main.tex`. The optional Windows
+VS Code settings editor uses Python during configuration only. Choose
+`-ConfigureVSCode` or `-SkipVSCodePrompt`.
 
 The installer writes to the user TEXMF tree under `tex/latex/impe/`. The full
 archive includes locally available, explicitly approved redistributable fonts; the core archive contains the
@@ -135,25 +127,9 @@ the source repository and, where applicable, the full distribution.
 
 ## Egyptian, Khitan and inline image glyphs
 
-`fonts={egyptian,khitan_small}` loads the script-specific XSR renderers;
-`features={glyphs}` enables independently registered inline image glyphs.
-`\KHS{...}` uses native Khitan stacking. IMPE bundles **XSR 1.6** under
-`vendor/xsr/`; the full/core installer installs its Python code and dependencies
-into a private virtual environment.
-
-Python 3.11+, `venv` and `pip` are required for dynamic XSR rendering;
-first installation may need network access. Use `install.bat` or
-`scripts/install.ps1` on Windows, or `sh scripts/install.sh` on Unix.
-For a TeX-only installation, use `-SkipXsrPython` (PowerShell) or
-`IMPE_SKIP_XSR_PYTHON=1` (Unix), then configure a renderer separately if
-needed. Use the installed build runner for automatic no-shell rendering.
-Direct XeLaTeX needs prepared responses or explicit shell mode. Ordinary
-documents can still use a normal XeLaTeX recipe.
-
-The core package has no bundled font binaries. XSR needs readable TTF/OTF
-files for its script backends. GitHub Full/Core installers set up the private
-Python environment; simply unpacking the ZIP does not run `pip`.
-See [Fonts](docs/FONTS.md) and the [XSR verification checklist](docs/XSR-INSTALL-CHECKLIST-zh.md).
+Use `\UseFonts{egyptian,khitan_small}` to activate the Lua stack renderers
+and `\UseFeature{glyphs}` to enable SVG, PNG, JPEG and PDF assets.
+Keep fonts available in the catalog or configure a local font root.
 
 ```tex
 \documentclass{impeart}
@@ -196,7 +172,7 @@ scripts\build_manual.ps1
 
 Use `-Language en`, `-Language de`, or `-Language zh` for one edition.
 Direct builds from `manual/en/` and `manual/zh/` use their `.latexmkrc`
-files and XeLaTeX.
+files and LuaLaTeX.
 
 ## Repository Layout
 
@@ -216,9 +192,9 @@ tests/            regression suite
 
 `scripts\build_release.bat` generates:
 
-- `IMPE-LaTeX-System-vX.Y.Z-full.zip`: runtime, compatibility wrappers, and
+- `IMPE-LaTeX-System-vX.Y.Z-full.zip`: runtime, Lua modules, and
   the permitted local font library
-- `IMPE-LaTeX-System-vX.Y.Z-core.zip`: runtime and compatibility wrappers;
+- `IMPE-LaTeX-System-vX.Y.Z-core.zip`: runtime and Lua modules;
   installed fonts resolve through TeX Live or the system
 
 Versioned standalone manual and Showcase PDFs retain the `impe-` project
@@ -238,7 +214,7 @@ For CI-safe public font fixtures:
 tests\run_regressions.ps1 -PublicFonts
 ```
 
-The suite covers canonical and legacy entries, font routing, starter templates,
+The suite covers canonical entries, font routing, starter templates,
 manual builds, and installation. Release packaging recompiles the Showcase and
 all manuals from source and checks reproducibility of the manual PDFs. See the
 [release verification guide](docs/RELEASE-1.1.0-LOCAL.md) and
