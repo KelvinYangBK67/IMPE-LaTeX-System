@@ -1,6 +1,6 @@
 # Baseline engines, formats, and standard LaTeX packages.
 scheme-small
-xetex
+collection-luatex
 
 # IMPE runtime and manual dependencies exercised by the regression suite.
 adjustbox
@@ -8,7 +8,6 @@ beamer
 biblatex
 biblatex-apa
 biber
-bidi
 booktabs
 catchfile
 caption
@@ -34,7 +33,6 @@ ragged2e
 setspace
 threeparttable
 tools
-xecjk
 xstring
 zref
 

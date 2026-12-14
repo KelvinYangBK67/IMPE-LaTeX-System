@@ -15,8 +15,8 @@ import sys
 from datetime import datetime, timezone
 
 
-TOOL_NAME = "impe-xelatexmk-xsr"
-RECIPE_NAME = "IMPE XeLaTeX + XSR"
+TOOL_NAME = "impe-lualatexmk"
+RECIPE_NAME = "IMPE LuaLaTeX"
 
 
 def skip_trivia(source: str, i: int) -> int:
@@ -162,8 +162,7 @@ def apply_settings(source: str, updates: dict) -> str:
     return source
 
 
-def configure(settings: Path, latexmk: str, xelatex: str,
-              python: str | None = None, builder: str | None = None) -> bool:
+def configure(settings: Path, latexmk: str) -> bool:
     original_bytes = settings.read_bytes() if settings.exists() else b"{}\n"
     has_bom = original_bytes.startswith(b"\xef\xbb\xbf")
     original = original_bytes.decode("utf-8-sig")
@@ -172,21 +171,12 @@ def configure(settings: Path, latexmk: str, xelatex: str,
     recipes = parsed.get("latex-workshop.latex.recipes", [])
     if not isinstance(tools, list) or not isinstance(recipes, list):
         raise ValueError("LaTeX Workshop tools/recipes must be arrays")
-    # LaTeX Workshop invokes the private installed Python environment; all
-    # compilation policy lives in impe_build.py, not editor-specific flags.
-    python = python or sys.executable
-    builder = builder or str(Path(__file__).with_name("impe_build.py"))
     runner = {
         "name": TOOL_NAME,
-        "command": python.replace("\\", "/"),
         "cwd": "%DIR%",
-        "args": [
-            builder.replace("\\", "/"),
-            "--xelatex=" + xelatex.replace("\\", "/"),
-            "--latexmk=" + latexmk.replace("\\", "/"),
-            "--output-dir=%OUTDIR%",
-            "%DOCFILE_EXT%",
-        ],
+        "command": latexmk.replace("\\", "/"),
+        "args": ["-lualatex", "-synctex=1", "-interaction=nonstopmode",
+                 "-file-line-error", "-halt-on-error", "-outdir=%OUTDIR%", "%DOCFILE_EXT%"],
     }
     recipe = {"name": RECIPE_NAME, "tools": [TOOL_NAME]}
     def merge_by_name(items: list, entry: dict) -> list:
@@ -221,16 +211,13 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--settings", type=Path)
     parser.add_argument("--latexmk", default="latexmk")
-    parser.add_argument("--xelatex", default="xelatex")
-    parser.add_argument("--python", help="installed private XSR Python executable")
-    parser.add_argument("--builder", help="installed IMPE build script")
     args = parser.parse_args()
     appdata = os.environ.get("APPDATA")
     if args.settings is None and not appdata:
         parser.error("APPDATA is unavailable; pass --settings")
     settings = args.settings or Path(appdata) / "Code" / "User" / "settings.json"
     try:
-        changed = configure(settings, args.latexmk, args.xelatex, args.python, args.builder)
+        changed = configure(settings, args.latexmk)
     except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as error:
         print(f"VS Code settings were not changed: {error}", file=sys.stderr)
         return 2

@@ -28,8 +28,7 @@ class ConfigureVSCodeTests(unittest.TestCase):
         with TemporaryDirectory() as temp:
             settings = Path(temp) / "settings.json"
             settings.write_text(EXAMPLE, encoding="utf-8")
-            changed = configure(settings, "C:/texlive/bin/latexmk.exe",
-                                "C:/texlive/bin/xelatex.exe")
+            changed = configure(settings, "C:/texlive/bin/latexmk.exe")
             self.assertTrue(changed)
             source = settings.read_text(encoding="utf-8")
             self.assertIn("// Unrelated settings", source)
@@ -44,16 +43,15 @@ class ConfigureVSCodeTests(unittest.TestCase):
             self.assertEqual(tools["latexmk-xelatex"]["command"], "legacy-latexmk")
             self.assertEqual(tools[TOOL_NAME]["cwd"], "%DIR%")
             self.assertNotIn("-shell-escape", " ".join(tools[TOOL_NAME]["args"]))
-            self.assertIn("impe_build.py", " ".join(tools[TOOL_NAME]["args"]))
-            self.assertIn("--output-dir=%OUTDIR%", tools[TOOL_NAME]["args"])
+            self.assertIn("-lualatex", " ".join(tools[TOOL_NAME]["args"]))
+            self.assertIn("-outdir=%OUTDIR%", tools[TOOL_NAME]["args"])
             self.assertEqual(len(list(Path(temp).glob("settings.json.impe-*.bak"))), 1)
-            self.assertFalse(configure(settings, "C:/texlive/bin/latexmk.exe",
-                                       "C:/texlive/bin/xelatex.exe"))
+            self.assertFalse(configure(settings, "C:/texlive/bin/latexmk.exe"))
 
     def test_creates_fresh_settings_and_keeps_user_outdir(self):
         with TemporaryDirectory() as temp:
             settings = Path(temp) / "Code" / "User" / "settings.json"
-            self.assertTrue(configure(settings, "latexmk", "xelatex"))
+            self.assertTrue(configure(settings, "latexmk"))
             parsed = json.loads(settings.read_text(encoding="utf-8"))
             self.assertEqual(parsed["latex-workshop.latex.recipe.default"], RECIPE_NAME)
             self.assertNotIn("latex-workshop.latex.outDir", parsed)
@@ -63,7 +61,7 @@ class ConfigureVSCodeTests(unittest.TestCase):
             settings = Path(temp) / "settings.json"
             settings.write_text('{"broken": }', encoding="utf-8")
             with self.assertRaises(ValueError):
-                configure(settings, "latexmk", "xelatex")
+                configure(settings, "latexmk")
             self.assertEqual(settings.read_text(encoding="utf-8"), '{"broken": }')
 
 

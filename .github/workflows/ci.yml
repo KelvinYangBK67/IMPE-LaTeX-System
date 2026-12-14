@@ -13,7 +13,7 @@ jobs:
   regression:
     name: Regression (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +32,7 @@ jobs:
       - name: Install PDF regression dependency
         # PDF link destinations and their clickable number rectangles are tested.
         shell: pwsh
-        run: python -m pip install PyMuPDF
+        run: python -m pip install PyMuPDF pypdf
 
       - name: Audit Unicode 18.0 writing registry
         run: python tests/check_writing_registry.py
@@ -42,9 +42,6 @@ jobs:
 
       - name: Verify safe IMPE VS Code configuration merger
         run: python tests/test_configure_vscode.py
-
-      - name: Verify no-request IMPE builder cleanup
-        run: python tests/test_impe_build.py
 
       - name: Validate release-tool syntax and public font allowlist
         shell: pwsh
@@ -75,313 +72,63 @@ jobs:
           }
           ./scripts/build_manual.ps1 -ListLanguages
 
-      - name: Run public regression suite
-        shell: pwsh
-        run: ./tests/run_regressions.ps1 -PublicFonts
-
       - name: Verify native multilingual ToUnicode in generated PDF
         shell: pwsh
         run: |
           $root = (Get-Location).Path.Replace([char]92, [char]47)
           $sep = [IO.Path]::PathSeparator
-          $env:TEXINPUTS = "$root/package//$sep$root//$sep"
-          & xelatex -interaction=nonstopmode -halt-on-error -output-directory=tests/build tests/unicode-text-extraction.tex
+          $env:TEXINPUTS = "$root/package//$sep$root$sep"
+          New-Item -ItemType Directory -Force tests/build | Out-Null
+          & lualatex -interaction=nonstopmode -halt-on-error -output-directory=tests/build tests/unicode-text-extraction.tex
           if ($LASTEXITCODE -ne 0) { throw 'Unicode text fixture failed.' }
           & python tests/check_unicode_extraction.py tests/build/unicode-text-extraction.pdf ordinary
           if ($LASTEXITCODE -ne 0) { throw 'Unicode text extraction failed.' }
 
-  xsr-integration:
-    name: Bundled XSR integration (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-
-    steps:
-      - name: Check out IMPE
-        uses: actions/checkout@v7
-
-      - name: Set up TeX Live 2026
-        uses: TeX-Live/setup-texlive-action@v4
-        with:
-          version: 2026
-          package-file: .github/texlive.packages
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-
-      - name: Install Unicode PDF extraction test dependency
-        shell: pwsh
-        run: python -m pip install PyMuPDF
-
-      - name: Validate POSIX installer syntax
-        if: runner.os == 'Linux'
+      - name: Validate POSIX installer
+        shell: bash
         run: sh -n scripts/install.sh
-      - name: Verify pinned bundled XSR source against upstream
-        shell: pwsh
-        run: python scripts/check_xsr_vendor.py
 
-      - name: Install XSR and fetch checksum-verified public reference font
-        shell: pwsh
+      - name: Test native parser and assets
         run: |
-          python -m pip install -e vendor/xsr
-          python vendor/xsr/scripts/fetch_khitan.py --output assets/fonts/khitan_small/NotoSerifKhitanSmallScript-Regular.ttf
-          python vendor/xsr/scripts/fetch_noto.py --output assets/fonts/egyptian/NotoSansEgyptianHieroglyphs-Regular.ttf
+          texlua tests/parser.lua
+          texlua tests/svg.lua
 
-      - name: Compile explicit XSR and glyph integration
-        shell: pwsh
+      - name: Fetch pinned reference fonts
         run: |
-          $root = (Get-Location).Path.Replace([char]92, [char]47)
-          $sep = [IO.Path]::PathSeparator
-          $env:TEXINPUTS = "$root/tests/xsr-fixtures//$sep$root/vendor/xsr/tex//$sep$root/package//$sep$root//$sep"
-          & xelatex -shell-escape -interaction=nonstopmode -halt-on-error tests/xsr-integration.tex
-          if ($LASTEXITCODE -ne 0) { throw 'XSR integration compile failed.' }
-          $log = Get-Content xsr-integration.log -Raw
-          if ($log -notmatch 'IMPE-TEST-XSR-INTEGRATION-PASS' -or
-              $log -notmatch 'XSR-LAYOUT.*script=khitan' -or
-              $log -notmatch 'XSR-LAYOUT.*script=egyptian' -or
-              $log -notmatch '(?s)IMPE-AUTO-EGYPTIAN-BEGIN.*XSR-LAYOUT script=egyptian.*IMPE-AUTO-EGYPTIAN-END' -or
-              $log -notmatch '(?s)IMPE-AUTO-KHITAN-BEGIN.*XSR-LAYOUT script=khitan.*IMPE-AUTO-KHITAN-END' -or
-              $log -notmatch '(?s)IMPE-KHS-DEFAULT-BEGIN.*XSR-LAYOUT script=khitan.*IMPE-KHS-DEFAULT-END' -or
-              $log -notmatch 'XSR-INLINE') {
-            throw 'XSR integration markers missing.'
-          }
+          python tests/fetch_khitan.py --output assets/fonts/khitan_small/NotoSerifKhitanSmallScript-Regular.ttf
+          python tests/fetch_noto.py --output assets/fonts/egyptian/NotoSansEgyptianHieroglyphs-Regular.ttf
 
-      - name: Verify XSR Unicode text extraction
-        shell: pwsh
-        run: |
-          & python tests/check_unicode_extraction.py xsr-integration.pdf xsr
-          if ($LASTEXITCODE -ne 0) { throw 'XSR Unicode extraction failed.' }
-
-      - name: Verify XSR activation via UseWriting
+      - name: Test native stacks and CJK face selection
         shell: pwsh
         run: |
           $root = (Get-Location).Path.Replace([char]92, [char]47)
           $sep = [IO.Path]::PathSeparator
-          $env:TEXINPUTS = "$root/tests/xsr-fixtures//$sep$root/vendor/xsr/tex//$sep$root/package//$sep$root//$sep"
-          & xelatex -shell-escape -interaction=nonstopmode -halt-on-error tests/usewriting-xsr.tex
-          if ($LASTEXITCODE -ne 0) { throw 'UseWriting XSR activation compile failed.' }
-          $log = Get-Content usewriting-xsr.log -Raw
-          if ($log -notmatch 'IMPE-TEST-USEWRITING-XSR-PASS' -or
-              $log -notmatch 'XSR-LAYOUT.*script=egyptian' -or
-              $log -notmatch 'XSR-LAYOUT.*script=khitan') {
-            throw 'UseWriting XSR renderer markers missing.'
+          $env:TEXINPUTS = "$root/tests/xsr-fixtures$sep$root/package$sep$root$sep"
+          foreach ($case in @('native-stacks','xsr-integration','usewriting-xsr','xsr-glyphs-only','fallback-cjk-glyph-matrix')) {
+            & lualatex -no-shell-escape -interaction=nonstopmode -halt-on-error -output-directory=tests/build "tests/$case.tex"
+            if ($LASTEXITCODE) { throw "Failed $case" }
           }
+          python tests/check_unicode_extraction.py tests/build/xsr-integration.pdf xsr
+          if ($LASTEXITCODE) { throw "Lost ActualText" }
+          python tests/check_fallback_cjk_matrix.py tests/build/fallback-cjk-glyph-matrix.pdf
 
-      - name: Verify isolated glyphs feature
+      - name: Exercise installed Unicode paths
         shell: pwsh
         run: |
-          $root = (Get-Location).Path.Replace([char]92, [char]47)
-          $sep = [IO.Path]::PathSeparator
-          $env:TEXINPUTS = "$root/tests/xsr-fixtures//$sep$root/vendor/xsr/tex//$sep$root/package//$sep$root//$sep"
-          & xelatex -shell-escape -interaction=nonstopmode -halt-on-error tests/xsr-glyphs-only.tex
-          if ($LASTEXITCODE -ne 0) { throw 'Glyphs-only compile failed.' }
-          $log = Get-Content xsr-glyphs-only.log -Raw
-          if ($log -notmatch 'IMPE-TEST-GLYPHS-ONLY-PASS' -or $log -notmatch 'XSR-INLINE') {
-            throw 'Glyphs-only test markers missing.'
-          }
+          $tree = Join-Path $env:RUNNER_TEMP 'IMPE tree'
+          ./scripts/install.ps1 -TexmfRoot $tree -NoRefresh -SkipVSCodePrompt
+          $env:TEXINPUTS = (Join-Path $tree 'tex/latex/impe').Replace([char]92,[char]47) + [IO.Path]::PathSeparator
+          python tests/check_installed_flow.py
 
-      - name: Verify IMPE bundled XSR shell output-directory
+      - name: Run public regression suite
+        if: always()
         shell: pwsh
-        run: |
-          # TeX Live 2026 exports TEXMF_OUTPUT_DIRECTORY to XSR's subprocess.
-          # Compile a genuine mixed Egyptian/Khitan/glyph document and
-          # confirm the bridge writes, reads and cleans in the build directory.
-          $root = (Get-Location).Path.Replace([char]92, [char]47)
-          $sep = [IO.Path]::PathSeparator
-          $env:TEXINPUTS = "$root/tests/xsr-fixtures//$sep$root/vendor/xsr/tex//$sep$root/package//$sep$root//$sep"
-          New-Item -ItemType Directory -Force build-xsr | Out-Null
-          & xelatex -shell-escape -output-directory=build-xsr -interaction=nonstopmode -halt-on-error tests/xsr-integration.tex
-          if ($LASTEXITCODE -ne 0) { throw 'XSR output-directory integration compile failed.' }
-          $log = Get-Content build-xsr/xsr-integration.log -Raw
-          if ($log -notmatch 'IMPE-TEST-XSR-INTEGRATION-PASS' -or
-              $log -notmatch '(?s)IMPE-AUTO-EGYPTIAN-BEGIN.*XSR-LAYOUT script=egyptian.*IMPE-AUTO-EGYPTIAN-END' -or
-              $log -notmatch '(?s)IMPE-AUTO-KHITAN-BEGIN.*XSR-LAYOUT script=khitan.*IMPE-AUTO-KHITAN-END' -or
-              $log -notmatch 'XSR-INLINE') {
-            throw 'XSR output-directory integration markers missing.'
-          }
-          if (-not (Test-Path build-xsr/xsr-integration.pdf)) {
-            throw 'XSR output-directory PDF missing.'
-          }
-          if ((Test-Path build-xsr/xsr-integration.xsr-request.req) -or
-              (Test-Path build-xsr/xsr-integration.xsr-response.tex)) {
-            throw 'XSR output-directory shell scratch pair was not cleaned.'
-          }
+        run: ./tests/run_regressions.ps1 -PublicFonts
 
-      - name: Smoke-test full bundled IMPE and isolated XSR installation
-        shell: pwsh
-        run: |
-          $root = (Get-Location).Path.Replace([char]92, [char]47)
-          $texmf = Join-Path (Get-Location).Path "tmp/ci-impe-texmf"
-          & ./scripts/install.ps1 -TexmfRoot $texmf -NoRefresh
-          if ($LASTEXITCODE -ne 0) { throw 'Bundled XSR installer failed.' }
-          $venvPython = if ($IsWindows) {
-            Join-Path $texmf "scripts/impe/xsr-venv/Scripts/python.exe"
-          } else {
-            Join-Path $texmf "scripts/impe/xsr-venv/bin/python"
-          }
-          if (-not (Test-Path $venvPython)) { throw 'Private XSR Python is missing.' }
-          $expectedVersion = (Get-Content -LiteralPath (Join-Path $root "vendor/xsr/VERSION") -Raw).Trim()
-          & $venvPython -c "import xsr; assert xsr.__version__ == '$expectedVersion'"
-          if ($LASTEXITCODE -ne 0) { throw 'Private XSR module verification failed.' }
-          $install = Join-Path $texmf "tex/latex/impe"
-          if (-not (Test-Path (Join-Path $install "impe-xsr-runtime.tex"))) {
-            throw 'Generated renderer hook is missing.'
-          }
-          if (-not (Test-Path (Join-Path $install "xsr/xsr-core.sty"))) {
-            throw 'Installed XSR TeX is missing.'
-          }
-          # Validate from a separate document directory so XeTeX cannot
-          # silently pull ./core, ./catalog or ./modules from the checkout.
-          # Only test inputs/assets are copied; TEXINPUTS includes installed
-          # IMPE (and standard TeX paths), never the source checkout.
-          $workspace = Join-Path $root "tmp/ci-installed-xsr/workspace"
-          $output = Join-Path $root "tmp/ci-installed-xsr/build"
-          New-Item -ItemType Directory -Force $workspace | Out-Null
-          New-Item -ItemType Directory -Force $output | Out-Null
-          New-Item -ItemType Directory -Force (Join-Path $workspace "tests/fixtures") | Out-Null
-          Copy-Item -LiteralPath (Join-Path $root "tests/xsr-installed-only.tex") -Destination $workspace
-          Copy-Item -LiteralPath (Join-Path $root "tests/xsr-integration.tex") -Destination $workspace
-          Copy-Item -LiteralPath (Join-Path $root "tests/fixtures/xsr-square.svg") -Destination (Join-Path $workspace "tests/fixtures")
-          $sep = [IO.Path]::PathSeparator
-          $env:TEXINPUTS = "$($install.Replace([char]92,[char]47))//$sep"
-          Push-Location $workspace
-          try {
-            & xelatex -shell-escape "-output-directory=$output" -interaction=nonstopmode -halt-on-error xsr-installed-only.tex
-            if ($LASTEXITCODE -ne 0) { throw 'Private XSR launcher selection test failed.' }
-            $probeLog = Get-Content (Join-Path $output "xsr-installed-only.log") -Raw
-            if ($probeLog -notmatch 'IMPE-PRIVATE-XSR-RUNNER-SELECTED') {
-              throw 'Generated private Python runner was not selected.'
-            }
-            if ($probeLog -match '\(\./(?:core|catalog|modules)/') {
-              throw 'Installed-only smoke test accidentally used source-tree IMPE modules.'
-            }
-            # XeTeX can wrap long Windows file paths across log lines.
-            if (($probeLog -replace '\s+', '') -notmatch 'impe-xsr-runtime\.tex') {
-              throw 'Generated IMPE XSR hook was not read from installed TEXMF.'
-            }
-            & xelatex -shell-escape "-output-directory=$output" -interaction=nonstopmode -halt-on-error xsr-integration.tex
-            if ($LASTEXITCODE -ne 0) { throw 'Installed bundled XSR XeLaTeX compile failed.' }
-            $log = Get-Content (Join-Path $output "xsr-integration.log") -Raw
-            if ($log -notmatch 'IMPE-TEST-XSR-INTEGRATION-PASS' -or
-                $log -notmatch 'XSR-LAYOUT.*script=egyptian' -or
-                $log -notmatch 'XSR-LAYOUT.*script=khitan' -or
-                $log -notmatch 'XSR-INLINE') {
-              throw 'Installed bundled XSR output was not rendered.'
-            }
-            if ($log -match '\(\./(?:core|catalog|modules)/') {
-              throw 'Bundled XSR integration accidentally used source-tree IMPE modules.'
-            }
-            if ($log -match 'Font declaration .egyptian_local. could not be resolved') {
-              throw 'Installed Egyptian font was not resolved.'
-            }
-            if (-not (Test-Path (Join-Path $output "xsr-integration.pdf"))) {
-              throw 'Installed runtime failed to generate the sample PDF.'
-            }
-            # The standard editor path must collect and render every public
-            # IMPE glyph API without unrestricted shell escape.
-            $builder = Join-Path $texmf "scripts/impe/impe_build.py"
-            if (-not (Test-Path $builder)) { throw 'Installed IMPE builder is missing.' }
-            & python (Join-Path $root "tests/check_installed_flow.py") $venvPython $builder
-            if ($LASTEXITCODE -ne 0) { throw 'Installed glyph flow and refresh failed.' }
-            # Both routes support \include's relative auxiliary paths with a
-            # separate PDF output directory. The plain route must not collect.
-            New-Item -ItemType Directory -Force (Join-Path $workspace "chapters") | Out-Null
-            Copy-Item -LiteralPath (Join-Path $root "tests/plain-include-main.tex") -Destination $workspace
-            Copy-Item -LiteralPath (Join-Path $root "tests/xsr-include-main.tex") -Destination $workspace
-            Copy-Item -LiteralPath (Join-Path $root "tests/fixtures/chapters/plain-ch02.tex") -Destination (Join-Path $workspace "chapters")
-            Copy-Item -LiteralPath (Join-Path $root "tests/fixtures/chapters/xsr-ch02.tex") -Destination (Join-Path $workspace "chapters")
-            & $venvPython $builder "--output-dir=$output" plain-include-main.tex
-            if ($LASTEXITCODE -ne 0) { throw 'Plain LaTeX with include failed.' }
-            if (-not (Test-Path (Join-Path $output "chapters/plain-ch02.aux"))) {
-              throw 'Plain include auxiliary file was not written in output directory.'
-            }
-            if (Test-Path (Join-Path $output ".xsr/plain-include-main.responses.tex")) {
-              throw 'Plain include unexpectedly created an XSR response bundle.'
-            }
-            & $venvPython $builder "--output-dir=$output" xsr-include-main.tex
-            if ($LASTEXITCODE -ne 0) { throw 'XSR with include failed.' }
-            if (-not (Test-Path (Join-Path $output "chapters/xsr-ch02.aux")) -or
-                -not (Test-Path (Join-Path $output ".xsr/xsr-include-main.responses.tex"))) {
-              throw 'XSR include lost its chapter auxiliary file or rendered bundle.'
-            }
-            if ((Get-Content (Join-Path $output "xsr-include-main.log") -Raw) -notmatch 'XSR-BACKEND script=asset') {
-              throw 'XSR include did not render its inline glyph.'
-            }
-            # An XSR-enabled document with no actual rendering requests must
-            # compile normally without an empty response bundle.
-            & $venvPython $builder "--output-dir=$output" xsr-installed-only.tex
-            if ($LASTEXITCODE -ne 0) { throw 'No-request XSR-enabled build failed.' }
-            if ((Test-Path (Join-Path $output ".xsr/xsr-installed-only.responses.tex")) -or
-                (Test-Path (Join-Path $output ".xsr/xsr-installed-only.manifest.json"))) {
-              throw 'No-request XSR build left an unnecessary bundle or manifest.'
-            }
-            Copy-Item -LiteralPath (Join-Path $root "tests/xsr-glyphs-only.tex") -Destination $workspace
-            & $venvPython $builder "--output-dir=$output" xsr-glyphs-only.tex
-            if ($LASTEXITCODE -ne 0) { throw 'Installed no-shell glyph build failed.' }
-            $glyphLog = Get-Content (Join-Path $output "xsr-glyphs-only.log") -Raw
-            if ($glyphLog -notmatch "IMPE-TEST-GLYPHS-ONLY-PASS" -or
-                $glyphLog -notmatch "XSR-BACKEND script=asset") {
-              throw 'No-shell glyph build returned missing/placeholder glyphs.'
-            }
-            & $venvPython $builder "--output-dir=$output" xsr-integration.tex
-            if ($LASTEXITCODE -ne 0) { throw 'Installed no-shell XSR integrated build failed.' }
-            $log = Get-Content (Join-Path $output "xsr-integration.log") -Raw
-            if ($log -notmatch 'IMPE-TEST-XSR-INTEGRATION-PASS' -or
-                $log -notmatch 'XSR-LAYOUT.*script=egyptian' -or
-                $log -notmatch 'XSR-LAYOUT.*script=khitan' -or
-                $log -notmatch 'XSR-INLINE' -or $log -match 'XSR-UNAVAILABLE') {
-              throw 'No-shell integrated XSR build rendered incomplete output.'
-            }
-            if (-not (Test-Path (Join-Path $output ".xsr/xsr-integration.responses.tex"))) {
-              throw 'No-shell render bundle was not created in output directory.'
-            }
-            & python (Join-Path $root "tests/check_unicode_extraction.py") (Join-Path $output "xsr-integration.pdf") xsr
-            if ($LASTEXITCODE -ne 0) { throw 'No-shell PDF lost Unicode source spans.' }
-
-          }
-          finally {
-            Pop-Location
-          }
-
-      - name: Save rendering samples for human review
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: impe-1.0.3-xsr-pdfs-${{ matrix.os }}
+          name: native-samples-${{ matrix.os }}
           path: |
-            xsr-integration.pdf
-            xsr-glyphs-only.pdf
-          if-no-files-found: error
-
-  cjk-glyph-selection:
-    name: CJK glyph Style Matrix (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-
-    steps:
-      - uses: actions/checkout@v7
-      - uses: TeX-Live/setup-texlive-action@v4
-        with:
-          version: 2026
-          package-file: .github/texlive.packages
-      - name: Install PDF glyph validator
-        run: python -m pip install PyMuPDF
-      - name: Check actual glyph-level font choice
-        shell: pwsh
-        run: |
-          $root = (Get-Location).Path.Replace([char]92, [char]47)
-          $sep = [IO.Path]::PathSeparator
-          $env:TEXINPUTS = "$root/package//$sep$root//$sep"
-          New-Item -ItemType Directory -Force tests/build | Out-Null
-          & xelatex -interaction=nonstopmode -halt-on-error -output-directory=tests/build tests/fallback-cjk-glyph-matrix.tex
-          if ($LASTEXITCODE -ne 0) { throw "CJK glyph matrix compile failed." }
-          & python tests/check_fallback_cjk_matrix.py tests/build/fallback-cjk-glyph-matrix.pdf
-          if ($LASTEXITCODE -ne 0) { throw "CJK glyph matrix PDF face selection failed." }
+            tests/build/*.pdf
+            tests/build/*.log

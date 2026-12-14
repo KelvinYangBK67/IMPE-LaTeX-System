@@ -6,45 +6,6 @@
 }
 
 \ExplSyntaxOn
-\int_new:N \g__impe_test_bidi_open_int
-\int_new:N \g__impe_test_bidi_close_int
-\cs_new_eq:NN \__impe_test_saved_bidi_open:n \__bidi_open_run:n
-\cs_new_eq:NN \__impe_test_saved_bidi_close: \__bidi_close_run:
-
-\cs_set_protected:Npn \__bidi_open_run:n #1
-  {
-    \int_gincr:N \g__impe_test_bidi_open_int
-    \__impe_test_saved_bidi_open:n {#1}
-  }
-\cs_set_protected:Npn \__bidi_close_run:
-  {
-    \bool_if:NT \g__bidi_auto_run_bool
-      { \int_gincr:N \g__impe_test_bidi_close_int }
-    \__impe_test_saved_bidi_close:
-  }
-\cs_new_protected:Npn \__impe_test_assert_direction:nn #1#2
-  {
-    \str_if_eq:eeF {\use:c {__engine_direction_\the\XeTeXcharclass #1}} {#2}
-      {\PackageError{impe-test}{Incorrect~Unicode~direction~for~#1}{}}
-  }
-\cs_new_protected:Npn \__impe_test_assert_neutral_char:n #1
-  {\__impe_test_assert_direction:nn {#1}{neutral}}
-\cs_new_protected:Npn \__impe_test_assert_ltr_char:n #1
-  {\__impe_test_assert_direction:nn {#1}{L}}
-\cs_new_protected:Npn \__impe_test_assert_rtl_char:n #1
-  {\__impe_test_assert_direction:nn {#1}{rtl}}
-\cs_new_protected:Npn \__impe_test_reset:
-  {
-    \int_gzero:N \g__impe_test_bidi_open_int
-    \int_gzero:N \g__impe_test_bidi_close_int
-  }
-\cs_new_protected:Npn \__impe_test_assert:nn #1#2
-  {
-    \int_compare:nNnF { \g__impe_test_bidi_open_int } = {#1}
-      { \PackageError{impe-test}{Unexpected~automatic~Bidi~run~count~(open=\int_use:N\g__impe_test_bidi_open_int,~close=\int_use:N\g__impe_test_bidi_close_int)}{} }
-    \int_compare:nNnF { \g__impe_test_bidi_close_int } = {#2}
-      { \PackageError{impe-test}{Unexpected~automatic~Bidi~close~count~(open=\int_use:N\g__impe_test_bidi_open_int,~close=\int_use:N\g__impe_test_bidi_close_int)}{} }
-  }
 \seq_if_in:NnF \g__font_range_global_blocks_seq {Arabic}
   { \PackageError{impe-test}{Arabic~rangeprofile~was~not~registered}{} }
 \seq_if_in:NnF \g__font_range_global_blocks_seq {Hebrew}
@@ -54,110 +15,47 @@
 \ExplSyntaxOff
 
 \begin{document}
-
-\ExplSyntaxOn
-\__impe_test_assert_direction:nn {32}{WS}
-\__impe_test_assert_direction:nn {44}{CS}
-\__impe_test_assert_ltr_char:n { 65 }
-\__impe_test_assert_ltr_char:n { "4E2D }
-\__impe_test_assert_ltr_char:n { "20000 }
-\__impe_test_assert_ltr_char:n { "3042 }
-\__impe_test_assert_ltr_char:n { "0915 }
-\__impe_test_assert_direction:nn {"0627}{AL}
-\__impe_test_assert_direction:nn {"05D0}{R}
-\ExplSyntaxOff
-
-% Bare Arabic text in paragraph and table cells: no \AR, \RL, or local/global
-% mode declaration. Spaces between words must remain inside one RTL run.
-\ExplSyntaxOn
-\__impe_test_reset:
-\ExplSyntaxOff
+\directlua{
+  assert(impe.direction(32)=="WS" and impe.direction(44)=="CS")
+  for _,c in ipairs{65,0x4e2d,0x20000,0x3042,0x915} do assert(impe.direction(c)=="L") end
+  assert(impe.direction(0x627)=="AL" and impe.direction(0x5d0)=="R")
+  function checkruns(head)
+    local opens,closes=0,0
+    for d in node.traverse_id(node.id("dir"),head) do
+      if d.dir=="+TRT" then opens=opens+1 elseif d.dir=="-TRT" then closes=closes+1 end
+    end
+    assert(opens==closes,"Unbalanced automatic direction")
+    runs=runs+opens
+    return head
+  end
+  runs=0
+  luatexbase.add_to_callback("pre_shaping_filter",checkruns,"impe.test.runs")
+}
 \begin{tabular}{p{.18\linewidth}p{.68\linewidth}}
   動詞 & فِعْلٌ \\
   & كَتَبَ، يَكْتُبُ، اُكْتُبْ \\
 \end{tabular}
-\ExplSyntaxOn
-\__impe_test_assert:nn {2}{2}
-\ExplSyntaxOff
-
-\ExplSyntaxOn
-\__impe_test_reset:
-\ExplSyntaxOff
-\noindent كَتَبَ، يَكْتُبُ، اُكْتُبْ
-\ExplSyntaxOn
-\__impe_test_assert:nn {1}{0}
-\ExplSyntaxOff
-\par
-\ExplSyntaxOn
-\__impe_test_assert:nn {1}{1}
-\ExplSyntaxOff
-
-% Latin letters remain strong LTR; spaces and punctuation bridge the runs.
-\ExplSyntaxOn
-\__impe_test_reset:
-\ExplSyntaxOff
-\noindent Hello كَتَبَ، يَكْتُبُ، اُكْتُبْ world.
-\ExplSyntaxOn
-\__impe_test_assert:nn {1}{1}
-\ExplSyntaxOff
-\par
-\ExplSyntaxOn
-\__impe_test_assert:nn {1}{1}
-\ExplSyntaxOff
-
-% An LTR paragraph embeds a complete Arabic phrase as one RTL run.
-\ExplSyntaxOn
-\__impe_test_reset:
-\ExplSyntaxOff
-\noindent 中文 كَتَبَ، يَكْتُبُ، اُكْتُبْ 中文
-\ExplSyntaxOn
-\bool_if:NT \g__bidi_paragraph_rtl_bool
-  { \PackageError{impe-test}{Chinese~must~select~LTR~paragraph~base}{} }
-\__impe_test_assert:nn {1}{1}
-\ExplSyntaxOff
-\par
-\ExplSyntaxOn
-\__impe_test_assert:nn {1}{1}
-\ExplSyntaxOff
-
-% An Arabic opening must leave the LTR paragraph base unchanged.
-\ExplSyntaxOn
-\__impe_test_reset:
-\ExplSyntaxOff
-\noindent فَاءُ الْكَلِمَةِ 指第一個詞根輔音
-\ExplSyntaxOn
-\bool_if:NT \g__bidi_paragraph_rtl_bool
-  { \PackageError{impe-test}{Arabic~must~not~change~the~paragraph~base}{} }
-\__impe_test_assert:nn {1}{1}
-\ExplSyntaxOff
-\par
-\ExplSyntaxOn
-\__impe_test_assert:nn {1}{1}
-\ExplSyntaxOff
-
-% Hebrew and Syriac use the same shared controller.
-\ExplSyntaxOn
-\__impe_test_reset:
-\ExplSyntaxOff
-\noindent שלום עולם
-\ExplSyntaxOn
-\__impe_test_assert:nn {1}{0}
-\ExplSyntaxOff
-\par
-\ExplSyntaxOn
-\__impe_test_assert:nn {1}{1}
-\__impe_test_reset:
-\ExplSyntaxOff
-\noindent ܫܠܡܐ ܥܠܝܟ
-\ExplSyntaxOn
-\__impe_test_assert:nn {1}{0}
-\ExplSyntaxOff
-\par
-\ExplSyntaxOn
-\__impe_test_assert:nn {1}{1}
+\par\directlua{assert(runs==2,"Expected two table runs")}
+\directlua{runs=0}
+\noindent كَتَبَ، يَكْتُبُ، اُكْتُبْ\par
+\directlua{assert(runs==1,"Expected one automatic RTL run")}
+\directlua{runs=0}
+\noindent Hello كَتَبَ، يَكْتُبُ، اُكْتُبْ world.\par
+\directlua{assert(runs==1,"Expected one automatic RTL run")}
+\directlua{runs=0}
+\noindent 中文 كَتَبَ، يَكْتُبُ، اُكْتُبْ 中文\par
+\directlua{assert(runs==1,"Expected one automatic RTL run")}
+\directlua{runs=0}
+\noindent فَاءُ الْكَلِمَةِ 指第一個詞根輔音\par
+\directlua{assert(runs==1,"Expected one automatic RTL run")}
+\directlua{runs=0}
+\noindent שלום עולם\par
+\directlua{assert(runs==1,"Expected one automatic RTL run")}
+\directlua{runs=0}
+\noindent ܫܠܡܐ ܥܠܝܟ\par
+\directlua{assert(runs==1,"Expected one automatic RTL run")}
+\directlua{luatexbase.remove_from_callback("pre_shaping_filter","impe.test.runs")}
 \typeout{IMPE-TEST-RTL-AUTO-RUNS-PASS}
-\ExplSyntaxOff
-
 \noindent 中文 אב12,345גד 中文\par
 \begin{RTL}\noindent אב ABC 123 גד\par\end{RTL}
 \end{document}
