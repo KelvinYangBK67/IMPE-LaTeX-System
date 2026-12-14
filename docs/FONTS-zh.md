@@ -385,6 +385,12 @@ transition，並在文檔開始時補登其他套件較晚配置的 class。同�
   `regular` / `bold` 使用 Naskh，`italic` / `bolditalic` 使用 Ruqaa，`sans` / `sansbold` 使用 Noto Sans Arabic，`sansitalic` / `sansbolditalic` 使用 Noto Kufi Arabic。局部字體樣式涵蓋正文與 sans 通道。
 - `urdu`
   Nastaliq 作為波斯體阿拉伯文的專用字體；`arabic` 使用獨立的 Naskh/Ruqaa 映射。
+- `egyptian`
+  `\UseFonts{egyptian}` 依目錄選擇字體。每個連續聖書文片段或完整 `\IMPEEgyptianText{...}`
+  參數只選一次文法。開頭為 U+13430、13431、13436、13432–13435 或 13439–1343B 時，
+  分別按垂直、水平、覆疊或插入的二元前綴運算解析。字形或開始分組符選擇 EHFC。
+  普通空格及標點終止自動片段。波蘭記法不接受 EHFC 分段符，成對圍合內仍沿用原文法。
+  變體、鏡像、損傷後綴保留，PDF 每格保留輸入順序。宏拼接請用顯式命令包住完整序列。
 - `khitan_small`
   `\KHS{...}` 預設由 XSR 排出原生二維 cluster；
   `\KHSstack{...}` 與 `\KHSstackblock{...}` 保留為顯式堆疊命令。
@@ -392,7 +398,7 @@ transition，並在文檔開始時補登其他套件較晚配置的 class。同�
   XSR 處理 cluster 與 Type B 的 U+16FE4 標記；`\Font{khitan_small}{...}`
   也使用堆疊路徑。XSR 1.2 使首個 cluster 與宿主段落對齊，包含表格儲存格。
   Python 渲染器須透過字體註冊資訊讀取真實 TTF／OTF 字體檔案，
-  僅靠已安裝字族名稱仍不足以提供字體檔案；動態堆疊可使用 shell-escape 或預處理。
+  僅靠已安裝字族名稱仍不足以提供字體檔案；建議以安裝的 IMPE 建製程式在停用 shell escape 下自動收集。
 
 ## 本地字體庫與公開封裝
 

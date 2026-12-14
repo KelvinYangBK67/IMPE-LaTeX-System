@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{nextbeamer}[2026/12/01 v1.1.4 Compatibility alias for impebeamer]
+\ProvidesClass{nextbeamer}[2026/12/14 v1.1.5 Compatibility alias for impebeamer]
 
 \makeatletter
 \DeclareOption*{\PassOptionsToClass{\CurrentOption}{impebeamer}}
