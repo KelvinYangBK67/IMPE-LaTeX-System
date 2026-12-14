@@ -220,6 +220,11 @@ def build(source: Path, output_dir: Path, *, latexmk: str, xelatex: str,
 
 
 def main(argv: list[str] | None = None) -> int:
+    # A legacy console encoding must not prevent a Unicode path from being built.
+    # Preserve the caller's encoding; escape only unrepresentable diagnostics.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description="Build IMPE documents with XSR, without unrestricted shell escape")
     parser.add_argument("source", type=Path, help="master .tex source")
     parser.add_argument("--output-dir", type=Path, default=Path("."),
