@@ -154,6 +154,29 @@ class IMPEBuildTests(unittest.TestCase):
         self.assertEqual(result["commands"],
                          ["latexmk", "xelatex", sys.executable, "latexmk"])
 
+    def test_stale_or_quoted_diagnostic_does_not_trigger_collection(self):
+        for fresh in (False, True):
+            with self.subTest(fresh=fresh), TemporaryDirectory() as temp:
+                base = Path(temp).resolve()
+                source = base / "main.tex"
+                source.write_text(self.PLAIN, encoding="utf-8")
+                log = base / "main.log"
+                log.write_text("[XSR-BUNDLE-MISSING] prior build", encoding="utf-8")
+
+                def fail(argv, *, cwd):
+                    if fresh:
+                        log.write_text("! Undefined control sequence.\nl.7 \\oops [XSR-RESPONSE-MISSING]",
+                                       encoding="utf-8")
+                    raise subprocess.CalledProcessError(1, argv)
+
+                with patch.object(impe_build.Path, "cwd", return_value=base), \
+                     patch.object(impe_build.shutil, "which", return_value="available"), \
+                     patch.object(impe_build, "command", side_effect=fail) as call:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        impe_build.build(source, base, latexmk="latexmk", xelatex="xelatex")
+                    self.assertEqual(call.call_count, 1)
+                self.assertFalse((base / ".xsr").exists())
+
     def test_unknown_latex_failure_is_not_retried(self):
         with TemporaryDirectory() as temp:
             base = Path(temp).resolve()

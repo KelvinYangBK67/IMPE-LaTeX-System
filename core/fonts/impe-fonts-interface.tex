@@ -312,6 +312,9 @@
       { \prg_return_false: }
   }
 
+\msg_new:nnn { font-defaults } { missing-renderer-font }
+  { [IMPE-XSR-FONT-MISSING]~Cannot~render~#1.~Check~the~catalog~font~root~and~file~#2. }
+
 \cs_new_protected:Npn \__font_warn_soft_fallback:
   {
     \PackageWarning{font-defaults}
@@ -1824,6 +1827,18 @@
         \__font_all_faces_exist:TF
           { }
           {
+            % In managed builds, soft fallback would bypass the special
+            % module and silently omit its script from request collection.
+            \cs_if_exist:NT \XSRBuildModeOverride
+              {
+                \bool_lazy_or:nnT
+                  { \str_if_eq_p:Vn \l__font_special_module_tl { egyptian } }
+                  { \str_if_eq_p:Vn \l__font_special_module_tl { khitan_small } }
+                  {
+                    \msg_fatal:nnxx { font-defaults } { missing-renderer-font }
+                      { \l__font_special_module_tl } { \l__font_missing_face_tl }
+                  }
+              }
             \str_if_eq:VnTF \l__font_fallback_mode_tl { soft }
               {
                 \tl_if_blank:VTF \l__font_name_tl
