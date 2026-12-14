@@ -1,18 +1,6 @@
 % Font behavior selection and application logic.
 % This layer owns inline/block behavior strategies, starting with RTL.
 
-\RequirePackage{iftex}
-\ifXeTeX
-  \RequirePackage{bidi}
-\else
-  \providecommand\RL[1]{#1}
-  \expandafter\ifx\csname RTL\endcsname\relax
-    \expandafter\def\csname RTL\endcsname{}
-  \fi
-  \expandafter\ifx\csname endRTL\endcsname\relax
-    \expandafter\def\csname endRTL\endcsname{}
-  \fi
-\fi
 
 \ExplSyntaxOn
 
@@ -65,19 +53,6 @@
         \PackageError{font-defaults}
           {Invalid~inline~behavior~`\tl_use:N \l__font_inline_behavior_tl`}
           {Use~normal,~rtl,~tibetan,~vertical-fallen,~or~vertical-boxed.}
-      }
-  }
-
-\cs_new_protected:Npn \__font_apply_script_line_breaking:
-  {
-    \str_if_eq:VnT \l__font_decl_family_id_tl { thai }
-      {
-        \sys_if_engine_xetex:T
-          {
-            \XeTeXlinebreaklocale "th_TH"
-            \global\XeTeXlinebreakskip = 0pt plus 1pt\relax
-            \global\XeTeXlinebreakpenalty = 100\relax
-          }
       }
   }
 

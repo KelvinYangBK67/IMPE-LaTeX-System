@@ -1,10 +1,16 @@
-% Internal compatibility loader; direction logic belongs to core/text.
-\ifNextSystemInstalled
-  \input{core/text/impe-bidi-controller.tex}
-  \input{core/text/impe-xetex-adapter.tex}
-  \input{core/text/impe-list-context.tex}
-\else
-  \subimport{../text/}{impe-bidi-controller.tex}
-  \subimport{../text/}{impe-xetex-adapter.tex}
-  \subimport{../text/}{impe-list-context.tex}
-\fi
+\providecommand\RL[1]{\leavevmode{\textdir TRT #1}}
+\providecommand\LR[1]{\leavevmode{\textdir TLT #1}}
+\newenvironment{RTL}{\par\pardir TRT \textdir TRT }{\par}
+\newenvironment{LTR}{\par\pardir TLT \textdir TLT }{\par}
+\newattribute\IMPEForced
+\newattribute\IMPEStyle
+\directlua{impe=dofile(kpse.find_file("core/lua/impe-router.lua","tex"))}
+\ExplSyntaxOn
+\AddToHook{selectfont}{
+  \IMPEStyle=\int_eval:n{
+    \str_if_eq:eeTF{\use:c{f@family}}{\sfdefault}{4}{0}
+    +\str_if_eq:eeTF{\use:c{f@series}}{\mddefault}{0}{2}
+    +\str_case_e:nnF{\use:c{f@shape}}{{it}{1}{sl}{1}}{0}
+  }\scan_stop:
+}
+\ExplSyntaxOff
