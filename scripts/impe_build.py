@@ -93,6 +93,19 @@ def prepare_include_dirs(output_dir: Path, include_dirs: set[PurePosixPath]) -> 
         (output_dir / Path(directory.as_posix())).mkdir(parents=True, exist_ok=True)
 
 
+def missing_response(log: Path, prior=None) -> bool:
+    """Retry only a new XSR diagnostic, never a token in TeX source context."""
+    if not log.is_file():
+        return False
+    current = log.stat()
+    if prior and (current.st_mtime_ns, current.st_size) == (prior.st_mtime_ns, prior.st_size):
+        return False
+    # XeTeX can wrap a diagnostic at max_print_line, even inside its code.
+    compact = log.read_text(encoding="utf-8", errors="replace").replace("\n", "")
+    return bool(re.search(r"(?:^|Fatal Package xsr Error:\s*)\[XSR-(?:BUNDLE|RESPONSE)-MISSING\]",
+                          compact))
+
+
 def build(source: Path, output_dir: Path, *, latexmk: str, xelatex: str,
           jobname: str | None = None) -> Path:
     source = source.expanduser().resolve()
@@ -147,19 +160,17 @@ def build(source: Path, output_dir: Path, *, latexmk: str, xelatex: str,
                    "-synctex=1", "-interaction=nonstopmode", "-file-line-error",
                    "-halt-on-error", "-g", "-outdir=" + str(output_dir),
                    "-jobname=" + jobname, tex_source]
-    ran_latexmk = False
     if not possible_xsr:
+        log = output_dir / (jobname + ".log")
+        prior = log.stat() if log.is_file() else None
         try:
             command(latexmk_cmd, cwd=workdir)
-            ran_latexmk = True
             print("IMPE-BUILD: no XSR activation; standard latexmk", flush=True)
         except subprocess.CalledProcessError:
             # A macro, package, or generated input may activate XSR in a way
             # the literal-source hint cannot see. Only this typed XSR error
             # is eligible for retry; genuine LaTeX errors pass straight out.
-            log = output_dir / (jobname + ".log")
-            content = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
-            if not re.search(r"XSR-(?:BUNDLE|RESPONSE)-MISSING", content):
+            if not missing_response(log, prior):
                 raise
             print("IMPE-BUILD: XSR discovered at runtime; collecting", flush=True)
             possible_xsr = True
@@ -185,7 +196,15 @@ def build(source: Path, output_dir: Path, *, latexmk: str, xelatex: str,
                      "--jobname", jobname], cwd=workdir)
         else:
             print("IMPE-BUILD: no XSR requests; skipping batch render", flush=True)
-        command(latexmk_cmd, cwd=workdir)
+        log = output_dir / (jobname + ".log")
+        prior = log.stat() if log.is_file() else None
+        try:
+            command(latexmk_cmd, cwd=workdir)
+        except subprocess.CalledProcessError as error:
+            if missing_response(log, prior):
+                raise RuntimeError("Final XSR requests differ from collection. Check conditional "
+                                   "glyphs, generated inputs and changing assets or fonts.") from error
+            raise
         shutil.rmtree(capture)
 
     if not has_xsr_requests:
@@ -201,6 +220,11 @@ def build(source: Path, output_dir: Path, *, latexmk: str, xelatex: str,
 
 
 def main(argv: list[str] | None = None) -> int:
+    # A legacy console encoding must not prevent a Unicode path from being built.
+    # Preserve the caller's encoding; escape only unrepresentable diagnostics.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description="Build IMPE documents with XSR, without unrestricted shell escape")
     parser.add_argument("source", type=Path, help="master .tex source")
     parser.add_argument("--output-dir", type=Path, default=Path("."),

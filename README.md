@@ -7,7 +7,7 @@ multilingual typesetting, and optional document features.
 
 Current release: **1.1.0**. See the [Changelog](CHANGELOG.md) and [GitHub Releases](https://github.com/KelvinYangBK67/IMPE-LaTeX-System/releases).
 
-Development `VERSION` is **1.1.2** (pending release); the last published GitHub Release is 1.1.0.
+Development `VERSION` is **1.1.5** (pending release); the last published GitHub Release is 1.1.0.
 
 The 1.1.0 API is documented here and under [`docs/`](docs/SYSTEM.md). The release includes English, German and Traditional Chinese manuals and the canonical Showcase; see [release construction and verification](docs/RELEASE-1.1.0-LOCAL.md).
 
@@ -92,7 +92,7 @@ See [Feature reference](docs/FEATURES.md#index-native-first).
 | Document engine | XeLaTeX |
 | LuaLaTeX | No supported runtime backend |
 | Unicode-range global routing | XeLaTeX |
-| Optional XSR integration | Bundled XSR 1.5, Python and shell-free collect/batch/latexmk |
+| Optional XSR integration | Bundled XSR 1.6, Python and shell-free collect/batch/latexmk |
 | TeX Live | 2026 tested |
 | Windows | CI tested |
 | Linux | CI tested |
@@ -137,7 +137,7 @@ the source repository and, where applicable, the full distribution.
 
 `fonts={egyptian,khitan_small}` loads the script-specific XSR renderers;
 `features={glyphs}` enables independently registered inline image glyphs.
-`\KHS{...}` uses native Khitan stacking. IMPE bundles **XSR 1.5** under
+`\KHS{...}` uses native Khitan stacking. IMPE bundles **XSR 1.6** under
 `vendor/xsr/`; the full/core installer installs its Python code and dependencies
 into a private virtual environment.
 
@@ -146,13 +146,36 @@ first installation may need network access. Use `install.bat` or
 `scripts/install.ps1` on Windows, or `sh scripts/install.sh` on Unix.
 For a TeX-only installation, use `-SkipXsrPython` (PowerShell) or
 `IMPE_SKIP_XSR_PYTHON=1` (Unix), then configure a renderer separately if
-needed. Dynamic rendering uses XeLaTeX shell escape or XSR preprocessing;
-ordinary IMPE documents do not start Python.
+needed. Use the installed build runner for automatic no-shell rendering.
+Direct XeLaTeX needs prepared responses or explicit shell mode. Ordinary
+documents can still use a normal XeLaTeX recipe.
 
 The core package has no bundled font binaries. XSR needs readable TTF/OTF
 files for its script backends. GitHub Full/Core installers set up the private
 Python environment; simply unpacking the ZIP does not run `pip`.
 See [Fonts](docs/FONTS.md) and the [XSR verification checklist](docs/XSR-INSTALL-CHECKLIST-zh.md).
+
+```tex
+\documentclass{impeart}
+\UseFeature{glyphs}
+\UseFonts{egyptian}
+\IMPEGlyphSetup{breakable=true}
+\begin{document}
+\IMPEGlyph[images/a.svg]{a}\IMPEGlyph[file=images/b.png,scale=1.1]{b}%
+\IMPEGlyph[trim={1pt 0pt 1pt 0pt},raise=1pt]{a}%
+\IMPEGlyph[breakable=false]{b}
+{\IMPEGlyphSetup{breakable=false}\IMPEGlyph{a}\IMPEGlyph{b}}
+\par
+𓀀𓐱𓁐𓐰𓅓 / 𓐰𓐱𓀀𓁐𓅓
+\end{document}
+```
+
+Wrapping defaults to off. Setup follows TeX grouping. A per-use option
+controls the boundary with the immediately preceding glyph. Each glyph
+remains indivisible. SVG root `role` and `aria-label` and plain-text
+`title`/`desc` under `svg`, `g` and `path` stay out of PDF text.
+The two Egyptian runs above use EHFC and Polish for the same layout.
+Each complete run uses one grammar. See [Fonts](docs/FONTS.md).
 
 ## Documentation
 

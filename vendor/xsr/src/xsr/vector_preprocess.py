@@ -13,7 +13,8 @@ INCLUDE = re.compile(r'\\(?:input|include)\s*\{([^{}]+)\}')
 REGISTER = re.compile(r'\\GlyphRegister\s*\{([^{}]*)\}\s*\{([^{}]*)\}')
 USE = re.compile(r'\\Glyph\s*(?:\[([^]]*)\])?\s*\{([^{}]*)\}')
 INLINE_COMMAND = re.compile(REGISTER.pattern + '|' + USE.pattern)
-TOKEN = re.compile(COMMAND.pattern + '|' + INLINE_COMMAND.pattern + '|' + INCLUDE.pattern + r'|[{}]')
+# Consume escaped braces and paired backslashes before recognizing group delimiters.
+TOKEN = re.compile(COMMAND.pattern + '|' + INLINE_COMMAND.pattern + '|' + INCLUDE.pattern + r'|\\\\|\\[{}]|[{}]')
 
 
 def prepare_vectors(sources, workdir, bundle, renderer, responses):
@@ -30,6 +31,8 @@ def prepare_vectors(sources, workdir, bundle, renderer, responses):
         source = sources[path][1]
         for token in TOKEN.finditer(source):
             value = token.group()
+            if value in (r'\\', r'\{', r'\}'):
+                continue
             if value == '{':
                 stack.append(dict(state))
                 continue
@@ -55,8 +58,10 @@ def prepare_vectors(sources, workdir, bundle, renderer, responses):
                     if not option.strip():
                         continue
                     key, separator, setting = option.partition('=')
-                    if key.strip() not in ('scale','raise') or not separator or not setting.strip():
-                        raise XSRError('XSR-INLINE-OPTION', 'only scale and raise are supported')
+                    if key.strip() not in ('scale','raise','breakable') or not separator or not setting.strip():
+                        raise XSRError('XSR-INLINE-OPTION', 'only scale, raise and breakable are supported')
+                    if key.strip() == 'breakable' and setting.strip() not in ('true', 'false'):
+                        raise XSRError('XSR-INLINE-OPTION', 'breakable requires true or false')
                     if key.strip() == 'scale':
                         try:
                             if not re.fullmatch(r'[+]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?', setting.strip()):

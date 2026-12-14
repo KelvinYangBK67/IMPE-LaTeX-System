@@ -6,12 +6,24 @@ All notable versioned changes to IMPE LaTeX System are documented in this file.
 
 For changes since the latest versioned repository state, see [CHANGELOG.unreleased.md](./CHANGELOG.unreleased.md).
 
-## [1.1.1] - 2026-10-22
+## 1.1.5 (in development, unpublished)
+
+* Bundle XSR 1.6 with sequence-wide Polish or EHFC input and preserved PDF source text.
+* Add scoped `\IMPEGlyphSetup{breakable=true}` and per-use flow, including trimmed glyphs. Accept inert SVG descriptions.
+* Diagnose missing renderer fonts and requests that change after collection. Avoid retries based on stale logs.
+
+### Earlier unpublished development versions
+
+* 1.1.4 adjusted nested Chinese lists, contents indentation and preamble overrides.
+* 1.1.3 improved paragraph direction inheritance, isolated list labels, Unicode bidi handling and xeCJK punctuation callbacks.
+* 1.1.2 integrated XSR collect/batch and latexmk with standalone installation and opt-in editor support.
+
+## [1.1.1] - 2026-10-22 (unpublished)
 
 * Preserve existing `\\IMPEGlyph` scale/raise/trim options while accepting a literal asset path for first-use label registration (`\\IMPEGlyph[path]{label}` or `file=...`).
 * Offer opt-in LaTeX Workshop integration during Windows installation, with an XSR-enabled XeLaTeX recipe and project-directory compilation.
 * Vendor XSR 1.4 to fix inline scale validation in expl3 (invalid range endpoint warning).
-* Track shell-escape-free automatic preprocessing separately in issue #54; this release still requires an authorized rendering workflow.
+* Track shell-escape-free automatic preprocessing separately in issue #54; this snapshot still requires an authorized rendering workflow.
 
 ## [1.1.0] - 2026-10-12
 

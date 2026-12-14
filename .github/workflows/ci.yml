@@ -286,6 +286,8 @@ jobs:
             # IMPE glyph API without unrestricted shell escape.
             $builder = Join-Path $texmf "scripts/impe/impe_build.py"
             if (-not (Test-Path $builder)) { throw 'Installed IMPE builder is missing.' }
+            & python (Join-Path $root "tests/check_installed_flow.py") $venvPython $builder
+            if ($LASTEXITCODE -ne 0) { throw 'Installed glyph flow and refresh failed.' }
             # Both routes support \include's relative auxiliary paths with a
             # separate PDF output directory. The plain route must not collect.
             New-Item -ItemType Directory -Force (Join-Path $workspace "chapters") | Out-Null
@@ -338,6 +340,8 @@ jobs:
             if (-not (Test-Path (Join-Path $output ".xsr/xsr-integration.responses.tex"))) {
               throw 'No-shell render bundle was not created in output directory.'
             }
+            & python (Join-Path $root "tests/check_unicode_extraction.py") (Join-Path $output "xsr-integration.pdf") xsr
+            if ($LASTEXITCODE -ne 0) { throw 'No-shell PDF lost Unicode source spans.' }
 
           }
           finally {

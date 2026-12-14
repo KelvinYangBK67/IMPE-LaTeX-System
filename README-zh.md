@@ -1,6 +1,6 @@
 # IMPE LaTeX System
 
-開發版本 `VERSION` 已更新至 **1.1.2**（內部開發，尚未發佈），最近已發佈的 GitHub Release 仍是 1.1.0。
+開發版本 `VERSION` 已更新至 **1.1.5**（內部開發，尚未發佈），最近已發佈的 GitHub Release 仍是 1.1.0。
 
 [English](README.md)
 
@@ -86,7 +86,7 @@ CJK 缺字備援採用 xeCJK 的 2×2×2 字體面矩陣；非 CJK 不作通用�
 | 文件引擎 | XeLaTeX |
 | LuaLaTeX | 無受支援的執行後端 |
 | Unicode-range 全域路由 | XeLaTeX |
-| 可選 XSR 整合 | 內附 XSR 1.5、Python 與 XeLaTeX shell-escape／預處理 |
+| 可選 XSR 整合 | 內附 XSR 1.6、Python 與無 shell 的收集、批次渲染及 latexmk |
 | TeX Live | 已測試 2026 |
 | Windows | 經 CI 測試 |
 | Linux | 經 CI 測試 |
@@ -131,19 +131,39 @@ GitHub Releases 提供預先建置的文件 PDF。`font_licenses/approved-public
 `fonts={egyptian,khitan_small}` 載入對應的 XSR 文字渲染器；
 `features={glyphs}` 則獨立啟用已登記的行內圖片字形。
 `\KHS{...}` 預設以原生二維方式排列契丹小字。
-IMPE 在 `vendor/xsr/` 中內附 **XSR 1.5**；full／core 安裝器將
+IMPE 在 `vendor/xsr/` 中內附 **XSR 1.6**；full／core 安裝器將
 Python 程式及依賴安裝於專用虛擬環境。
 
 動態渲染需 Python 3.11+、`venv` 及 `pip`，首次安裝依賴時可能需要網路。
 Windows 可執行 `install.bat` 或 `scripts/install.ps1`；
 Unix 可執行 `sh scripts/install.sh`。僅安裝 TeX 時，可在 PowerShell
 使用 `-SkipXsrPython`，或在 Unix 設定 `IMPE_SKIP_XSR_PYTHON=1`；
-需要 XSR 動態渲染時再另行設定執行環境。渲染可使用 XeLaTeX
-shell-escape 或 XSR 預處理，一般 IMPE 文件則無須啟動 Python。
+需要 XSR 動態渲染時再另行設定執行環境。建議使用安裝的建製程式自動收集及渲染。
+直接呼叫 XeLaTeX 需備妥回應或顯式啟用 shell 模式。普通文件可沿用一般 XeLaTeX。
 
 core 封裝不附字體二進位檔案；XSR 的文字後端需要可讀取的 TTF／OTF 字體檔案。
 Full／Core 封裝可使用 IMPE 安裝器設定專用 Python 環境；僅解壓 ZIP 不會自動執行 `pip`。
 詳見[字體參考](docs/FONTS-zh.md)及 [XSR 驗收清單](docs/XSR-INSTALL-CHECKLIST-zh.md)。
+
+```tex
+\documentclass{impeart}
+\UseFeature{glyphs}
+\UseFonts{egyptian}
+\IMPEGlyphSetup{breakable=true}
+\begin{document}
+\IMPEGlyph[images/a.svg]{a}\IMPEGlyph[file=images/b.png,scale=1.1]{b}%
+\IMPEGlyph[trim={1pt 0pt 1pt 0pt},raise=1pt]{a}%
+\IMPEGlyph[breakable=false]{b}
+{\IMPEGlyphSetup{breakable=false}\IMPEGlyph{a}\IMPEGlyph{b}}
+\par
+𓀀𓐱𓁐𓐰𓅓 / 𓐰𓐱𓀀𓁐𓅓
+\end{document}
+```
+
+斷行預設關閉。設定在目前 TeX 群組有效，單次選項控制本字形與緊鄰前一字形的邊界。
+字形本身不可拆分。SVG 根元素可帶 `role` 與 `aria-label`，`svg`、`g`、`path` 的
+純文字 `title`／`desc` 不會進入 PDF。以上兩段聖書文的布局相同，分別用 EHFC 和波蘭記法。
+每段連續輸入只選一次文法，詳見[字體說明](docs/FONTS-zh.md)。
 
 ## 文件
 

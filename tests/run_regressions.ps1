@@ -372,10 +372,10 @@ try {
     $zhContentsPdfs = @("article", "book", "report") | ForEach-Object { Join-Path $BuildRoot "zh-contents-$_.pdf" }
     & python (Join-Path $TestRoot "check_zh_contents.py") @zhContentsPdfs
     if ($LASTEXITCODE -ne 0) { throw "Chinese contents geometry, links or bookmarks failed PDF regression." }
-    $pozhehaoLog = Get-Content -LiteralPath (Join-Path $BuildRoot "xecjk-pozhehao.log") -Raw
+    $pozhehaoLog = Get-Content -LiteralPath (Join-Path $BuildRoot "xecjk-pozhehao.log") -Raw -Encoding UTF8
     if ($pozhehaoLog -notmatch 'IMPE-TEST-POZHEHAO(?:-LEGACY)?-PASS' -or
         $pozhehaoLog -match '\\endL or \\endR problem' -or
-        $pozhehaoLog -notmatch "Glyph fallback for '。' to FandolSong-Regular\.otf") {
+        $pozhehaoLog -notmatch "Glyph fallback for '\u3002' to FandolSong-Regular\.otf") {
         throw "PoZheHao regression did not verify direction events, balanced nodes and CJK fallback."
     }
     foreach ($name in @("xecjk-adapter-early", "xecjk-adapter-late")) {

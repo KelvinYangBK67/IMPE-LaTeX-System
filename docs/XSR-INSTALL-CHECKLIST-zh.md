@@ -1,4 +1,21 @@
-# IMPE 內附 XSR 1.3：本地驗收清單
+# IMPE 1.1.5 開發版與 XSR 1.6 安裝驗證
+
+Windows 安裝可選 LaTeX Workshop recipe。其他編輯器需設定主檔目錄為工作目錄，
+由安裝的私有 Python 執行 `scripts/impe/impe_build.py`。單獨載入套件不會改變編輯器的命令。
+Unix 的 Python 位於 `scripts/impe/xsr-venv/bin/python`。以下 PowerShell 範例假設使用預設安裝位置。
+
+```powershell
+$tools = Join-Path $HOME 'texmf/scripts/impe'
+& "$tools/xsr-venv/Scripts/python.exe" "$tools/impe_build.py" --output-dir=build main.tex
+```
+
+1. 用 README 的例子測試相鄰 PNG、含 `title` 的 SVG 及聖書文。另以 `\UseFonts{khitan_small}` 和 `\KHS{𘬁𖿤𘬂𘬃}` 檢查契丹小字。
+2. 確認有請求時先收集，再批次渲染，最後由 latexmk 執行 XeLaTeX 與必要的 Biber。XeLaTeX 應使用 `-no-shell-escape`。一般文件應略過收集並且不留下空的 `.xsr`。
+3. 更新圖片或目錄字體後重新建製，檢查 `build/.xsr/main.responses.tex` 與 PDF。缺字體時檢查 `IMPE-XSR-FONT-MISSING` 和目錄路徑，缺圖片時檢查 `XSR-ASSET-MISSING`。
+4. 收集和正式排版須提出相同請求。若條件依賴排版尺寸或生成中的外部輸入而使請求改變，請先固定輸入。動態產生的 `\include` 路徑可能需要預建輔助檔子目錄。
+5. 需要顯式 shell 模式時，仍可在可信任的專案獨立選用。建製器不會修改 TeX Live 的全域策略。
+
+## 歷史參考：IMPE 1.1.0 與 XSR 1.3
 
 狀態：IMPE 1.1.0 內附 XSR 1.3。本清單保留作為 1.1.0 的本地安裝與驗證指引；
 這份清單專門驗證 GitHub CI 無法替使用者確認的本地安裝環境。

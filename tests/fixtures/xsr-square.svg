@@ -1,3 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+<svg role="img" aria-label="XSR-hidden-label" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <title>XSR-hidden-title</title>
+  <desc>XSR-hidden-description</desc>
   <path fill="#000000" d="M10 10 L90 10 L90 90 L10 90 Z"/>
 </svg>

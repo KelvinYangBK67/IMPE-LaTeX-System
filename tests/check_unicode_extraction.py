@@ -30,10 +30,16 @@ def main() -> None:
                 extracted.append(bytes.fromhex(value.decode("ascii")).decode("utf-16-be"))
             if raw.count(b"BDC") != raw.count(b"EMC"):
                 raise SystemExit("Unbalanced PDF marked content for XSR")
+        if "XSR-hidden" in content:
+            raise SystemExit("SVG accessibility metadata leaked into PDF text")
         expected = (
+            "𓐰𓐱𓀀𓁐𓅓",
+            "𓐱𓀀𓁐",
             "\U00013000\U00013430\U00013050",
             "\U00018B01\U00016FE4\U00018B02\U00018B03",
         )
+        if extracted.count(expected[0]) < 2:
+            raise SystemExit(f"Expected direct and expanded Polish input: {extracted!r}")
         missing = [s for s in expected if s not in extracted]
         if missing:
             raise SystemExit(f"XSR original Unicode stacks missing: {missing!r}; found {extracted!r}")

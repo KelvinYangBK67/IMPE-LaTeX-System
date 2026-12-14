@@ -440,6 +440,15 @@ This section lists families with specialized internal mapping. Simple families u
   Uses Naskh for `regular` / `bold`, Ruqaa for `italic` / `bolditalic`, Noto Sans Arabic for `sans` / `sansbold`, and Noto Kufi Arabic for `sansitalic` / `sansbolditalic`. Local faces cover the text and sans channels.
 - `urdu`
   Keeps Nastaliq as the dedicated local Urdu family; `arabic` uses its separate Naskh/Ruqaa mapping.
+- `egyptian`
+  `\UseFonts{egyptian}` selects the catalog font. Each contiguous run or entire
+  `\IMPEEgyptianText{...}` argument selects one grammar. Initial U+13430,
+  13431, 13436, 13432–13435 or 13439–1343B selects binary prefix vertical,
+  horizontal, overlay or insertion respectively. Signs and opening delimiters
+  start EHFC. Ordinary spaces and punctuation end automatic runs. Polish
+  excludes EHFC segment delimiters. Paired enclosures inherit the selected
+  grammar. Variation, mirror and damage suffixes keep their scope. Each PDF
+  quadrat retains its original text. Wrap macro-built sequences in the explicit command.
 - `khitan_small`
   `\KHS{...}` renders native stacked clusters through XSR by default, including
   Type B clusters using U+16FE4 KHITAN SMALL SCRIPT FILLER. The existing
@@ -449,7 +458,7 @@ This section lists families with specialized internal mapping. Simple families u
   aligns the first cluster with the host paragraph, including table cells.
   The renderer needs a readable TTF/OTF file through the font registry;
   an installed family name alone does not provide the font file to Python.
-  Use shell escape or preprocessing for dynamic stacks.
+  Use the installed IMPE builder for automatic collection with shell escape disabled.
 
 ## Local Font Library and Distribution
 

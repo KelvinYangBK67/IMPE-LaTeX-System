@@ -1,4 +1,5 @@
 """Mock command dispatch and verify IMPE's XSR-free and XSR-backed builds."""
+import io
 from pathlib import Path
 import subprocess
 import sys
@@ -94,6 +95,42 @@ class IMPEBuildTests(unittest.TestCase):
                 "other": (xsr_dir / "other.responses.tex").exists(),
             }
 
+    def test_cli_unicode_paths_on_legacy_output_encoding(self):
+        with TemporaryDirectory() as temp:
+            base = Path(temp).resolve()
+            source = base / "main 書.tex"
+            source.write_text(self.PLAIN, encoding="utf-8")
+            output = base / "輸出 files"
+            pdf = output / "main 書.pdf"
+
+            def fake_run(argv, *, cwd, check):
+                self.assertEqual(cwd, base)
+                self.assertTrue(check)
+                self.assertIn("main 書.tex", argv)
+                self.assertIn("-outdir=" + str(output), argv)
+                pdf.write_bytes(b"%PDF-1.4\n")
+
+            out, err = io.BytesIO(), io.BytesIO()
+            with io.TextIOWrapper(out, encoding="cp1252", errors="strict") as stdout, \
+                 io.TextIOWrapper(err, encoding="cp1252", errors="strict") as stderr, \
+                 patch.object(sys, "stdout", stdout), patch.object(sys, "stderr", stderr), \
+                 patch.object(impe_build.Path, "cwd", return_value=base), \
+                 patch.object(impe_build.shutil, "which", return_value="available"), \
+                 patch.object(impe_build.subprocess, "run", side_effect=fake_run) as run:
+                self.assertEqual(impe_build.main([str(source), "--output-dir", str(output)]), 0)
+                self.assertTrue(pdf.is_file())
+                run.assert_called_once()
+                self.assertEqual(impe_build.main([str(base / "缺失.tex")]), 2)
+                stdout.flush()
+                stderr.flush()
+                self.assertIn(rb"main \u66f8.tex", out.getvalue())
+                self.assertIn(b"IMPE-BUILD-OK", out.getvalue())
+                self.assertIn(rb"\u7f3a\u5931.tex", err.getvalue())
+                self.assertIn(b"IMPE-BUILD-ERROR", err.getvalue())
+                self.assertEqual(stdout.encoding, "cp1252")
+                self.assertEqual(stderr.encoding, "cp1252")
+
+
     def test_plain_document_skips_collection_entirely(self):
         result = self.compile()
         self.assertEqual(result["commands"], ["latexmk"])
@@ -153,6 +190,29 @@ class IMPEBuildTests(unittest.TestCase):
         result = self.compile(fallback=True, request_content="XSR2\n")
         self.assertEqual(result["commands"],
                          ["latexmk", "xelatex", sys.executable, "latexmk"])
+
+    def test_stale_or_quoted_diagnostic_does_not_trigger_collection(self):
+        for fresh in (False, True):
+            with self.subTest(fresh=fresh), TemporaryDirectory() as temp:
+                base = Path(temp).resolve()
+                source = base / "main.tex"
+                source.write_text(self.PLAIN, encoding="utf-8")
+                log = base / "main.log"
+                log.write_text("[XSR-BUNDLE-MISSING] prior build", encoding="utf-8")
+
+                def fail(argv, *, cwd):
+                    if fresh:
+                        log.write_text("! Undefined control sequence.\nl.7 \\oops [XSR-RESPONSE-MISSING]",
+                                       encoding="utf-8")
+                    raise subprocess.CalledProcessError(1, argv)
+
+                with patch.object(impe_build.Path, "cwd", return_value=base), \
+                     patch.object(impe_build.shutil, "which", return_value="available"), \
+                     patch.object(impe_build, "command", side_effect=fail) as call:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        impe_build.build(source, base, latexmk="latexmk", xelatex="xelatex")
+                    self.assertEqual(call.call_count, 1)
+                self.assertFalse((base / ".xsr").exists())
 
     def test_unknown_latex_failure_is_not_retried(self):
         with TemporaryDirectory() as temp:
