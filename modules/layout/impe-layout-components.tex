@@ -15,33 +15,9 @@
 }
 
 % Snapshot the base-class typography *before* publication defaults mutate it.
-% A legacy profile can then truly restore the 1.0.5 font/heading layer.
-\let\IMPELegacyBaseNormalSize\normalsize
-\let\IMPELegacyBaseSmallSize\small
-\let\IMPELegacyBaseFootnoteSize\footnotesize
-\let\IMPELegacyBaseSection\section
-\let\IMPELegacyBaseSubsection\subsection
-\let\IMPELegacyBasePlainStyle\ps@plain
-\@ifundefined{@makechapterhead}{}{%
-  \let\IMPELegacyBaseMakeChapterHead\@makechapterhead
-  \let\IMPELegacyBaseMakesChapterHead\@makeschapterhead
-}
-\newcommand{\NextLayoutRestoreLegacyTypography}{%
-  \let\normalsize\IMPELegacyBaseNormalSize
-  \let\small\IMPELegacyBaseSmallSize
-  \let\footnotesize\IMPELegacyBaseFootnoteSize
-  \let\section\IMPELegacyBaseSection
-  \let\subsection\IMPELegacyBaseSubsection
-  \@ifundefined{IMPELegacyBaseMakeChapterHead}{}{%
-    \let\@makechapterhead\IMPELegacyBaseMakeChapterHead
-    \let\@makeschapterhead\IMPELegacyBaseMakesChapterHead
-  }%
-  \normalsize
-}
-\newcommand{\NextLayoutRestoreLegacyPlainStyle}{%
-  \let\ps@plain\IMPELegacyBasePlainStyle
-  \pagestyle{plain}%
-}
+\let\IMPEBaseNormalSize\normalsize
+\let\IMPEBaseSmallSize\small
+\let\IMPEBaseFootnoteSize\footnotesize
 
 \newcommand{\NextLayoutPageOneIn}{
   \if@twoside
@@ -366,7 +342,7 @@
   \fi
   \ifIMPELayoutUseCuratedSize
     \renewcommand{\normalsize}{%
-      \IMPELegacyBaseNormalSize
+      \IMPEBaseNormalSize
       \@setfontsize\normalsize{#1}{#2}%
       \abovedisplayskip 9pt plus 2pt minus 4pt%
       \belowdisplayskip \abovedisplayskip
@@ -374,22 +350,22 @@
       \belowdisplayshortskip 5pt plus 2pt minus 2pt%
     }%
     \renewcommand{\small}{%
-      \IMPELegacyBaseSmallSize
+      \IMPEBaseSmallSize
       \@setfontsize\small{#3}{#4}%
     }%
     \renewcommand{\footnotesize}{%
-      \IMPELegacyBaseFootnoteSize
+      \IMPEBaseFootnoteSize
       \@setfontsize\footnotesize{#3}{#4}%
     }%
   \else
     \renewcommand{\normalsize}{%
-      \NextLayoutRebaseSize{\IMPELegacyBaseNormalSize}{#1}{#2}%
+      \NextLayoutRebaseSize{\IMPEBaseNormalSize}{#1}{#2}%
     }%
     \renewcommand{\small}{%
-      \NextLayoutRebaseSize{\IMPELegacyBaseSmallSize}{#3}{#4}%
+      \NextLayoutRebaseSize{\IMPEBaseSmallSize}{#3}{#4}%
     }%
     \renewcommand{\footnotesize}{%
-      \NextLayoutRebaseSize{\IMPELegacyBaseFootnoteSize}{#3}{#4}%
+      \NextLayoutRebaseSize{\IMPEBaseFootnoteSize}{#3}{#4}%
     }%
   \fi
   \normalsize
@@ -546,40 +522,7 @@
     \setbeamerfont{normal~text}{size*={12pt}{18.5pt}}
   }
 
-\ExplSyntaxOff
-
-
-% 1.0.5 complete legacy profile: reset the class changes made by the new
-% defaults, then reapply the historical layout components.
-\ExplSyntaxOn
-\cs_new_protected:cpn { __layout_component_text_legacy_en_doc: }
-  {
-    \NextLayoutRestoreLegacyTypography
-    \use:c { __layout_component_text_en_doc: }
-  }
-\cs_new_protected:cpn { __layout_component_text_legacy_zh_doc: }
-  {
-    \NextLayoutRestoreLegacyTypography
-    \use:c { __layout_component_text_zh: }
-    \renewcommand{\IMPEListLineStretch}{1.35}
-  }
-\cs_new_protected:cpn { __layout_component_text_legacy_en_book: }
-  {
-    \NextLayoutRestoreLegacyTypography
-    \use:c { __layout_component_text_en_book: }
-  }
-\cs_new_protected:cpn { __layout_component_text_legacy_zh_book: }
-  {
-    \NextLayoutRestoreLegacyTypography
-    \use:c { __layout_component_text_zh: }
-    \renewcommand{\IMPEListLineStretch}{1.35}
-  }
-\cs_new_protected:cpn { __layout_component_head_legacy_plain: }
-  { \NextLayoutRestoreLegacyPlainStyle }
-\cs_new_protected:cpn { __layout_component_head_legacy_book: }
-  { \UseFeature{headers} \HeaderStyle{legacy-running} }
-
-\cs_new_protected:cpn { __layout_component_slides_legacy_beamer_geometry: }
+\cs_new_protected:cpn { __layout_component_slides_beamer_43: }
   {
     % The Beamer class's 1.0.5 default was 4:3. Respect an explicitly
     % requested native aspectratio, even when opting into the old style.
