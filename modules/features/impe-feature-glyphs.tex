@@ -46,8 +46,10 @@
 \tl_new:N \l__impe_glyph_raise_tl
 \tl_new:N \l__impe_glyph_trim_tl
 \tl_new:N \l__impe_glyph_file_tl
+\NewDocumentCommand \IMPEGlyphSetup { m } { \GlyphSetup {#1} }
 \keys_define:nn { impe/glyph/use }
   {
+    breakable .code:n = { \GlyphSetup { breakable=#1 } },
     scale .tl_set:N = \l__impe_glyph_scale_tl,
     raise .tl_set:N = \l__impe_glyph_raise_tl,
     trim .tl_set:N = \l__impe_glyph_trim_tl,
@@ -60,7 +62,7 @@
     \tl_if_blank:nF {#1}
       {
         \regex_match:nnTF
-          { \A \s* (scale|raise|trim|file) \s* = }
+          { \A \s* (scale|raise|trim|file|breakable) \s* = }
           {#1}
           { \keys_set:nn { impe/glyph/use } {#1} }
           { \tl_set:Nn \l__impe_glyph_file_tl {#1} }
@@ -92,8 +94,12 @@
         { \__impe_glyph_draw:n {#2} }
         {
           % Optical adjustment only: original asset/cache are unchanged.
-          \adjustbox{trim={\l__impe_glyph_trim_tl},clip}
-            {\__impe_glyph_draw:n {#2}}
+          % Keep the flow boundary outside adjustbox's isolated content.
+          \xsr_inline_flow:n
+            {
+              \adjustbox{trim={\l__impe_glyph_trim_tl},clip}
+                {\__impe_glyph_draw:n {#2}}
+            }
         }
     \group_end:
   }
