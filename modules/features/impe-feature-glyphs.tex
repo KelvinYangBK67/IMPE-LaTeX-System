@@ -3,10 +3,51 @@
   \endinput
 \fi
 \def\NextFeatureGlyphsLoaded{1}
-\RequirePackage{xsr-vector}
+\RequirePackage{graphicx}
+\directlua{impe.assets=dofile(kpse.find_file("core/lua/impe-assets.lua","tex"))}
+\newbox\IMPEFormBox
+\newcommand\IMPEMakeForm[1]{%
+  \setbox\IMPEFormBox=\hbox to #1{%
+    \vrule width0pt height10pt depth0pt
+    \directlua{local n=node.new("whatsit","pdf_literal"); n.mode=0; n.data="q 9.96264 0 0 9.96264 0 0 cm "..impe.assets.active.ops.." Q"; node.write(n)}%
+    \hss}%
+  \saveboxresource\IMPEFormBox
+  \directlua{impe.assets.active.form=\the\lastsavedboxresourceindex}%
+}
+\newcommand\IMPEUseForm[2]{%
+  \useboxresource width #1 height #2 depth 0pt \directlua{tex.sprint(impe.assets.active.form)}\relax
+}
 \RequirePackage{adjustbox}
 \RequirePackage{xparse}
 \ExplSyntaxOn
+\cs_new_protected:Npn \__impe_register:nn #1#2
+  { \directlua{impe.assets.register("\luaescapestring{#1}","\luaescapestring{#2}")} }
+\bool_new:N \l__impe_breakable_bool
+\keys_define:nn {impe/glyph/setup}
+  {breakable .bool_set:N = \l__impe_breakable_bool}
+\cs_new_protected:Npn \__impe_setup:n #1
+  { \keys_set:nn {impe/glyph/setup}{#1} }
+% Adjacent glyph boundary marker adapted from XSR 1.6 (MIT, core/lua/XSR-LICENSE.txt).
+\cs_new_protected:Npn \__impe_flow:n #1
+  {
+    \mode_leave_vertical:
+    \int_compare:nNnT{\tex_lastnodetype:D}={12}
+      {
+        \dim_compare:nNnT{\tex_lastkern:D}={0pt}
+          {
+            \tex_unkern:D
+            \int_compare:nNnTF{\tex_lastpenalty:D}={314159}
+              {
+                \tex_unpenalty:D
+                \bool_if:NT \l__impe_breakable_bool {\penalty0\relax}
+              }
+              {\kern0pt}
+          }
+      }
+    #1
+    \penalty314159\kern0pt\relax
+  }
+
 
 % Separate source identity from optional human-readable metadata.  Metadata is
 % never superimposed on the visible glyph or silently added to PDF text.
@@ -26,7 +67,7 @@
       \tl_clear:N \l__impe_glyph_logical_tl
       \tl_clear:N \l__impe_glyph_description_tl
       \keys_set:nn { impe/glyph/register } {#1}
-      \GlyphRegister {#2} {#3}
+      \__impe_register:nn {#2} {#3}
       \prop_gput:NnV \g__impe_glyph_logical_prop {#2} \l__impe_glyph_logical_tl
       \prop_gput:NnV \g__impe_glyph_description_prop {#2} \l__impe_glyph_description_tl
     \group_end:
@@ -46,10 +87,10 @@
 \tl_new:N \l__impe_glyph_raise_tl
 \tl_new:N \l__impe_glyph_trim_tl
 \tl_new:N \l__impe_glyph_file_tl
-\NewDocumentCommand \IMPEGlyphSetup { m } { \GlyphSetup {#1} }
+\NewDocumentCommand \IMPEGlyphSetup { m } { \__impe_setup:n {#1} }
 \keys_define:nn { impe/glyph/use }
   {
-    breakable .code:n = { \GlyphSetup { breakable=#1 } },
+    breakable .code:n = { \__impe_setup:n { breakable=#1 } },
     scale .tl_set:N = \l__impe_glyph_scale_tl,
     raise .tl_set:N = \l__impe_glyph_raise_tl,
     trim .tl_set:N = \l__impe_glyph_trim_tl,
@@ -70,13 +111,9 @@
   }
 \cs_new_protected:Npn \__impe_glyph_draw:n #1
   {
-    \use:x
-      {
-        \exp_not:N \Glyph
-          [ scale=\tl_use:N \l__impe_glyph_scale_tl,
-            raise=\tl_use:N \l__impe_glyph_raise_tl ]
-          { \exp_not:n {#1} }
-      }
+    \directlua{impe.assets.draw("\luaescapestring{#1}",
+        \fp_eval:n{\l__impe_glyph_scale_tl},
+        \dim_to_decimal_in_sp:n{\l__impe_glyph_raise_tl})}
   }
 \NewDocumentCommand \IMPEGlyph { O{} m }
   {
@@ -86,16 +123,16 @@
       \tl_clear:N \l__impe_glyph_trim_tl
       \tl_clear:N \l__impe_glyph_file_tl
       \__impe_glyph_parse_options:n {#1}
-      % XSR's label registry uses global assignments, so registration survives
+      % The label registry uses global assignments, so registration survives
       % this use-site group. Its duplicate check rejects conflicting paths.
       \tl_if_blank:VF \l__impe_glyph_file_tl
-        { \exp_args:NnV \GlyphRegister {#2} \l__impe_glyph_file_tl }
+        { \exp_args:NnV \__impe_register:nn {#2} \l__impe_glyph_file_tl }
       \tl_if_blank:VTF \l__impe_glyph_trim_tl
-        { \__impe_glyph_draw:n {#2} }
+        { \__impe_flow:n { \__impe_glyph_draw:n {#2} } }
         {
           % Optical adjustment only: original asset/cache are unchanged.
           % Keep the flow boundary outside adjustbox's isolated content.
-          \xsr_inline_flow:n
+          \__impe_flow:n
             {
               \adjustbox{trim={\l__impe_glyph_trim_tl},clip}
                 {\__impe_glyph_draw:n {#2}}

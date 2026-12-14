@@ -1,28 +1,39 @@
 -- Text nodes are routed before shaping. The active face is selected by
 -- attributes captured when TeX built each node, not by the callback's scope.
-local M={}
+local M={revision=0}
 local forced=luatexbase.attributes.IMPEForced
 local style=luatexbase.attributes.IMPEStyle
 local glyph,mathnode=node.id("glyph"),node.id("math")
 local resources,order,ranges,instances={},{},{},{}
 local current,intervals
+local bindings={}
+local sans=luatexbase.attributes.IMPESans
+function M.binding(name)
+  local r=resources[name]
+  return r and r.binding or 1
+end
 local ranks={[0]={0},{1,0},{2,0},{3,2,1,0},{4,0},{5,4,1,0},{6,4,2,0},{7,6,5,3,4,2,1,0}}
 local tags={Arabic="arab",Hebrew="hebr",Devanagari="deva",Mongolian="mong",
   Tibetan="tibt",Thai="thai",Syriac="syrc",Hangul="hang",Bengali="beng",
   Tamil="taml",Greek="grek",Cyrillic="cyrl",Latin="latn",Khmer="khmr"}
 function M.register(name,profile,script,class,special,scope,priority,planes)
+  M.revision=M.revision+1
   current={name=name,profile=profile,script=tags[script],cjk=class=="cjk",
            global=scope=="global",priority=priority,faces={},planes={}}
   for path,file in planes:gmatch("Path%s*=%s*{([^}]+)}%s*%]%s*{([^}]+)}") do
     current.planes[#current.planes+1]=path..file
   end
   if not resources[name] then order[#order+1]=name end
+  if current.cjk then
+    current.binding=#bindings+4
+    bindings[#bindings+1]=current
+  end
   resources[name]=current
   if special=="egyptian" or special=="khitan_small" then
     M[special]=M[special] or current
   end
 end
-function M.face(index,path) current.faces[index]=path end
+function M.face(index,path) current.faces[index]=path:gsub("^__impe_none__","") end
 function M.range(lo,hi,name,priority)
   ranges[#ranges+1]={lo=lo,hi=hi,name=name,priority=priority}
   intervals=nil
@@ -109,6 +120,10 @@ local function choose(r,size,s,c,allow)
       end
     end
   end
+  if allow and kpse.find_file("FandolSong-Regular.otf","opentype fonts") then
+    id=try("FandolSong-Regular.otf")
+    if id then return id end
+  end
   return first
 end
 local opening,closing={},{}
@@ -130,14 +145,37 @@ local function special(c)
   if M.egyptian and c>=0x13000 and c<=0x143ff then return M.egyptian end
   if M.khitan_small and (c>=0x18b00 and c<=0x18cff or c==0x16fe4) then return M.khitan_small end
 end
+-- Reuse the generated, sorted Unicode 18 ranges without a scalar table.
+local classes
+function M.direction(cp)
+  if cp<128 and cp>=65 and cp<=122 and (cp<=90 or cp>=97) then return "L" end
+  if not classes then
+    classes={}
+    local path=assert(kpse.find_file("catalog/fonts/impe-unicode-bidi.generated.tex","tex"))
+    for line in io.lines(path) do
+      local a,b,k=line:match('range:nnn%s*{"(%x+)}%s*{"(%x+)}%s*{(%w+)}')
+      if a then classes[#classes+1]={tonumber(a,16),tonumber(b,16),k} end
+    end
+  end
+  local lo,hi=1,#classes
+  while lo<=hi do
+    local mid=(lo+hi)//2
+    local r=classes[mid]
+    if cp<r[1] then hi=mid-1 elseif cp>r[2] then lo=mid+1 else return r[3] end
+  end
+  return "L"
+end
+local manual=luatexbase.attributes.IMPEDirection
 local function route(head,group,direction)
-  local n,prev,rtl=head
+  local baseRTL=direction==1 or direction=="TRT"
+  local opposite=baseRTL and "TLT" or "TRT"
+  local n,prev,last=head
   local function finish()
-    if rtl then
+    if last then
       local d=node.new("dir")
-      d.dir="-TRT"
-      head=node.insert_after(head,rtl,d)
-      rtl=nil
+      d.dir="-"..opposite
+      head=node.insert_after(head,last,d)
+      last=nil
     end
   end
   while n do
@@ -156,18 +194,29 @@ local function route(head,group,direction)
         prev=nil
       else
         local face=not lock and (lookup(cp) or cjk(cp) and resources[M.primary])
+        if lock and lock>=4 and cjk(cp) and not font.getfont(n.font).characters[cp] then
+          face=bindings[lock-3]
+        end
         if face then
-          n.font=choose(face,size,node.has_attribute(n,style) or 0,cp,cjk(cp) and face.cjk)
+          local coordinate=node.has_attribute(n,style) or 0
+          if lock and node.has_attribute(n,sans)==1 then coordinate=coordinate|4 end
+          n.font=choose(face,size,coordinate,cp,cjk(cp) and face.cjk)
         end
         if prev then head=spacing(head,n,prev,cp,size) end
-        if not lock and cp>=0x590 and cp<=0x8ff and direction~=1 then
-          if not rtl then
-            local d=node.new("dir")
-            d.dir="+TRT"
-            head=node.insert_before(head,n,d)
-          end
-          rtl=n
-        else finish() end
+        if node.has_attribute(n,manual) then finish()
+        elseif baseRTL or last or cp>=0x590 then
+          local cls=M.direction(cp)
+          local right=cls=="R" or cls=="AL"
+          if right and not baseRTL or baseRTL and (cls=="L" or cls=="EN" or cls=="AN") then
+            if not last then
+              local d=node.new("dir")
+              d.dir="+"..opposite
+              head=node.insert_before(head,n,d)
+            end
+            last=n
+          elseif cls=="L" or right or cls=="EN" or cls=="AN" then finish()
+          elseif last and cls=="NSM" then last=n end
+        end
         prev=cp
       end
     else

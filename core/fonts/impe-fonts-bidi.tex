@@ -1,9 +1,16 @@
-\providecommand\RL[1]{\leavevmode{\textdir TRT #1}}
-\providecommand\LR[1]{\leavevmode{\textdir TLT #1}}
-\newenvironment{RTL}{\par\pardir TRT \textdir TRT }{\par}
-\newenvironment{LTR}{\par\pardir TLT \textdir TLT }{\par}
+\makeatletter
+\newif\if@RTL
+\providecommand\setRTL{\par\@RTLtrue\pardir TRT \textdir TRT }
+\providecommand\setLTR{\par\@RTLfalse\pardir TLT \textdir TLT }
+\makeatother
+\newattribute\IMPEDirection
+\providecommand\RL[1]{\leavevmode{\IMPEDirection=1\relax\textdir TRT #1}}
+\providecommand\LR[1]{\leavevmode{\IMPEDirection=1\relax\textdir TLT #1}}
+\newenvironment{RTL}{\setRTL}{\par}
+\newenvironment{LTR}{\setLTR}{\par}
 \newattribute\IMPEForced
 \newattribute\IMPEStyle
+\newattribute\IMPESans
 \directlua{impe=dofile(kpse.find_file("core/lua/impe-router.lua","tex"))}
 \ExplSyntaxOn
 \AddToHook{selectfont}{
@@ -14,3 +21,8 @@
   }\scan_stop:
 }
 \ExplSyntaxOff
+\ifNextSystemInstalled
+  \input{core/text/impe-list-context.tex}
+\else
+  \subimport{../text/}{impe-list-context.tex}
+\fi

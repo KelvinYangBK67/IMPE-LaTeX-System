@@ -313,7 +313,7 @@
   }
 
 \msg_new:nnn { font-defaults } { missing-renderer-font }
-  { [IMPE-XSR-FONT-MISSING]~Cannot~render~#1.~Check~the~catalog~font~root~and~file~#2. }
+  { [IMPE-FONT-MISSING]~Cannot~render~#1.~Check~the~catalog~font~root~and~file~#2. }
 
 \cs_new_protected:Npn \__font_warn_soft_fallback:
   {
@@ -464,7 +464,9 @@
 \cs_new_protected:Npn \__font_define_public_command:nn #1#2
   {
     \cs_set_protected:cpn { __font_space_policy_#2: }
-      { \int_compare:nNnF {\IMPEForced} = {2} { \IMPEForced=1\scan_stop: } }
+      {
+        \IMPEForced=\directlua{tex.sprint(impe.binding("\luaescapestring{#2}"))}\scan_stop:
+      }
     % MLModern uses NFSS Type1 faces. Select explicit encoding and family
     % for local sans/mono commands; the outer group restores all switches.
     \str_if_eq:VnTF \l__font_special_module_tl { mlmodern }
@@ -482,7 +484,7 @@
       }
       {
         \cs_set_protected:cpn { __font_map_sf_#2: }
-          { \cs_set_protected:Npn \sffamily { \use:c { __fontsf_#2 } } }
+          { \cs_set_protected:Npn \sffamily { \IMPESans=1\scan_stop: \use:c { __fontsf_#2 } } }
         \tl_if_blank:VTF \l__font_mono_tl
           { \cs_set_protected:cpn { __font_map_tt_#2: } { } }
           {
@@ -951,6 +953,11 @@
       { \PackageError{font-defaults}{Missing~regular~field}{Set~regular~=...} }
       { }
 
+    \str_case:Vn \l__font_decl_writing_profile_tl
+      {
+        {egyptian}{\tl_set:Nn \l__font_special_module_tl {egyptian}}
+        {khitan-small}{\tl_set:Nn \l__font_special_module_tl {khitan_small}}
+      }
     \__font_apply_core_defaults:
     \__font_validate_core_state:
     \__font_apply_script_hooks:
@@ -966,6 +973,11 @@
         \__font_all_faces_exist:TF
           { }
           {
+            \exp_args:NnV \clist_if_in:nnT {egyptian,khitan_small} \l__font_special_module_tl
+              {
+                \msg_fatal:nnxx {font-defaults}{missing-renderer-font}
+                  {\l__font_special_module_tl}{\l__font_missing_face_tl}
+              }
             \str_if_eq:VnTF \l__font_fallback_mode_tl { soft }
               {
                 \tl_if_blank:VTF \l__font_name_tl

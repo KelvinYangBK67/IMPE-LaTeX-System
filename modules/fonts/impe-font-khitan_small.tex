@@ -7,7 +7,7 @@
         \cs_new_protected:Npx \IMPEKhitanText ##1
           {
             \exp_not:N\group_begin:
-            \exp_not:c {__fontrm_\l__font_name_tl}
+            \exp_not:c {__font_prepare_local_\l__font_name_tl :}
             \exp_not:N\IMPEForced=3\exp_not:N\scan_stop:
             ##1
             \exp_not:N\group_end:

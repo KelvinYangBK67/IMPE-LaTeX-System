@@ -57,7 +57,7 @@
               {
                 \str_case:VnF \l_tmpa_tl
                   {
-                    {egyptian} { \group_begin:\IMPEForced=2\scan_stop:\use:c{\l__writing_cached_command_tl}{#3}\group_end: }
+                    {egyptian} { \use:c{\l__writing_cached_command_tl}{#3} }
                     {khitan_small} { \use:c{\l__writing_cached_command_tl}{#3} }
                   }
                   { \use:c { \l__writing_cached_command_tl } {#3} }
