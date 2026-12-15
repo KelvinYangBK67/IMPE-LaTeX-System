@@ -10,11 +10,13 @@
     \if@RTL\bool_set_true:N \l__impe_list_rtl_bool
     \else:\bool_set_false:N \l__impe_list_rtl_bool\fi:
   }
+\cs_new_protected:Npn \IMPELabelBox
+  { \bool_if:NTF \l__impe_list_rtl_bool {\hbox~dir~TRT~}{\hbox~dir~TLT~} }
 \cs_new_protected:Npn \__impe_list_label:n #1
   {
     \bool_if:NTF \l__impe_list_active_bool
       {
-        \hbox
+        \IMPELabelBox
           {
             \bool_set_true:N \l__bidi_label_bool
             % Only this horizontal list owns the label's direction frame.
@@ -92,6 +94,11 @@
       }
     \AddToHook{begindocument/end}[impe/list-context]
       {
+        % The negative label skips and the body must use the same
+        % logical start edge, even when the surrounding box is LTR.
+        \patchcmd{\@item}{\setbox\@labels\hbox}
+          {\setbox\@labels\IMPELabelBox}
+          {}{\PackageWarningNoLine{impe}{Cannot~adapt~the~label~direction}}
         \patchcmd{\@item}{\makelabel}{\IMPEInternalListLabel}{}
           {\PackageWarningNoLine{impe}{Cannot~adapt~the~LaTeX~list~label~box}}
         \patchcmd{\@item}{\box\@labels}{\IMPEInternalPlaceListLabel}{}

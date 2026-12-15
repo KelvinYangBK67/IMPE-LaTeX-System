@@ -958,6 +958,14 @@
         {egyptian}{\tl_set:Nn \l__font_special_module_tl {egyptian}}
         {khitan-small}{\tl_set:Nn \l__font_special_module_tl {khitan_small}}
       }
+    % Unnamed global declarations must not share a Lua registry slot.
+    \str_if_eq:VnT \l__font_scope_tl {global}
+      {
+        \tl_if_blank:VT \l__font_name_tl
+          { \tl_set_eq:NN \l__font_name_tl \l__font_decl_family_id_tl }
+        \tl_if_blank:VT \l__font_name_tl
+          { \tl_set:Nx \l__font_name_tl {global_\l__font_script_class_tl _\l__font_path_tl \l__font_regular_tl} }
+      }
     \__font_apply_core_defaults:
     \__font_validate_core_state:
     \__font_apply_script_hooks:

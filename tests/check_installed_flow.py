@@ -1,6 +1,8 @@
 """Exercise the installed LuaLaTeX installation in an external Unicode project."""
 from pathlib import Path
 import subprocess
+import os
+import sys
 import shutil
 from tempfile import TemporaryDirectory
 
@@ -46,8 +48,23 @@ A「\IMPEGlyph[圖 例.svg]{一}」、「\IMPEGlyph[圖 例.svg]{八}」。\par
                                       .replace("L10 90", f"L{inset} 90"), encoding="utf-8")
         cmd = ([engine, "-lualatex", "-g", "-outdir=" + output.name] if engine == "latexmk" else
                [engine, "-no-shell-escape", "-output-directory=" + output.name])
-        subprocess.run(cmd + ["-interaction=nonstopmode", "-halt-on-error", stem + ".tex"],
-                       cwd=project, check=True)
+        command = cmd + ["-interaction=nonstopmode", "-halt-on-error", stem + ".tex"]
+        result = subprocess.run(command, cwd=project, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT)
+        output_bytes = result.stdout
+        sys.stdout.buffer.write(output_bytes)
+        # Windows runscript.tlu passes ANSI arguments to Perl. Only classify
+        # the known 4.90 failure before TeX starts, with direct proof above.
+        if (engine == "latexmk" and os.name == "nt" and result.returncode == 10
+                and inset == 10 and not (output / (stem + ".log")).exists()
+                and all(part in output_bytes for part in (
+                    b"CP1252", b"Version 4.90", b"Wildcards in file names",
+                    b"latexmk.pl", b"-outdir=?? files", b"main ?.tex"))
+                and b"This is LuaHBTeX" not in output_bytes):
+            print("::warning::Windows CP1252 corrupted Unicode arguments before "
+                  "latexmk 4.90 launched TeX. Use direct LuaLaTeX.")
+            return False
+        result.check_returncode()
         assert (output / "chapters/page.aux").exists()
         with pymupdf.open(output / (stem + ".pdf")) as pdf:
             page = pdf[0]
@@ -72,6 +89,7 @@ A「\IMPEGlyph[圖 例.svg]{一}」、「\IMPEGlyph[圖 例.svg]{八}」。\par
             if previous:
                 assert boxes[0].width < previous
             previous = boxes[0].width
+    return True
 
 
 def check_missing_fonts(project):
@@ -90,8 +108,8 @@ if __name__ == "__main__":
     for engine in ("lualatex", "latexmk"):
         with TemporaryDirectory(prefix="IMPE \u6e2c\u8a66 ") as folder:
             try:
-                check(Path(folder), engine)
-                print(engine, "Unicode paths and asset refresh passed")
+                if check(Path(folder), engine):
+                    print(engine, "Unicode paths and asset refresh passed")
             except (subprocess.CalledProcessError, AssertionError, OSError) as exc:
                 failures.append((engine, exc))
     with TemporaryDirectory() as folder:

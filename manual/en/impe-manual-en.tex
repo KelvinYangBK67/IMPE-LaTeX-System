@@ -4,6 +4,10 @@
 % The manual deliberately applies a global house style.  Ordinary documents
 % should normally use the registered automatic behavior of \UseFont or the template `fonts` key.
 \UseFont{libertinus}[global]
+\UseWriting{[shanggu]chinese}
+\UseFonts{sanskrit,arabic}
+\DeclareWriting{manual-mongolian}{[mnglwhite,writing=horizontal]mongolian}
+\UseFont{manual-mongolian}[global]
 \setmonofont[
   BoldFont=lmmonolt10-bold.otf,
   ItalicFont=lmmono10-italic.otf,

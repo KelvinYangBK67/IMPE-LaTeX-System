@@ -64,3 +64,37 @@ wall time and sampled peak on each workload, report regressions separately.
 Windows, TeX Live 2025, LuaHBTeX 1.22.0. Installed font root matched all
 149 repository resource files byte for byte (499535168 bytes). Local
 impe.local.tex points to that installed tree. Verify paths in recorder logs.
+
+## 2026-12-15 continuation on PR 70
+
+Recovered 0262b07 above remote e8deb89 without discarding the manual edits.
+The original 43-page Chinese draft mapped title text to Libertinus GID 0.
+Extraction alone obscured this. Unnamed global declarations used the same Lua
+registry key, so choosing a Latin family could replace the class CJK binding.
+Use the declaration identity, preserve the selected Writing coverage and
+fail on missing glyphs in the final manual pass. The independent
+global-script-isolation fixture passed two passes with title, TOC, NFSS
+switches and Mongolian. The manual still needs a clean release rebuild.
+
+Both unchanged declared-bidi PDF checks passed after giving the label and
+negative skips the list direction, preserving runs across discretionary
+nodes and links, grouping paired numeric labels and separating serial
+components. No paragraph alignment override. First CI run 49276132441
+failed on the Korean bold path (fixed locally in 0262b07) and the pre-engine
+4.90 CP1252 failure. Only the exact exit 10 / corrupted argument signature
+is classified as an external warning, while direct compilation stays mandatory.
+
+The shared formula test counted 161 non-space math glyphs in each PDF.
+Family, Unicode and size multisets matched. CMR/CMMI/CMSY/CMEX are Type 1
+with bold CMBX and CMMIB only where requested. Main size 10.909 bp, scripts
+7.970 and 5.978 bp. No change to math selection. Both Han samples used
+ShangguSerif-Regular at 10.959 bp, with 43 body lines. The reference
+compressed adjacent closing/opening punctuation (6.9 bp versus 11.0 bp
+origin distance). Sharing their blank bearings restored 7 pages locally.
+The Lua PDF embeds a large TrueType cmap. A small single-use SVG now goes
+straight into the page stream with clipping. Reuse promotes it to a form.
+
+Next verify native outline geometry, isolated measurements, latest manuals,
+packages and both CI jobs. Historical implementation commits ad3ec66,
+9c7fc1e, a9aaca5, b58e869, 5a0674f, bc6ef2f and e8deb89 cover inventory,
+grammar, class cleanup, native rendering, bidi, installation and documentation.

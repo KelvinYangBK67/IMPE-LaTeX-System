@@ -39,6 +39,7 @@ function M.range(lo,hi,name,priority)
   intervals=nil
 end
 local function lookup(cp)
+  if #ranges==0 then return end
   if not intervals then
     local points={}
     for _,r in ipairs(ranges) do
@@ -89,10 +90,18 @@ local function cjk(c)
 end
 local warned,warningCount={},0
 local function choose(r,size,s,c,allow)
+  -- Direct hit for a previously selected face at the same size.
+  -- No per-character cache and no extra entry for fallback misses.
+  local last=r.last
+  if last and last.size==size and last.style==s and
+    (not allow or last.coverage[c]) then return last.id end
   local first
   local function try(path,script)
     local id=instance(path,size,script)
-    first=first or id
+    if not first then
+      first=id
+      r.last={size=size,style=s,id=id,coverage=font.getfont(id).characters}
+    end
     if not allow or font.getfont(id).characters[c] then
       if first~=id and warningCount<4096 then
         local key=table.concat({r.name,r.profile,s,c,path},"|")
@@ -157,6 +166,12 @@ local function spacing(head,n,prev,cp,size)
   g.width=a~=b and size//4 or 0
   g.stretch=size//10
   g.shrink=g.width//2
+  -- Adjacent full-width Chinese punctuation shares the blank side
+  -- bearings. Leave opening and closing line-break restrictions intact.
+  if closing[prev] and opening[cp] then
+    g.width=-(size*3//8)
+    g.shrink=size//8
+  end
   return node.insert_before(head,n,g)
 end
 local function special(c)
@@ -232,23 +247,26 @@ local function thaiBreaks(start)
   return breaks
 end
 local manual=luatexbase.attributes.IMPEDirection
+local linkStart,linkEnd=node.subtype("pdf_start_link"),node.subtype("pdf_end_link")
+local paired={[40]=41,[91]=93,[123]=125}
 local function route(head,group,direction)
   local baseRTL=direction==1 or direction=="TRT"
   local opposite=baseRTL and "TLT" or "TRT"
   local n,prev,last,breaks=head
+  local fontid,size,closeBracket
   local function finish()
     if last then
       local d=node.new("dir")
       d.dir="-"..opposite
       head=node.insert_after(head,last,d)
-      last=nil
+      last,closeBracket=nil,nil
     end
   end
   while n do
     local nextnode=n.next
     if n.id==glyph then
       local cp=n.char
-      local size=font.getfont(n.font).size
+      if fontid~=n.font then fontid=n.font size=font.getfont(fontid).size end
       local lock=node.has_attribute(n,forced)
       local r=not lock and special(cp)
       if r or lock==2 or lock==3 then
@@ -278,8 +296,14 @@ local function route(head,group,direction)
         else breaks=nil end
         if prev then head=spacing(head,n,prev,cp,size) end
         if node.has_attribute(n,manual) then finish()
-        elseif baseRTL or last or cp>=0x590 then
+        elseif baseRTL or last or cp>=0x590 and not cjk(cp) then
           local cls=M.direction(cp)
+          if baseRTL and paired[cp] and nextnode and nextnode.id==glyph then
+            local inner=M.direction(nextnode.char)
+            if inner=="L" or inner=="EN" or inner=="AN" then
+              cls,closeBracket="L",paired[cp]
+            end
+          elseif closeBracket==cp then cls,closeBracket="L",nil end
           local right=cls=="R" or cls=="AL"
           if right and not baseRTL or baseRTL and (cls=="L" or cls=="EN" or cls=="AN") then
             if not last then
@@ -289,6 +313,7 @@ local function route(head,group,direction)
             end
             last=n
           elseif cls=="L" or right or cls=="EN" or cls=="AN" then finish()
+          elseif baseRTL and last and cp==46 then finish()
           elseif last and cls=="NSM" then last=n end
         end
         prev=cp
@@ -296,7 +321,9 @@ local function route(head,group,direction)
     else
       -- A nested box has its own direction. Keep it inside an outer
       -- opposite-direction run only when that run resumes afterwards.
-      if n.id~=node.id("glue") and n.id~=node.id("hlist")
+      if n.id==node.id("whatsit") and (n.subtype==linkStart or n.subtype==linkEnd) then
+        if last and n.subtype==linkEnd then last=n end
+      elseif n.id~=node.id("glue") and n.id~=node.id("hlist")
           and n.id~=node.id("disc") and n.id~=node.id("kern") then finish() end
       prev=nil
       if n.id==mathnode and n.subtype==0 then

@@ -118,6 +118,8 @@ checkout 內的文件可直接載入 `package/impe-system.tex`：
 \UseTemplateSet{...}
 ```
 
+卸載前請備份個人設定及字體。移除所選 TEXMF 樹下由 IMPE 安裝的 tex/latex/impe 目錄，再以 mktexlsr 更新該樹。從舊版遷移時，另檢查 scripts/impe 下的專用建製工具及虛擬環境，確認歸屬後再移除。保留其他 TEXMF 文件。
+
 ## 字體資源
 
 部分多語手冊與 Showcase 原始碼若要完整重現，可能需要本機設定字體；

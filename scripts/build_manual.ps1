@@ -330,6 +330,11 @@ try {
             throw "Manual PDF was not produced: $stagedPdf"
         }
 
+        $log = [IO.Path]::ChangeExtension($stagedPdf, ".log")
+        Copy-Item -LiteralPath $log -Destination $OutputRoot -Force
+        if (Select-String -LiteralPath $log -Pattern '^Missing character:' -Quiet) {
+            throw "Missing glyphs in $($manual.PdfName). Review the build log in $OutputRoot."
+        }
         $publicPdf = Join-Path $OutputRoot $manual.PdfName
         Copy-Item -LiteralPath $stagedPdf `
             -Destination $publicPdf `

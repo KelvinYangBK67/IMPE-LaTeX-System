@@ -902,6 +902,14 @@
             \tl_set:NV \l__font_decl_family_id_tl \l__writing_profile_source_tl
             \tl_set:NV \l__font_decl_writing_profile_tl \l__writing_profile_tl
             \clist_clear:N \l__font_unicode_blocks_clist
+            \str_if_eq:VnT \l__writing_selected_scope_tl {global}
+              {
+                \str_if_eq:VnF \l__font_script_class_tl {cjk}
+                  {
+                    \str_if_eq:VnF \l__writing_profile_tl {latin}
+                      { \clist_set_eq:NN \l__font_unicode_blocks_clist \l__writing_coverage_blocks_clist }
+                  }
+              }
             \tl_set:NV \l__font_command_tl \l__writing_profile_command_tl
             % Each binding receives fresh NFSS identifiers: fontspec's
             % \newfontfamily cannot redeclare the same internal control name.

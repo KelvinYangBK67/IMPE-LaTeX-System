@@ -56,13 +56,32 @@ function M.draw(label,scale,raise)
     M.active.width,M.active.height=math.floor(w+.5),math.floor(h+.5)
     send("\\directlua{img.write(impe.assets.active)}")
   else
-    if not a.form then
+    if not a.seen and #a.ops<=8192 then
+      -- Pack a small, single-use drawing into the compressed page stream.
+      -- A second occurrence promotes it to a reusable form.
+      a.seen=true
       M.active=a
-      send("\\IMPEMakeForm{"..dim(655360*a.ratio).."}")
+      M.w,M.h=math.floor(w+.5),math.floor(h+.5)
+      send("\\directlua{impe.assets.inline()}")
+    else
+      if not a.form then
+        M.active=a
+        send("\\IMPEMakeForm{"..dim(655360*a.ratio).."}")
+      end
+      send("\\IMPEUseForm{"..dim(w).."}{"..dim(h).."}")
+      M.active=a
     end
-    send("\\IMPEUseForm{"..dim(w).."}{"..dim(h).."}")
-    M.active=a
   end
   send("}\\kern"..dim(side).."}")
+end
+function M.inline()
+  local n=node.new("whatsit","pdf_literal")
+  n.mode=0
+  local bp=65781.76
+  n.data=("q %.8f 0 0 %.8f 0 0 cm 0 0 %.8f 1 re W n "):format(
+    M.w/bp/M.active.ratio,M.h/bp,M.active.ratio)..M.active.ops.." Q"
+  local b=node.new("hlist")
+  b.head,b.width,b.height,b.dir=n,M.w,M.h,"TLT"
+  node.write(b)
 end
 return M

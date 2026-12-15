@@ -59,8 +59,11 @@ def main():
     parser.add_argument("--rounds", type=int, default=3)
     args = parser.parse_args()
     args.out.mkdir(parents=True)
-    os.environ["TEXINPUTS"] = os.pathsep.join([".", "./package", "./vendor/xsr/tex//", ""])
-    os.environ["PYTHONPATH"] = str(Path("vendor/xsr/src").resolve())
+    inputs = [".", "./package"]
+    if args.baseline:
+        inputs.append("./vendor/xsr/tex//")
+        os.environ["PYTHONPATH"] = str(Path("vendor/xsr/src").resolve())
+    os.environ["TEXINPUTS"] = os.pathsep.join(inputs + [""])
     for name, setup, body in cases(args.out):
         src = args.out / (name + ".tex")
         src.write_text("\\documentclass{impeart}\n" + setup + "\n\\begin{document}\n"

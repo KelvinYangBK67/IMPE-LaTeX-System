@@ -124,6 +124,8 @@ Checkout-local documents may load `package/impe-system.tex` directly:
 \UseTemplateSet{...}
 ```
 
+To uninstall, back up your local settings and private fonts. Remove the IMPE-owned tex/latex/impe directory under the TEXMF root you chose, then refresh that tree with mktexlsr. For an older installation, check scripts/impe for a private builder and virtual environment before removing those components. Keep unrelated TEXMF files.
+
 ## Font Resources
 
 Some multilingual manual and Showcase sources require locally configured fonts
