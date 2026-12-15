@@ -141,3 +141,14 @@ Libertinus cache input under CMU override. HaranoAji to explicit Hei late
 registration, both RTL geometry checks and 13 outline cases passed.
 Paired measurements are in tmp/{base217,next217}. Next verify the Full
 font manifest, sync manuals, rebuild documents and validate installation.
+
+## Packaging checkpoint
+
+Both jobs passed at fc65042 (49505831843). Linux also passed at 70cbce2
+(49506817015). A clean staging probe verified all 139 exact paths and
+hashes, including eight Libertinus faces from TeX Live. The Full builder
+copies approved files only. Both installers preserve bundled notices.
+The three manual sources, API pages and class tables now describe ADR 001.
+The measured runtime was frozen at 70cbce2. No manual PDFs from the earlier
+runs are candidates. Rebuild under tmp/release217 and validate the archives
+with tests/check_release_assets.py before copying to dist.

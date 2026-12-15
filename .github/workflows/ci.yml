@@ -46,7 +46,7 @@ jobs:
       - name: Validate release-tool syntax and public font allowlist
         shell: pwsh
         run: |
-          foreach ($path in @('scripts/build_release.ps1', 'scripts/build_showcase.ps1', 'scripts/install.ps1')) {
+          foreach ($path in @('scripts/build_release.ps1', 'scripts/stage_public_fonts.ps1', 'scripts/build_showcase.ps1', 'scripts/install.ps1')) {
             $tokens = $null
             $parseErrors = $null
             [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $path).Path, [ref]$tokens, [ref]$parseErrors)

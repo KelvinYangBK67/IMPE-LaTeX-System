@@ -208,7 +208,7 @@ The class already supplies the normal English article layout and base font.
 The mode-free \verb|\UseFont{libertinus}| call uses its preset's
 automatic dispatcher: it defines the local \verb|\LIB| command and
 registers a global Latin font candidate. An explicit user font takes
-precedence over the implicit CMU class default. Meanwhile,
+precedence over the implicit Libertinus class default. Meanwhile,
 \verb|\UseFeatures| activates optional modules. The remainder
 is ordinary \LaTeX{}.
 
@@ -301,7 +301,7 @@ The underlying classes are \texttt{article}, \texttt{report},
 \texttt{en\_doc}, \texttt{en\_report}, \texttt{en\_book} and
 \texttt{beamer}; \texttt{lang=zh} selects \texttt{zh\_doc},
 \texttt{zh\_report}, \texttt{zh\_book} and \texttt{beamer\_zh}.
-The English default font is CMU; Chinese documents add Shanggu
+The English default font is Libertinus; Chinese documents add Shanggu
 to the implicit font defaults. An explicit author font selection
 can override the class defaults.
 
@@ -413,14 +413,14 @@ For example, the following declarations compose two different documents
 from the same template interface:
 
 \begin{verbatim}
-% English article: the class provides en_doc and CMU
+% English article: the class provides en_doc and Libertinus
 \documentclass{impeart}
 \UseTemplateSet{
   fonts = {libertinus},
   features = {math,hyperlinks}
 }
 
-% Chinese book: the class provides zh_book, CMU and Shanggu
+% Chinese book: the class provides zh_book, Libertinus and Shanggu
 \documentclass[lang=zh]{impebook}
 \UseTemplateSet{
   fonts = {sanskrit,tibetan},
@@ -459,8 +459,8 @@ including its global capability and assigned Unicode ranges.
 \end{verbatim}
 
 The first call makes \verb|\LIB{...}| available and also registers
-Libertinus as an explicit global Latin candidate. In a wrapper document it
-can replace the implicit CMU primary according to the precedence rules below.
+Libertinus as an explicit global Latin candidate. This promotes the
+class default to the explicit user tier.
 An explicit \texttt{[local]} confines the request to the local declaration.
 An explicit \texttt{[global]} requires a global-capable preset. The
 singular and plural \verb|\UseLocalFont| and
@@ -544,7 +544,16 @@ the registered names.
 
 \subsection{Global precedence and automatic fallback}
 
-A wrapper's implicit CMU (and, for \texttt{lang=zh}, Shanggu) setup supplies
+Libertinus and Shanggu use SIL OFL 1.1, allowing cross-platform
+distribution and document embedding under the license terms.
+Shanggu supplies traditional forms and uses Zhuque Fangsong for italics.
+The math configuration is unchanged. Full includes these faces.
+For Core, install TeX Live's \texttt{libertinus-fonts} and place Shanggu
+and Zhuque Fangsong in \texttt{shanggu/} under your font root or select
+another Chinese family. To restore the Latin text face from 1.1.5,
+use \verb|\UseFont{cmu}[global]| before other global choices.
+
+A wrapper's implicit Libertinus (and, for \texttt{lang=zh}, Shanggu) setup supplies
 the default font pool, but \emph{explicit user declarations take priority}
 over those class defaults. Within one priority tier, the first declared
 Latin global primary normally remains primary. A later global registration
@@ -554,8 +563,8 @@ priority is retained. Explicitly selecting a previously implicit default can
 promote it to the user tier.
 
 For example, after \verb|\documentclass{impeart}|, calling
-\verb|\UseFont{libertinus}| explicitly lets Libertinus supersede the
-class-provided CMU primary. But in
+\verb|\UseFont{cmu}[global]| explicitly lets CMU supersede the
+class-provided Libertinus primary. But in
 
 \begin{verbatim}
 \UseGlobalFonts{cmu,libertinus}
@@ -971,14 +980,14 @@ Chinese article layout and implicit font defaults.
 \textbf{Class} & \textbf{Default English} & \textbf{With \texttt{lang=zh}} \\
 \midrule
 \endhead
-\texttt{impeart} & \texttt{en\_doc}; A4; CMU &
-  \texttt{zh\_doc}; A4; CMU and Shanggu \\
-\texttt{impereport} & \texttt{en\_report}; A4; CMU &
-  \texttt{zh\_report}; A4; CMU and Shanggu \\
-\texttt{impebook} & \texttt{en\_book}; ISO B5; CMU &
-  \texttt{zh\_book}; ISO B5; CMU and Shanggu \\
-\texttt{impebeamer} & \texttt{beamer}; Madrid 4:3; CMU &
-  \texttt{beamer\_zh}; Madrid 4:3; CMU and Shanggu \\
+\texttt{impeart} & \texttt{en\_doc}; A4; Libertinus &
+  \texttt{zh\_doc}; A4; Libertinus and Shanggu \\
+\texttt{impereport} & \texttt{en\_report}; A4; Libertinus &
+  \texttt{zh\_report}; A4; Libertinus and Shanggu \\
+\texttt{impebook} & \texttt{en\_book}; ISO B5; Libertinus &
+  \texttt{zh\_book}; ISO B5; Libertinus and Shanggu \\
+\texttt{impebeamer} & \texttt{beamer}; Madrid 4:3; Libertinus &
+  \texttt{beamer\_zh}; Madrid 4:3; Libertinus and Shanggu \\
 \bottomrule
 \end{longtable}
 

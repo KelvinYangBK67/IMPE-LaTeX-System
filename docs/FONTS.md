@@ -2,6 +2,15 @@
 
 [繁體中文](FONTS-zh.md)
 
+The four classes use Libertinus for Latin text. Chinese mode adds Shanggu
+and Zhuque Fangsong. Math settings are unchanged. Put `\UseFont{cmu}[global]`
+before other global choices to restore 1.1.5 Latin text. Full bundles the
+defaults. For Core install TeX Live libertinus-fonts and, for Chinese,
+place the Shanggu preset files under shanggu/ in the font root or select
+another Chinese family. Use LuaLaTeX or latexmk -lualatex in the editor.
+
+[ADR 001](migration/ADR-001-default-fonts.md)
+
 ## Writing Profiles and Font Resources
 
 The recommended simple interface is still \UseFont{preset} (including all

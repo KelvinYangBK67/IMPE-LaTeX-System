@@ -183,7 +183,7 @@ IMPE 已可使用。\LIB{Libertinus 局部文字。}
 \end{document}
 \end{verbatim}
 
-這個類別已提供中文文章版面，以及 CMU、尙古字體等基礎字體。省略模式的
+這個類別已提供中文文章版面，以及 Libertinus、尙古字體等基礎字體。省略模式的
 \verb|\UseFont{libertinus}| 會遵循已註冊的自動行為：將 Libertinus 註冊為明確的全域拉丁字體候選，
 同時提供局部命令 \verb|\LIB|；\verb|\UseFeatures| 則啟用兩個選用功能模組。
 其餘部分都是一般的 \LaTeX{}。
@@ -272,7 +272,7 @@ IMPE 也可以作為套件載入到標準 \LaTeX{} 類別之下：
 \texttt{en\_book}、\texttt{beamer}；
 中文則為 \texttt{zh\_doc}、
 \texttt{zh\_report}、\texttt{zh\_book}、
-\texttt{beamer\_zh}。英文預設字體包含 CMU；
+\texttt{beamer\_zh}。英文預設字體包含 Libertinus；
 中文另加尙古字體。使用者明確指定的字體可覆寫類別預設。
 
 一般類別選項，如 \texttt{12pt}、\texttt{twoside}
@@ -367,14 +367,14 @@ IMPE 的範本由可重用的元件組成。某個版面可以與不同字體選
 例如，下列兩組宣告透過相同範本介面組合出兩份相當不同的文件：
 
 \begin{verbatim}
-% 英文文章：類別已提供 en_doc 和 CMU
+% 英文文章：類別已提供 en_doc 和 Libertinus
 \documentclass{impeart}
 \UseTemplateSet{
   fonts = {libertinus},
   features = {math,hyperlinks}
 }
 
-% 中文書籍：類別已提供 zh_book、CMU 與 Shanggu
+% 中文書籍：類別已提供 zh_book、Libertinus 與 Shanggu
 \documentclass[lang=zh]{impebook}
 \UseTemplateSet{
   fonts = {sanskrit,tibetan},
@@ -409,7 +409,7 @@ IMPE 提供兩種公開字體選擇方式：簡單的已註冊字體預設，
 
 第一個命令既提供 \verb|\LIB|，也把 Libertinus
 註冊為使用者明確指定的全域拉丁字體候選。
-因此，它可以取代文件類別預設的 CMU。
+此時 Libertinus 具有使用者指定的優先級。
 \texttt{[local]} 只建立局部設定；
 \texttt{[global]} 明確要求全域模式。
 \verb|\UseLocalFont|、\verb|\UseGlobalFont|
@@ -487,7 +487,13 @@ Unicode 範圍及文字處理方式，字體資源決定字形來源；
 
 \subsection{全域優先級與缺字回退}
 
-標準類別預設 CMU；選用 \texttt{lang=zh} 時另有尙古字體。
+標準類別預設 Libertinus；選用 \texttt{lang=zh} 時另有尙古字體。
+這兩個系列以 SIL OFL 1.1 授權，便於跨平台發行及文件嵌入。
+尙古字體保留傳承字形，斜體使用朱雀仿宋。數學字體設定維持原樣。
+Full 包含這些字體。Core 使用者可安裝 TeX Live 的
+\texttt{libertinus-fonts}，並在字體根目錄的 \texttt{shanggu/}
+放置尙古與朱雀仿宋，或指定其他中文字體。若要恢復 1.1.5 的西文字體，
+請在其他全域字體宣告前使用 \verb|\UseFont{cmu}[global]|。
 \emph{使用者明確指定的全域字體優先於類別預設}。
 在同一優先級內，若多套拉丁字體競爭主字體位置，
 通常由最先註冊者取得。中文、日文、朝鮮文的
@@ -499,7 +505,7 @@ Unicode 範圍及文字處理方式，字體資源決定字形來源；
 
 這個例子裏，CMU 是第一套明確指定的拉丁主字體，
 後面的 Libertinus 不會自動取代它；
-但 \verb|\UseFont{libertinus}| 可以優先於類別隱含的 CMU。
+只有類別預設時，\verb|\UseFont{cmu}[global]| 則可改用舊版的西文字體。
 
 自動逐字形缺字回退目前用於 CJK 字體。
 IMPE 透過 IMPE 檢查「襯線／無襯線」、
@@ -850,10 +856,10 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \textbf{類別} & \textbf{英文預設} & \textbf{\texttt{lang=zh} 時} \\
 \midrule
 \endhead
-\texttt{impeart} & \texttt{en\_doc}；A4；CMU & \texttt{zh\_doc}；A4；CMU 與尙古字體 \\
-\texttt{impereport} & \texttt{en\_report}；A4；CMU & \texttt{zh\_report}；A4；CMU 與尙古字體 \\
-\texttt{impebook} & \texttt{en\_book}；B5；CMU & \texttt{zh\_book}；B5；CMU 與尙古字體 \\
-\texttt{impebeamer} & \texttt{beamer}；Madrid 4:3；CMU & \texttt{beamer\_zh}；Madrid 4:3；CMU 與尙古字體 \\
+\texttt{impeart} & \texttt{en\_doc}；A4；Libertinus & \texttt{zh\_doc}；A4；Libertinus 與尙古字體 \\
+\texttt{impereport} & \texttt{en\_report}；A4；Libertinus & \texttt{zh\_report}；A4；Libertinus 與尙古字體 \\
+\texttt{impebook} & \texttt{en\_book}；B5；Libertinus & \texttt{zh\_book}；B5；Libertinus 與尙古字體 \\
+\texttt{impebeamer} & \texttt{beamer}；Madrid 4:3；Libertinus & \texttt{beamer\_zh}；Madrid 4:3；Libertinus 與尙古字體 \\
 \bottomrule
 \end{longtable}
 

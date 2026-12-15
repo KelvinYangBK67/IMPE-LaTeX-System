@@ -425,7 +425,7 @@ function New-ReleasePackage {
             throw "Full release requires a local font library at $LocalFontRoot. The Git repository is source-only and does not track font files."
         }
         Write-Host "  Font library status: found"
-        Write-Host "  Public exclusion: fonts with unresolved or restricted redistribution status will be removed from this package"
+        Write-Host "  Only exact files covered by the license manifest enter the package"
     }
     else {
         Write-Host "  Font library status: not required for core release"
@@ -462,28 +462,16 @@ function New-ReleasePackage {
             if (-not $AllowedFonts.Add($relative)) { throw "Duplicate public font approval: $relative" }
         }
         if ($AllowedFonts.Count -eq 0) { throw "No fonts approved for public full distribution." }
-        $FontRoot = Join-Path $StageRoot "assets/fonts"
-        $Kept = 0
-        $Excluded = 0
-        foreach ($fontFile in @(Get-ChildItem -LiteralPath $FontRoot -Recurse -File)) {
-            if ($fontFile.Extension.ToLowerInvariant() -notin @(".ttf", ".otf", ".ttc", ".woff", ".woff2")) { continue }
-            $relative = $fontFile.FullName.Substring($StageRoot.Length).TrimStart([char[]](92,47)).Replace([char]92,[char]47)
-            if ($AllowedFonts.Contains($relative)) {
-                $Kept++
-            }
-            else {
-                Remove-Item -LiteralPath $fontFile.FullName -Force
-                $Excluded++
-            }
+        & (Join-Path $ScriptRoot "stage_public_fonts.ps1") -RepoRoot $RepoRoot -StageRoot $StageRoot -Paths @($AllowedFonts)
+        foreach ($guide in @("FONT-LIBRARY.md","FONT-LIBRARY-zh.md")) {
+            Copy-Item -LiteralPath (Join-Path $RepoRoot "assets/$guide") -Destination (Join-Path $StageRoot "assets")
         }
-        if ($Kept -eq 0) { throw "No approved local fonts found; public full archive cannot be built." }
-        Write-Host "  Public fonts approved: $Kept; excluded pending license review: $Excluded"
     }
 
     if ($Note) {
         [System.IO.File]::WriteAllText(
             (Join-Path $StageRoot "RELEASE.txt"),
-            $Note + "`n",
+            "IMPE LaTeX System v$Version ($Flavor)`n" + $Note + "`n",
             (New-Object System.Text.UTF8Encoding($false))
         )
     }
@@ -550,7 +538,7 @@ if (-not $SkipManualReproducibility) {
 if (-not $SkipFull) {
     New-ReleasePackage `
         -Flavor "full" `
-        -RuntimeDirs @("core","catalog","modules","assets") `
+        -RuntimeDirs @("core","catalog","modules") `
         -Note "Full release generated from the local font library. Fonts with unresolved or restricted redistribution status are intentionally excluded from this public release. Install by running install.bat."
 }
 
@@ -558,7 +546,7 @@ if (-not $SkipCore) {
     New-ReleasePackage `
         -Flavor "core" `
         -RuntimeDirs @("core","catalog","modules") `
-        -Note "Core release without font files. Install by running install.bat. Registered faces resolve from TeX Live or system fonts when no bundled file exists; configure impe.local.tex only for a separate font library."
+        -Note "Core release without font files. For text install TeX Live libertinus-fonts. Chinese documents also need the Shanggu preset including Zhuque Fangsong or an explicit CJK family. Install by running install.bat. Registered faces resolve from TeX Live or system fonts when no bundled file exists; configure impe.local.tex only for a separate font library."
 }
 
 $GeneratedManualAssets = @()

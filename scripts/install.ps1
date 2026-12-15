@@ -27,7 +27,8 @@ $RuntimeDirs = @(
     "core",
     "catalog",
     "modules",
-    "assets"
+    "assets",
+    "font_licenses"
 )
 
 $InstallWarnings = New-Object System.Collections.Generic.List[string]

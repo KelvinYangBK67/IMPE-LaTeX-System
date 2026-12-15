@@ -8,14 +8,13 @@ required for fonts reviewed for the local and public Full distributions.
 The Git checkout tracks source; local font binaries are maintained under
 `assets/fonts/`.
 
-## Public Full font set (1.1.0 audit)
+## Public Full font set (2.0.0 audit)
 
 The Full release builder uses the exact-path
 [approved font manifest](approved-public-fonts.txt). The reviewed inventory
-contains **131 approved files** (121 SIL OFL 1.1, eight Meltho, one IPA and
-one MIT) and **17 excluded files**. Only locally present files named in the
-manifest enter the public archive; the release script also copies the license
-notices in this directory. See [AUDIT-1.1.0.md](AUDIT-1.1.0.md) for the
+contains **139 approved files** (129 SIL OFL 1.1, eight Meltho, one IPA and
+one MIT) and **17 excluded files**. The builder checks each approved SHA-256 and copies the license notices.
+It also searches TeX Live for the eight Libertinus faces. See [AUDIT-2.0.0.md](AUDIT-2.0.0.md) for the
 file-level evidence, hashes and exceptions. Replacement binaries require
 new license and notice review.
 

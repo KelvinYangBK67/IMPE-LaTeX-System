@@ -110,7 +110,7 @@ do
     copy_managed_file "$package_source_root/$file" "$package_root/$file"
 done
 
-for directory in core catalog modules assets; do
+for directory in core catalog modules assets font_licenses; do
     if [ -d "$repo_root/$directory" ]; then
         sync_managed_directory "$repo_root/$directory" "$package_root/$directory"
     fi

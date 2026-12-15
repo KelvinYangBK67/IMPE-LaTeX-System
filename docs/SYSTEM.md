@@ -118,14 +118,14 @@ family's registered behavior. `\UseLocalFont(s)`, `\UseGlobalFont(s)`, `globalfo
 
 | Class | Layout | Global fonts | UI |
 | --- | --- | --- | --- |
-| `impeart` | `en_doc` | `cmu` | English |
-| `impeart[lang=zh]` | `zh_doc` | `cmu,shanggu` | Chinese |
-| `impebook` | `en_book` | `cmu` | English |
-| `impebook[lang=zh]` | `zh_book` | `cmu,shanggu` | Chinese |
-| `impereport` | `en_report` | `cmu` | English |
-| `impereport[lang=zh]` | `zh_report` | `cmu,shanggu` | Chinese |
-| `impebeamer` | `beamer` | `cmu` | English |
-| `impebeamer[lang=zh]` | `beamer_zh` | `cmu,shanggu` | Chinese |
+| `impeart` | `en_doc` | `libertinus` | English |
+| `impeart[lang=zh]` | `zh_doc` | `libertinus,shanggu` | Chinese |
+| `impebook` | `en_book` | `libertinus` | English |
+| `impebook[lang=zh]` | `zh_book` | `libertinus,shanggu` | Chinese |
+| `impereport` | `en_report` | `libertinus` | English |
+| `impereport[lang=zh]` | `zh_report` | `libertinus,shanggu` | Chinese |
+| `impebeamer` | `beamer` | `libertinus` | English |
+| `impebeamer[lang=zh]` | `beamer_zh` | `libertinus,shanggu` | Chinese |
 
 Defaults are applied when the wrapper loads `impe`. Use a standard class and
 an explicit `\UseTemplateSet` to select every component manually.

@@ -113,14 +113,14 @@ checkout 內的文件可載入 package 層原始碼：
 
 | Class | Layout | Global fonts | UI |
 | --- | --- | --- | --- |
-| `impeart` | `en_doc` | `cmu` | 英文 |
-| `impeart[lang=zh]` | `zh_doc` | `cmu,shanggu` | 中文 |
-| `impebook` | `en_book` | `cmu` | 英文 |
-| `impebook[lang=zh]` | `zh_book` | `cmu,shanggu` | 中文 |
-| `impereport` | `en_report` | `cmu` | 英文 |
-| `impereport[lang=zh]` | `zh_report` | `cmu,shanggu` | 中文 |
-| `impebeamer` | `beamer` | `cmu` | 英文 |
-| `impebeamer[lang=zh]` | `beamer_zh` | `cmu,shanggu` | 中文 |
+| `impeart` | `en_doc` | `libertinus` | 英文 |
+| `impeart[lang=zh]` | `zh_doc` | `libertinus,shanggu` | 中文 |
+| `impebook` | `en_book` | `libertinus` | 英文 |
+| `impebook[lang=zh]` | `zh_book` | `libertinus,shanggu` | 中文 |
+| `impereport` | `en_report` | `libertinus` | 英文 |
+| `impereport[lang=zh]` | `zh_report` | `libertinus,shanggu` | 中文 |
+| `impebeamer` | `beamer` | `libertinus` | 英文 |
+| `impebeamer[lang=zh]` | `beamer_zh` | `libertinus,shanggu` | 中文 |
 
 Wrapper 載入 `impe` 時會套用這些預設值。若要手動選擇每個 component，請使用標準
 class 加上明確的 `\UseTemplateSet`。

@@ -60,7 +60,7 @@ def main():
     parser.add_argument("--cmu", action="store_true", help="explicit 1.1.5 Latin preset")
     parser.add_argument("--only", nargs="+", help="restrict to named workloads")
     args = parser.parse_args()
-    args.out.mkdir(parents=True)
+    args.out.mkdir(parents=True, exist_ok=True)
     inputs = [".", "./package"]
     if args.baseline:
         inputs.append("./vendor/xsr/tex//")

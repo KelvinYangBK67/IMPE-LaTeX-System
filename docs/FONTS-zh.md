@@ -2,6 +2,14 @@
 
 [English](FONTS.md)
 
+四個類別的西文文字預設使用 Libertinus，中文模式另用尙古與朱雀仿宋。
+數學字體配置不變。要恢復 1.1.5 的西文字體，請先宣告 `\UseFont{cmu}[global]`。
+Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文文件另需
+在字體根目錄的 shanggu/ 安裝上述中文字體，或選用其他中文字體。
+請在編輯器選擇 LuaLaTeX 或 latexmk -lualatex。
+
+[ADR 001](migration/ADR-001-default-fonts.md)
+
 ## 書寫系統設定檔與字體資源
 
 簡單選擇既有 preset 仍推薦 \UseFont{preset}（包含全部舊版 ID）。

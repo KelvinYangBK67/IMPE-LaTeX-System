@@ -1,6 +1,5 @@
 # IMPE LaTeX System
 
-開發版本 `VERSION` 已更新至 **1.1.5**（內部開發，尚未發佈），最近已發佈的 GitHub Release 仍是 1.1.0。
 
 [English](README.md)
 
@@ -8,6 +7,14 @@ IMPE 是一套模組化 LuaLaTeX 框架，提供可重用的版面、字體路�
 文件功能。
 
 **2.0.0 開發草稿**。已知限制見[遷移記錄](docs/migration/audit.md)。
+
+四個類別的西文文字預設使用 Libertinus，中文模式另用尙古與朱雀仿宋。
+數學字體配置不變。要恢復 1.1.5 的西文字體，請先宣告 `\UseFont{cmu}[global]`。
+Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文文件另需
+在字體根目錄的 shanggu/ 安裝上述中文字體，或選用其他中文字體。
+請在編輯器選擇 LuaLaTeX 或 latexmk -lualatex。
+
+[ADR 001](docs/migration/ADR-001-default-fonts.md)
 
 ## 快速開始
 
