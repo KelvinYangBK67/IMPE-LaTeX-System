@@ -267,13 +267,29 @@
       { }
   }
 
+% Looking up TeX font files must not instantiate every candidate face.
+% Keep fontspec's resolver for OS family names and files outside kpathsea.
+\prg_new_conditional:Npnn \__font_installed_face:n #1 { TF }
+  {
+    \int_compare:nNnTF
+      { \directlua{
+          local~s="\luaescapestring{#1}";
+          local~ext=s:sub(-4):lower();
+          local~kind=ext==".otf"~and~"opentype~fonts"~or~
+                     ext==".ttf"~and~"truetype~fonts";
+          tex.sprint(kind~and~kpse.find_file(s,kind)~and~1~or~0)
+        } } = {1}
+      { \prg_return_true: }
+      { \IfFontExistsTF {#1} { \prg_return_true: } { \prg_return_false: } }
+  }
+
 % Resolve in place before constructing any fontspec options. Bundled paths are
 % folded into file identifiers; installed faces leave a pathless identifier.
 \cs_new_protected:Npn \__font_check_face:nnVV #1#2#3#4
   {
     \tl_if_blank:VTF #4
       {
-        \exp_args:NV \IfFontExistsTF #3
+        \exp_args:NV \__font_installed_face:nTF #3
           { }
           { \__font_note_missing_face:nn {#1} {#2} }
       }
@@ -287,7 +303,7 @@
             \tl_clear:N #4
           }
           {
-            \exp_args:NV \IfFontExistsTF #3
+            \exp_args:NV \__font_installed_face:nTF #3
               { \tl_clear:N #4 }
               { \__font_note_missing_face:nn {#1} {#2} }
           }
@@ -842,6 +858,27 @@
       { \int_set:Nn \l__font_global_candidate_origin_int {1} }
   }
 
+% Resolve priority immediately. Defer only class NFSS defaults, preserving
+% individual fontspec overrides issued later in the preamble.
+\tl_new:N \g__font_pending_defaults_tl
+\cs_new_protected:Npn \__font_select_face:NNVV #1#2#3#4
+  {
+    \bool_if:NTF \g__font_registering_defaults_bool
+      {
+        \tl_gput_right:Nx \g__font_pending_defaults_tl
+          {
+            \exp_not:N \str_if_eq:eeT { \exp_not:N #2 } { #2 }
+              { \exp_not:N #1 [ \tl_use:N #3 ] { \tl_use:N #4 } }
+          }
+      }
+      { \use:x { \exp_not:N #1 [ \tl_use:N #3 ] { \tl_use:N #4 } } }
+  }
+\AddToHook{begindocument/before}[impe/defaults]
+  {
+    \tl_use:N \g__font_pending_defaults_tl
+    \tl_gclear:N \g__font_pending_defaults_tl
+  }
+
 \cs_new_protected:Npn \__font_define_global_binding:
   {
     \__font_build_main_options:
@@ -902,24 +939,13 @@
             \int_gset_eq:NN \g__font_latin_main_origin_int
               \l__font_global_candidate_origin_int
             \tl_gset:NV \g__font_latin_main_resource_tl \l__font_regular_tl
-            \use:x
-              {
-                \exp_not:N \setmainfont
-                [ \tl_use:N \l__font_main_options_tl ]
-                { \l__font_regular_tl }
-              }
-            \use:x
-              {
-                \exp_not:N \setsansfont
-                [ \tl_use:N \l__font_sans_options_tl ]
-                { \l__font_resolved_sans_tl }
-              }
-            \use:x
-              {
-                \exp_not:N \setmonofont
-                [ \tl_use:N \l__font_mono_options_tl ]
-                { \l__font_resolved_mono_tl }
-              }
+            \tl_gclear:N \g__font_pending_defaults_tl
+            \__font_select_face:NNVV \setmainfont \rmdefault
+              \l__font_main_options_tl \l__font_regular_tl
+            \__font_select_face:NNVV \setsansfont \sfdefault
+              \l__font_sans_options_tl \l__font_resolved_sans_tl
+            \__font_select_face:NNVV \setmonofont \ttdefault
+              \l__font_mono_options_tl \l__font_resolved_mono_tl
           }
       }
   }

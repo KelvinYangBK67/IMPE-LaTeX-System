@@ -93,8 +93,10 @@ end
 -- may write the original codepoint slot instead. Refresh only those aliases
 -- after shaping has selected ToUnicode and marked ambiguous runs ActualText.
 local aliases={}
+local last_cjk_id,last_cjk_font
 local function remember_alias(id,cp)
-  local f=font.getfont(id)
+  if last_cjk_id~=id then last_cjk_id,last_cjk_font=id,font.getfont(id) end
+  local f=last_cjk_font
   local ch=f.characters[cp]
   if ch and f.hb and f.hb.shared.nominals[ch.index]~=cp then
     local used=aliases[id]
@@ -119,6 +121,18 @@ luatexbase.add_to_callback("finish_pdffile",function()
   end
 end,"impe.cjk.aliases")
 local warned,warningCount={},0
+local system_fallbacks
+local function available_fallbacks()
+  if not system_fallbacks then
+    system_fallbacks={}
+    for _,path in ipairs({"HaranoAjiMincho-Regular.otf","NotoSerifCJKtc-Regular.otf"}) do
+      if kpse.find_file(path,"opentype fonts") then
+        system_fallbacks[#system_fallbacks+1]=path
+      end
+    end
+  end
+  return system_fallbacks
+end
 local function choose(r,size,s,c,allow)
   -- Direct hit for a previously selected face at the same size.
   -- No per-character cache and no extra entry for fallback misses.
@@ -177,9 +191,11 @@ local function choose(r,size,s,c,allow)
       end
     end
   end
-  if allow and kpse.find_file("FandolSong-Regular.otf","opentype fonts") then
-    id=try("FandolSong-Regular.otf")
-    if id then return id end
+  if allow then
+    for _,path in ipairs(available_fallbacks()) do
+      id=try(path)
+      if id then return id end
+    end
   end
   return first
 end

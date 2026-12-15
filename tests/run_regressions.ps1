@@ -137,6 +137,7 @@ if ($PublicFonts) {
             New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
             $familyFontSource = if ($familyId -eq "thai") { $publicThaiFontSource } else { $publicFontSource }
             foreach ($fontName in $fontNames) {
+                if ($familyId -eq "cmu") { $familyFontSource = (& $kpsewhich.Source $fontName).Trim() }
                 Copy-Item -LiteralPath $familyFontSource -Destination (Join-Path $targetDir $fontName) -Force
             }
         }
@@ -360,7 +361,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Chinese contents geometry, links or bookmarks failed PDF regression." }
     & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-native.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'Native CJK fallback PDF regression failed.' }
-    & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-tangut-system.pdf')
+    & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-tangut-system.pdf') HaranoAjiMincho
     if ($LASTEXITCODE -ne 0) { throw 'Tangut punctuation system fallback PDF regression failed.' }
     & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-late-registration.pdf') FandolHei
     if ($LASTEXITCODE -ne 0) { throw 'Late global font must enter existing CJK fallback chain.' }
@@ -389,7 +390,7 @@ try {
     }
     $tangutFallbackLog = Get-Content -LiteralPath (Join-Path $BuildRoot 'fallback-tangut-system.log') -Raw
     if ([regex]::Matches($tangutFallbackLog, 'Glyph fallback for').Count -ne 1 -or
-        $tangutFallbackLog -notmatch 'FandolSong-Regular\.otf') {
+        $tangutFallbackLog -notmatch 'HaranoAjiMincho-Regular\.otf') {
         throw 'Tangut system punctuation fallback must warn exactly once with its actual replacement font.'
     }
     & python (Join-Path $TestRoot 'check_native_index.py') (Join-Path $BuildRoot 'index-native-preloaded.pdf') (Join-Path $BuildRoot 'index-native-multiple.pdf')
@@ -566,6 +567,23 @@ if ($PublicFonts) {
         }
     }
     $env:TEXINPUTS = "$portablePublicInputRoot//$texInputSeparator"
+}
+
+# Probe actual text with the public CJK face, after replacing dummy fonts.
+$env:TEXINPUTS = $testTexInputs
+try {
+    foreach ($case in @("default-fonts", "default-override")) {
+        & $lualatex.Source -no-shell-escape -recorder -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" "tests/$case.tex" | Out-Host
+        if ($LASTEXITCODE) { throw "Default face probe failed for $case" }
+    }
+    $probeArgs = @($BuildRoot)
+    if ($PublicFonts) { $probeArgs += "--public" }
+    & python (Join-Path $TestRoot "check_defaults.py") @probeArgs
+    if ($LASTEXITCODE) { throw "Default fonts or override loading failed" }
+}
+finally {
+    if ($PublicFonts) { $env:TEXINPUTS = "$portablePublicInputRoot//$texInputSeparator" }
+    else { $env:TEXINPUTS = $manualPreviousTexInputs }
 }
 
 $manuals = [ordered]@{}

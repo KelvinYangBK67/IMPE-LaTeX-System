@@ -57,6 +57,8 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--baseline", action="store_true")
     parser.add_argument("--rounds", type=int, default=3)
+    parser.add_argument("--cmu", action="store_true", help="explicit 1.1.5 Latin preset")
+    parser.add_argument("--only", nargs="+", help="restrict to named workloads")
     args = parser.parse_args()
     args.out.mkdir(parents=True)
     inputs = [".", "./package"]
@@ -65,6 +67,10 @@ def main():
         os.environ["PYTHONPATH"] = str(Path("vendor/xsr/src").resolve())
     os.environ["TEXINPUTS"] = os.pathsep.join(inputs + [""])
     for name, setup, body in cases(args.out):
+        if args.only and name not in args.only:
+            continue
+        if args.cmu:
+            setup = r"\UseFont{cmu}[global]" + setup
         src = args.out / (name + ".tex")
         src.write_text("\\documentclass{impeart}\n" + setup + "\n\\begin{document}\n"
                        + body + "\n\\end{document}\n", encoding="utf8")

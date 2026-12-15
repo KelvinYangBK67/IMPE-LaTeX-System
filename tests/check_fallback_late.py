@@ -12,6 +12,6 @@ for page in doc:
                     if target in span["text"]:
                         font_by_character[target] = span["font"]
 
-assert "FandolSong" in font_by_character.get("漢", ""), font_by_character
+assert "HaranoAjiMincho" in font_by_character.get("漢", ""), font_by_character
 assert "FandolHei" in font_by_character.get("字", ""), font_by_character
-print("IMPE-TEST-FALLBACK-LATE-PDF-PASS", "Song:", font_by_character["漢"], "Hei:", font_by_character["字"])
+print("IMPE-TEST-FALLBACK-LATE-PDF-PASS", "Mincho:", font_by_character["漢"], "Hei:", font_by_character["字"])

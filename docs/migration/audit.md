@@ -132,3 +132,12 @@ selects Minh Nguyen GID 49432. Pending new defaults, license audit, final
 measurements, complete regression, rebuild and CI. The ordinary math probe
 and the Showcase probe (which also loads the existing MLModern atlas entry)
 each match 161 glyphs, sizes and families across the two engines.
+
+## Text policy checkpoint
+
+[ADR 001](ADR-001-default-fonts.md) records the new class choices.
+Local override and Chinese style probes passed including .fls absence of
+Libertinus cache input under CMU override. HaranoAji to explicit Hei late
+registration, both RTL geometry checks and 13 outline cases passed.
+Paired measurements are in tmp/{base217,next217}. Next verify the Full
+font manifest, sync manuals, rebuild documents and validate installation.

@@ -38,6 +38,7 @@ xstring
 zref
 
 # CJK OpenType fonts used by the glyph-level fallback regression fixtures.
+haranoaji
 # Test-only: IMPE does not depend on Fandol at runtime.
 fandol
 amiri

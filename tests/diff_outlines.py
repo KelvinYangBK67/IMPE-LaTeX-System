@@ -24,7 +24,7 @@ source = Path("tests/outline-comparison.tex").read_text(encoding="utf8")
 samples = re.findall(r"^\\Compare(Egypt|Khitan)\{([^}]+)\}", source, re.M)
 doc = fitz.open(sys.argv[1])
 traces = [(s["font"], s["size"], c) for s in doc[0].get_texttrace() for c in s["chars"]]
-markers = [i for i, (name, _, c) in enumerate(traces) if "CMU" in name and c[0] == 88]
+markers = [i for i, (name, _, c) in enumerate(traces) if "LibertinusSerif" in name and c[0] == 88]
 assert len(markers) == 2 * len(samples)
 failed = []
 for k, (script, text) in enumerate(samples):
