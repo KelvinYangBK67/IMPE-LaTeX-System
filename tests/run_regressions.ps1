@@ -213,6 +213,7 @@ try {
         "font-bundled-priority",
         "drawing",
         "libertinus-math",
+        "longtable-links",
         "feature-api-compat",
         "layout-config",
         "lang-option-zh",
@@ -249,7 +250,7 @@ try {
     )
 
     foreach ($name in $tests) {
-        $passes = if ($name -like "zh-contents-*" -or $name -in @("hyperlink-anchors", "index-native-preloaded", "index-native-multiple")) { 3 } elseif ($name -in @("feature-api-compat", "declared-bidi-audit")) { 2 } else { 1 }
+        $passes = if ($name -like "zh-contents-*" -or $name -in @("hyperlink-anchors", "index-native-preloaded", "index-native-multiple")) { 3 } elseif ($name -in @("feature-api-compat", "declared-bidi-audit", "longtable-links")) { 2 } else { 1 }
         foreach ($pass in 1..$passes) {
             Write-Host "Running $name (pass $pass of $passes)..."
             $texInput = "tests/$name.tex"
@@ -395,6 +396,8 @@ try {
     }
     & python (Join-Path $TestRoot 'check_native_index.py') (Join-Path $BuildRoot 'index-native-preloaded.pdf') (Join-Path $BuildRoot 'index-native-multiple.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'Native index interoperability PDF regression failed.' }
+    & python (Join-Path $TestRoot 'check_longtable_links.py') (Join-Path $BuildRoot 'longtable-links.pdf')
+    if ($LASTEXITCODE) { throw 'Longtable caption links have incorrect destinations.' }
     & python (Join-Path $TestRoot 'check_index_links.py') (Join-Path $BuildRoot 'hyperlink-anchors.pdf')
     if ($LASTEXITCODE -ne 0) {
         foreach ($suffix in @('idx', 'ind')) {
@@ -523,7 +526,7 @@ if ($genericRuntime) {
 # Canonical sources may not acquire legacy entry points. The compatibility
 # regression fixture is the only current .tex document allowed to use next*.
 $legacyTexWhitelist = @("tests/legacy-entry.tex")
-$legacyEntryPattern = '\\(?:documentclass|usepackage)(?:\[[^\]]*\])?\{next(?:system|art(?:_zh)?|book(?:_zh)?|report(?:_zh)?|beamer(?:_zh)?)\}'
+$legacyEntryPattern = '\\(?:documentclass|usepackage)(?:\[[^\]]*\])?\{(?:next(?:system|art(?:_zh)?|book(?:_zh)?|report(?:_zh)?|beamer(?:_zh)?)|impe(?:art|book|report|beamer)_zh)\}'
 $legacyTexUses = foreach ($file in Get-ChildItem -LiteralPath $RepoRoot -Recurse -File -Filter "*.tex") {
     $relativePath = $file.FullName.Substring($RepoRoot.Length).TrimStart([char[]](92, 47)).Replace([char]92, [char]47)
     if ($relativePath.StartsWith("tmp/", [StringComparison]::OrdinalIgnoreCase) -or
@@ -540,7 +543,7 @@ $legacyTexUses = foreach ($file in Get-ChildItem -LiteralPath $RepoRoot -Recurse
     }
 }
 if ($legacyTexUses) {
-    throw "Legacy next* entry points are used outside the compatibility whitelist:$([Environment]::NewLine)$($legacyTexUses -join [Environment]::NewLine)"
+    throw "Legacy class or package entry points are used outside the compatibility whitelist:$([Environment]::NewLine)$($legacyTexUses -join [Environment]::NewLine)"
 }
 
 $manualPreviousTexInputs = $env:TEXINPUTS

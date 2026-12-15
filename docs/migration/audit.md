@@ -152,3 +152,19 @@ The three manual sources, API pages and class tables now describe ADR 001.
 The measured runtime was frozen at 70cbce2. No manual PDFs from the earlier
 runs are candidates. Rebuild under tmp/release217 and validate the archives
 with tests/check_release_assets.py before copying to dist.
+
+## Isolation and link repair
+
+Cross-platform CI 49507897177 passed. Running with an empty TEXMFHOME
+then exposed a stale impereport_zh in tests/hyperlink-anchors.tex.
+The Linux artifact showed TeX Live resolving tex/xelatex/impe-framework.
+The test now uses the canonical lang=zh report and checks for obsolete
+entry points. All 48 internal links and the index geometry passed locally.
+
+The Showcase's atlas label named table.1 before longtable shipped its head,
+while the physical anchor had a different generated name. The broken link
+landed on the last page. Allocate a unique shared target within the
+longtable environment. A three-page test confirms both targets with a
+reset table counter. The release checker also follows the actual atlas link
+from page 2 to page 3. Regenerate all four PDFs and both archives under
+tmp/release218. The benchmark workloads do not enable hyperlinks.
