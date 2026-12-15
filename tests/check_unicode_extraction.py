@@ -2,6 +2,8 @@
 from pathlib import Path
 import re
 import sys
+import shutil
+import subprocess
 
 import pymupdf
 
@@ -18,9 +20,6 @@ def main() -> None:
         if missing:
             raise SystemExit(f"Native ToUnicode extraction lost {missing!r}: {content!r}")
     else:
-        # MuPDF may reconstruct an atomic PGF glyph box as several text lines
-        # and include both glyph text and ActualText. Check the actual PDF
-        # marked-content payloads; upstream XSR separately tests Poppler copy.
         from pypdf import PdfReader
         pdf = PdfReader(str(path))
         extracted = []
@@ -38,6 +37,15 @@ def main() -> None:
             "\U00013000\U00013430\U00013050",
             "\U00018B01\U00016FE4\U00018B02\U00018B03",
         )
+        readers = {"MuPDF": content}
+        if shutil.which("pdftotext"):
+            readers["Poppler"] = subprocess.check_output(
+                ["pdftotext", "-enc", "UTF-8", str(path), "-"]
+            ).decode("utf8")
+        for reader, text in readers.items():
+            for sample in (expected[0], expected[2], expected[3]):
+                if text.count(sample) != 2:
+                    raise SystemExit(f"{reader} returned {text.count(sample)} copies of {sample!r}, expected two")
         if extracted.count(expected[0]) < 2:
             raise SystemExit(f"Expected direct and expanded Polish input: {extracted!r}")
         missing = [s for s in expected if s not in extracted]

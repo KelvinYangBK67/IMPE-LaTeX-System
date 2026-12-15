@@ -93,7 +93,7 @@ if ($PublicFonts) {
     New-Item -ItemType Directory -Force -Path $publicFontRoot, $publicInputRoot | Out-Null
 
     $publicFontFamilies = @(
-        "cmu", "shanggu", "korean", "sanskrit", "hindi", "armenian",
+        "cmu", "shanggu", "mongolian", "korean", "sanskrit", "hindi", "armenian",
         "tamil", "georgian", "tibetan", "arabic", "aramaic", "hebrew",
         "syriac", "avestan", "phoenician", "samaritan", "sogdian", "thai",
         "coptic", "glagolitic", "runic", "cuneiform"
@@ -142,6 +142,8 @@ if ($PublicFonts) {
         }
     }
 
+    # Real script coverage for verbatim examples in the manuals. Keep the
+    # regression fonts above unchanged until after the ordinary PDF checks.
     $portablePublicFontRoot = $publicFontRoot.Replace([char]92, [char]47)
     Set-Content -LiteralPath (Join-Path $publicInputRoot "impe.local.tex") `
         -Encoding UTF8 `
@@ -540,6 +542,23 @@ if ($legacyTexUses) {
 
 $manualPreviousTexInputs = $env:TEXINPUTS
 if ($PublicFonts) {
+    $examples = @{
+        "shanggu" = (& $kpsewhich.Source "FandolSong-Regular.otf").Trim()
+        "arabic" = (& $kpsewhich.Source "Amiri-Regular.ttf").Trim()
+        "sanskrit" = (Join-Path $RepoRoot "tests/build/NotoSerifDevanagari.ttf")
+        "mongolian" = (Join-Path $RepoRoot "tests/build/NotoSansMongolian.ttf")
+    }
+    foreach ($family in $examples.Keys) {
+        $face = $examples[$family]
+        if (-not (Test-Path -LiteralPath $face)) {
+            $face = if ($family -eq "sanskrit") {
+                Join-Path $RepoRoot "assets/fonts/hindi/NotoSerifDevanagari-Regular.ttf"
+            } else { Join-Path $RepoRoot "assets/fonts/mongolian/NotoSansMongolian-Regular.ttf" }
+        }
+        foreach ($target in (Get-ChildItem (Join-Path $publicFontRoot $family) -File)) {
+            Copy-Item -LiteralPath $face -Destination $target.FullName -Force
+        }
+    }
     $env:TEXINPUTS = "$portablePublicInputRoot//$texInputSeparator"
 }
 
