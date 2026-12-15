@@ -104,9 +104,21 @@
   \fi
 }
 
+% The return link only has a target in a printed table of contents.
+% Remember a late TOC across runs, while still writing anchors on run one.
+\newif\ifIMPEPrintedToc
+\newcommand{\IMPERecordPrintedToc}{\global\IMPEPrintedToctrue}
+\AtEndDocument{%
+  \if@filesw
+    \ifdefined\tf@toc
+      \immediate\write\@auxout{\string\IMPERecordPrintedToc}%
+    \fi
+  \fi
+}
 \newcommand{\NextHyperlinksBeginHeadingLink}{%
   \NextHyperlinksAllocateDestination\NextHyperlinksCurrentTocTarget
-  \global\NextHyperlinksHeadingShouldLinktrue
+  \ifdefined\tf@toc\IMPERecordPrintedToc\fi
+  \ifIMPEPrintedToc\global\NextHyperlinksHeadingShouldLinktrue\fi
 }
 \newcommand{\NextHyperlinksEndHeadingLink}{%
   \global\NextHyperlinksHeadingShouldLinkfalse

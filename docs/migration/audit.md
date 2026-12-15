@@ -117,3 +117,18 @@ that share a HarfBuzz GID now refresh ToUnicode on the PDF font owner even
 when heading and text sizes differ. A global-language fixture exercises
 title, TOC, mixed sizes, verbatim-style faces and 換行. The old compatibility
 mapping produced 行. The same issue affected 目錄 in the manual.
+
+## Recovery checkpoint, round three
+
+Recovered the IVS and link fixes above 80786b7. The downloaded Linux PDF
+from run 49461046411 paints ChildLatin between the two correct Amiri runs.
+Use paint origins for grouping and retain the glyph, reference and destination
+assertions. Local PyMuPDF 1.27 and 2.2 pass the revised audit. The public
+manual fixture now uses pinned Noto TC. Fandol missed 32 distinct characters.
+The previous local suite passed PDF links through 48/5/34/10 GoTo checks,
+then stopped on two untracked Biber recovery files preserved in tmp/recovery217.
+The previous release216 built all manuals twice and the Showcase IVS now
+selects Minh Nguyen GID 49432. Pending new defaults, license audit, final
+measurements, complete regression, rebuild and CI. The ordinary math probe
+and the Showcase probe (which also loads the existing MLModern atlas entry)
+each match 161 glyphs, sizes and families across the two engines.

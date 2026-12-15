@@ -6,7 +6,7 @@ import fitz
 def metrics(page):
     return sorted((s["font"], round(s["size"], 3), c[0])
                   for s in page.get_texttrace()
-                  if s["font"].startswith(("CM", "MS"))
+                  if s["font"].startswith(("CM", "MS", "MLM"))
                   for c in s["chars"] if c[0] != 32)
 
 
@@ -22,5 +22,5 @@ for index, doc in enumerate(docs):
                      fontsize=13, fontname="helv", color=(.1,.23,.38))
 out.save(sys.argv[3], garbage=4, deflate=True)
 a, b = [metrics(doc[0]) for doc in docs]
-assert {m[:2] for m in a} == {m[:2] for m in b}
+assert a == b, "Formula font, size or glyph mapping changed"
 print("Non-space math glyphs", len(a), len(b), "same sorted mappings", a == b)

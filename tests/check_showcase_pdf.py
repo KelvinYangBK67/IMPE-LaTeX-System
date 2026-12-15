@@ -25,6 +25,13 @@ with fitz.open(pdf) as doc:
                     for codepoint in planes:
                         if chr(codepoint) in span['text'] and 'WenJinMinchoP' in span['font']:
                             planes[codepoint] = True
+    # A detached variation selector used to paint a .notdef square at
+    # the start of a line. The selected variant has a real, nonzero GID.
+    traces = [s for page in doc for s in page.get_texttrace()]
+    assert not [(s["font"], c[0]) for s in traces for c in s["chars"] if c[1] == 0]
+    assert any("MinhNguyen" in s["font"] and c[:2] == (0x25E70, 49432)
+               for s in traces for c in s["chars"])
+    assert [p.number + 1 for p in doc if p.rect.width > p.rect.height] == [3, 4, 5, 6]
     assert all(planes.values()), planes
     assert rtl and vertical, (rtl, vertical)
     print(f'SHOWCASE-PDF-PASS: {len(doc)} pages rendered, WenJin P2/P3, RTL and rotated text present')

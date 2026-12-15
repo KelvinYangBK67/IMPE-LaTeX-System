@@ -1,0 +1,43 @@
+\documentclass[11pt,twoside]{impeart}
+\UseTemplateSet{fonts={libertinus,shanggu},features={math}}
+\UseFonts{mlmodern}% Same local family registration as the Showcase atlas
+\begin{document}
+\pagestyle{empty}
+For a positive-definite matrix, a Gaussian integral evaluates to
+\[
+A=\begin{pmatrix}
+2&-1&0\\
+-1&2&-1\\
+0&-1&2
+\end{pmatrix},
+\qquad \det A=4,\quad\beta>0,
+\]
+\[
+\begin{aligned}
+\mathcal Z(\beta)
+&=\int_{\mathbb R^3}
+  \exp\!\left(-\frac{\beta}{2}\mathbf x^{\mathsf T}A\mathbf x\right)
+  \,\mathrm d^3\mathbf x\\
+&=\left(\frac{2\pi}{\beta}\right)^{3/2}
+  \frac{1}{\sqrt{\det A}}
+ =\frac12\left(\frac{2\pi}{\beta}\right)^{3/2}.
+\end{aligned}
+\]
+
+For \(k\in\mathbb N_0\), the residue theorem provides a series and a contour
+integral:
+\[
+\begin{aligned}
+f_k(z)
+&=\frac{e^z}{z^{k+1}}
+ =\sum_{n=0}^{\infty}\frac{z^{n-k-1}}{n!},\\
+\frac{1}{2\pi i}\oint_{|z|=1}f_k(z)\,\mathrm dz
+&=\operatorname{Res}_{z=0}f_k(z)=\frac{1}{k!}.
+\end{aligned}
+\]
+
+\[
+  x_i + \mathbf{x}_i \quad \mathcal{A} \quad \mathsf{A} \quad
+  \mathrm{A} \quad \sin\theta \quad \boldsymbol{\beta}
+\]
+\end{document}

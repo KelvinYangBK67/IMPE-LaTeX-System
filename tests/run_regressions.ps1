@@ -545,7 +545,7 @@ if ($legacyTexUses) {
 $manualPreviousTexInputs = $env:TEXINPUTS
 if ($PublicFonts) {
     $examples = @{
-        "shanggu" = (& $kpsewhich.Source "FandolSong-Regular.otf").Trim()
+        "shanggu" = (Join-Path $RepoRoot "tests/build/NotoSerifCJKtc-Regular.otf")
         "arabic" = (& $kpsewhich.Source "Amiri-Regular.ttf").Trim()
         "sanskrit" = (Join-Path $RepoRoot "tests/build/NotoSerifDevanagari.ttf")
         "mongolian" = (Join-Path $RepoRoot "tests/build/NotoSansMongolian.ttf")
@@ -555,7 +555,11 @@ if ($PublicFonts) {
         if (-not (Test-Path -LiteralPath $face)) {
             $face = if ($family -eq "sanskrit") {
                 Join-Path $RepoRoot "assets/fonts/hindi/NotoSerifDevanagari-Regular.ttf"
-            } else { Join-Path $RepoRoot "assets/fonts/mongolian/NotoSansMongolian-Regular.ttf" }
+            } elseif ($family -eq "shanggu") {
+                Join-Path $RepoRoot "assets/fonts/shanggu/ShangguSerif-Regular.ttf"
+            } elseif ($family -eq "mongolian") {
+                Join-Path $RepoRoot "assets/fonts/mongolian/NotoSansMongolian-Regular.ttf"
+            } else { throw "Missing manual font for $family" }
         }
         foreach ($target in (Get-ChildItem (Join-Path $publicFontRoot $family) -File)) {
             Copy-Item -LiteralPath $face -Destination $target.FullName -Force

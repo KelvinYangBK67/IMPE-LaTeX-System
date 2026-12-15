@@ -95,6 +95,7 @@ jobs:
 
       - name: Fetch pinned reference fonts
         run: |
+          python tests/fetch_noto.py --family NotoSerifCJKtc --output tests/build/NotoSerifCJKtc-Regular.otf
           python tests/fetch_noto.py --family NotoSansMongolian --output tests/build/NotoSansMongolian.ttf
           python tests/fetch_noto.py --family NotoSerifDevanagari --output tests/build/NotoSerifDevanagari.ttf
           python tests/fetch_khitan.py --output assets/fonts/khitan_small/NotoSerifKhitanSmallScript-Regular.ttf

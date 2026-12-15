@@ -299,7 +299,12 @@ local function route(head,group,direction)
       if fontid~=n.font then fontid=n.font size=font.getfont(fontid).size end
       local lock=node.has_attribute(n,forced)
       local r=not lock and special(cp)
-      if r or lock==2 or lock==3 then
+      -- Keep the selector in the base glyph's HarfBuzz cluster. A glue
+      -- node here would detach the IVS and print a missing glyph at a break.
+      if prev and cjk(prev) and (cp>=0xfe00 and cp<=0xfe0f or
+          cp>=0xe0100 and cp<=0xe01ef) then
+        n.font=n.prev.font
+      elseif r or lock==2 or lock==3 then
         finish()
         local egypt=lock==2 or r and r==M.egyptian
         local id=r and instance(r.faces[0],size) or n.font
