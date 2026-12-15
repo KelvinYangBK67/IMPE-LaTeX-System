@@ -1,0 +1,4 @@
+{"case": "article", "status": 0, "wall": 8.609, "cpu": 7.906, "rss": 156274688}
+{"case": "fontspec", "status": 0, "wall": 10.039, "cpu": 9.375, "rss": 167698432}
+{"case": "impe", "status": 0, "wall": 16.168, "cpu": 14.797, "rss": 198774784}
+{"case": "override", "status": 0, "wall": 16.78, "cpu": 15.359, "rss": 196403200}

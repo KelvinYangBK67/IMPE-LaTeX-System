@@ -1,0 +1,6 @@
+{"status": 0, "wall": 35.211, "cpu": 33.172, "rss": 241156096, "case": "latin", "run": 0, "files": 5, "aux": 55118, "pdf": 5746}
+{"status": 0, "wall": 17.409, "cpu": 16.375, "rss": 242491392, "case": "latin", "run": 1, "files": 5, "aux": 55118, "pdf": 5746}
+{"status": 0, "wall": 18.22, "cpu": 17.219, "rss": 240021504, "case": "latin", "run": 2, "files": 5, "aux": 55118, "pdf": 5746}
+{"status": 0, "wall": 34.055, "cpu": 32.188, "rss": 337809408, "case": "han", "run": 0, "files": 5, "aux": 106682, "pdf": 77267}
+{"status": 0, "wall": 17.509, "cpu": 16.594, "rss": 309288960, "case": "han", "run": 1, "files": 5, "aux": 106682, "pdf": 77267}
+{"status": 0, "wall": 18.571, "cpu": 17.5, "rss": 337620992, "case": "han", "run": 2, "files": 5, "aux": 106682, "pdf": 77267}
