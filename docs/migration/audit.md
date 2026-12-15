@@ -168,3 +168,41 @@ longtable environment. A three-page test confirms both targets with a
 reset table counter. The release checker also follows the actual atlas link
 from page 2 to page 3. Regenerate all four PDFs and both archives under
 tmp/release218. The benchmark workloads do not enable hyperlinks.
+
+## Candidate assembly, 2026-12-15
+
+Linux and Windows passed run 49512370311 on 64d4d0e including the
+longtable check. Final PDF refresh follows that runtime. Reflowed
+long manual commands and verified the three body logs for missing glyphs
+and overfull boxes. The manuals contain 26 German, 29 English and 28
+Chinese body pages plus the same 19-page Showcase. All four tracked
+PDFs match their versioned copies byte for byte. The ZIP checks compare
+text after applying the writer's LF normalization to source only.
+See [distribution measurements](performance.md#distribution-footprint).
+
+Run from a configured Windows checkout with the full audited font root.
+Use a fresh output directory for each build.
+
+~~~powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/run_regressions.ps1 -SkipRelease
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_release.ps1 -OutputRoot tmp/candidate -KeepStage
+python tests/check_release_assets.py tmp/candidate
+foreach ($lang in 'de','en','zh') {
+    python tests/check_manual_pdf.py "manual/$lang/impe-manual-$lang.pdf" manual/showcase/impe-showcase.pdf
+}
+~~~
+
+Extract each ZIP separately and run its install.ps1 with -TexmfRoot
+pointing to a new TEXMFHOME, -NoRefresh and -SkipVSCodePrompt.
+Set TEXINPUTS to .;$env:TEXMFHOME/tex/latex/impe; on Windows.
+In external directories compile a minimal impeart and a copy of
+tests/default-fonts.tex (Full) or tests/default-override.tex (Core)
+with lualatex -no-shell-escape -recorder. Both installations passed.
+Checked the installed class path in the recorder and the bundled
+Libertinus face in the Full log. With Core selected, python
+tests/check_installed_flow.py passed both direct LuaLaTeX and latexmk
+Unicode paths and asset refresh locally. CI still checks for the specific
+external Windows latexmk code-page failure. Direct compilation is mandatory.
+
+Remaining review covers visual typography, viewer-dependent text order
+and the ordinary-document slowdowns. Keep PR 70 in draft.

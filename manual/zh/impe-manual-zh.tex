@@ -580,11 +580,13 @@ IMPE 提供可直接使用的出版版面，作者需要細部修改時，
     Madrid 主題的 4:3 簡報版面。
 \end{description}
 
+\begingroup\emergencystretch=4em
 文章與報告都有自己的 A4 版心和文字設定。
 另提供 \texttt{beamer\_clean} 與
 \texttt{beamer\_clean\_zh}，供需要簡潔型簡報的人選用。
 要製作寬螢幕簡報，可設定原生類別選項
-\texttt{aspectratio=169}。
+\texttt{aspectratio=169}。\par
+\endgroup
 
 \subsection{原生版面調整與局部設定}
 
@@ -657,12 +659,14 @@ IMPE 也提供 \verb|\LayoutSetup| 和 \verb|\LayoutSet|
 \UseFeature{math}
 \end{verbatim}
 
+\begingroup\emergencystretch=4em
 \texttt{citations} 使用原生 \texttt{biblatex}，
 因此可照常使用 \verb|\addbibresource|、
 \verb|\textcite|、\verb|\parencite|、
 \verb|\printbibliography| 等命令。
 \verb|\UseCitationStyle| 可以設定 APA、GB/T 7714、
-數字式及作者—年份式等引文樣式。
+數字式及作者—年份式等引文樣式。\par
+\endgroup
 
 \subsection{以原生命令建立索引}
 
@@ -842,10 +846,12 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 
 \subsection{標準文件類別與語言選項}
 
+\begingroup\raggedright
 四個標準類別可使用 \texttt{lang=en}（預設）
 或 \texttt{lang=zh}。例如，
 \verb|\documentclass[lang=zh]{impeart}|
-即可建立中文文章。
+即可建立中文文章。\par
+\endgroup
 
 \begin{longtable}{@{}p{0.25\linewidth}p{0.33\linewidth}p{0.34\linewidth}@{}}
 \toprule
@@ -942,7 +948,7 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \texttt{en\_report}、\texttt{zh\_report} & 獨立的 A4 報告版面。 \\
 \texttt{en\_book}、\texttt{zh\_book} & ISO B5 書籍版面。 \\
 \texttt{beamer}、\texttt{beamer\_zh} & Madrid 4:3 簡報。 \\
-\texttt{beamer\_clean}、\texttt{beamer\_clean\_zh} & 選用的簡潔型簡報。 \\
+\texttt{beamer\_clean}、\allowbreak\texttt{beamer\_clean\_zh} & 選用的簡潔型簡報。 \\
 \texttt{\string\LayoutSetup}、\texttt{\string\LayoutSet} & 調整版面參數。 \\
 \texttt{LayoutScope} & 設定局部段落參數。 \\
 \texttt{\string\HeaderStyle}、\texttt{\string\HeaderTitle} & 選擇頁眉樣式及短題。 \\
@@ -975,9 +981,11 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \bottomrule
 \end{longtable}
 
+\begingroup\raggedright
 埃及文和契丹小字的 Lua 排版，
 分別使用 \verb|\UseFont{egyptian}|
-與 \verb|\UseFont{khitan_small}| 載入相應文字功能。
+與 \verb|\UseFont{khitan_small}| 載入相應文字功能。\par
+\endgroup
 
 \subsection{已註冊字體預設及局部縮寫（59 項）}
 
@@ -1330,12 +1338,14 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 
 \subsection{進階擴充介面}
 
+\begingroup\raggedright
 開發者可透過 \verb|\FontRegisterFamily|、
 \verb|\LayoutPresetRegister| 和
 \verb|\LayoutPresetDeclare| 註冊新的字體或版面。
 詳細資料見 \texttt{docs/FONTS.md}、
 \texttt{docs/LAYOUTS.md}、
-\texttt{docs/SYSTEM.md} 及 \texttt{docs/EXTENDING.md}。
+\texttt{docs/SYSTEM.md} 及 \texttt{docs/EXTENDING.md}。\par
+\endgroup
 
 \section{展示冊}\label{app:showcase}
 

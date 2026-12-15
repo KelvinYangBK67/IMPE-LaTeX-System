@@ -6,6 +6,12 @@ import sys
 import zipfile
 
 
+def release_text(src):
+    # The release writer canonicalizes all TeX, Lua and notice text to LF.
+    # Require exact archive bytes after applying that policy to the source.
+    return src.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
 root = Path(sys.argv[1])
 version = Path("VERSION").read_text().strip()
 manifest = {s for s in Path("font_licenses/approved-public-fonts.txt").read_text().splitlines()
@@ -26,7 +32,9 @@ for flavor in ("core", "full"):
                 if src.suffix not in (".lua", ".tex", ".sty", ".cls"):
                     continue
                 key = src.name if folder == "package" else src.as_posix()
-                assert archive.read(key) == src.read_bytes(), key
+                assert archive.read(key) == release_text(src), key
+        for name in ("install.ps1", "install.sh", "configure_vscode.py"):
+            assert archive.read(name) == release_text(Path("scripts") / name), name
         fonts = {n for n in names if Path(n).suffix.lower() in (
             ".ttf", ".otf", ".ttc", ".woff", ".woff2")}
         assert fonts == (manifest if flavor == "full" else set())
@@ -36,5 +44,5 @@ for flavor in ("core", "full"):
         if flavor == "full":
             for src in Path("font_licenses").iterdir():
                 if src.is_file():
-                    assert archive.read(src.as_posix()) == src.read_bytes()
+                    assert archive.read(src.as_posix()) == release_text(src)
         print(path, path.stat().st_size, len(fonts), "approved font binaries")

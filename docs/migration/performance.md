@@ -127,3 +127,21 @@ The Han test starts from impeart and explicitly enables Shanggu on both
 versions. This isolates text defaults from language-specific layout changes.
 The search environment still had the existing user TEXMF tree during the
 measurements. The project and font settings came from the selected snapshot.
+
+## Distribution footprint
+
+Windows, logical bytes summed over files in separate fresh TEXMF roots.
+External system fonts, user caches and the TeX distribution are excluded.
+
+| Candidate | ZIP bytes | Installed bytes | Font binaries |
+|---|---:|---:|---:|
+| Core | 116,713 | 436,199 | 0 |
+| Full | 219,638,070 | 389,987,780 | 389,443,424 |
+
+The local 1.1.5 tree occupied 557,564,353 bytes, including 499,536,695
+under assets. It had a different font inventory. Excluding assets gives
+58,027,658 bytes versus 436,199 in Core. Adding the same 387,306,583
+bytes of shared font data to each non-asset tree gives 445,334,241 and
+387,849,412 bytes respectively (using Core for the new tree). This is
+a normalized estimate, excluding new Full notices and extra fonts.
+No matching 1.1.5 ZIP was measured.

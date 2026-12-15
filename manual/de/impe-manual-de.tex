@@ -810,10 +810,13 @@ Später nochmals Buddhismus\index{Buddhismus}.
 
 Hat der Benutzer bereits ein eigenes Standardregister
 eingerichtet, bleibt dessen Konfiguration maßgeblich.
-Weitere benannte Register können wie üblich
-mit \verb|\makeindex[name=people,title={Personen},program=xindy]|
-angelegt und durch \verb|\index[people]{...}|
-gefüllt werden. Die individuellen Sprungziele
+Ein weiteres Register für Personen wird so angelegt.
+
+\begin{verbatim}
+\makeindex[name=people,title={Personen},program=xindy]
+\end{verbatim}
+
+Einträge werden mit \verb|\index[people]{...}| ergänzt. Die individuellen Sprungziele
 gelten für gewöhnliche Einträge im von IMPE
 eingerichteten Standardregister. Besondere
 Registersyntax wie \texttt{see}, \texttt{seealso},
@@ -1028,9 +1031,7 @@ neue Dokumente nicht erforderlich.
 \bottomrule
 \end{longtable}
 
-Bei einer durch einen Verlag vorgegebenen
-Dokumentklasse kann stattdessen \verb|\usepackage{impe}|
-geladen werden.
+Bei einer Verlagsklasse genügt \verb|\usepackage{impe}|.
 
 \subsection{Einrichtung und Schriftvoreinstellungen}
 
