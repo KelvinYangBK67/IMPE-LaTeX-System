@@ -88,6 +88,36 @@ local function cjk(c)
       or c>=0x20000 and c<=0x3347f or c>=0x1100 and c<=0x11ff
       or c==0x201c or c==0x201d or c==0x2018 or c==0x2019 or c==0x3007
 end
+-- A HarfBuzz character table may be shared by unified and compatibility
+-- ideographs. luaotfload finalizes the nominal and GID slots, but LuaTeX
+-- may write the original codepoint slot instead. Refresh only those aliases
+-- after shaping has selected ToUnicode and marked ambiguous runs ActualText.
+local aliases={}
+local function remember_alias(id,cp)
+  local f=font.getfont(id)
+  local ch=f.characters[cp]
+  if ch and f.hb and f.hb.shared.nominals[ch.index]~=cp then
+    local used=aliases[id]
+    if not used then used={} aliases[id]=used end
+    used[cp]=true
+  end
+end
+luatexbase.add_to_callback("finish_pdffile",function()
+  -- Sizes of one face can share a single PDF resource. Update the
+  -- resource owner's slots using its own metrics, never another size's.
+  for id,chars in pairs(aliases) do
+    local owner=pdf.getfontname(id)
+    local f=owner and owner>0 and font.getfont(owner)
+    if f and f.hb then
+      local update={}
+      for cp in pairs(chars) do
+        local ch=f.characters[cp]
+        if ch and f.hb.shared.glyphs[ch.index].used then update[cp]=ch end
+      end
+      if next(update) then font.addcharacters(owner,{characters=update}) end
+    end
+  end
+end,"impe.cjk.aliases")
 local warned,warningCount={},0
 local function choose(r,size,s,c,allow)
   -- Direct hit for a previously selected face at the same size.
@@ -286,6 +316,7 @@ local function route(head,group,direction)
           if lock and node.has_attribute(n,sans)==1 then coordinate=coordinate|4 end
           n.font=choose(face,size,coordinate,cp,cjk(cp) and face.cjk)
         end
+        if cjk(cp) then remember_alias(n.font,cp) end
         if thai(cp) then
           if not thai(prev) then breaks=thaiBreaks(n) end
           if breaks and breaks[node.direct.todirect(n)] then

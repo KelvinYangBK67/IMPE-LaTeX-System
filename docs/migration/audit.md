@@ -98,3 +98,22 @@ Next verify native outline geometry, isolated measurements, latest manuals,
 packages and both CI jobs. Historical implementation commits ad3ec66,
 9c7fc1e, a9aaca5, b58e869, 5a0674f, bc6ef2f and e8deb89 cover inventory,
 grammar, class cleanup, native rendering, bidi, installation and documentation.
+
+## Native geometry and copy checks, 15 December
+
+At d6f8e58, tests/diff_outlines.py compares the deployed Noto glyph origins,
+advance widths, baseline and scale in the rendered PDF with the 1.1.5
+XSR layout objects. Eight Egyptian and five Khitan cases pass. The maxima
+are 0.00007 em and 0.00161 em. A contour rasterization discrepancy for
+top-end insertion was resolved by flattening curves and tracing grid edges.
+The 11,110 parser and 2,923 Khitan synthetic comparisons cover a different
+layer. None of these counts is a claim of exhaustive visual parity.
+
+Mixed stacks mark the first glyph with the original UTF-16BE input and
+subsequent components with an empty replacement in the same page coordinate
+system. MuPDF and Poppler each returned both occurrences of EHFC, prefix and
+filler input. Their surrounding reading order still differs. Distinct slots
+that share a HarfBuzz GID now refresh ToUnicode on the PDF font owner even
+when heading and text sizes differ. A global-language fixture exercises
+title, TOC, mixed sizes, verbatim-style faces and 換行. The old compatibility
+mapping produced 行. The same issue affected 目錄 in the manual.

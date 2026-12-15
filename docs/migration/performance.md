@@ -1,18 +1,60 @@
-# Windows measurements
+# Windows measurements, 15 December 2026
 
-See [protocol and environment](audit.md). Each pair gives 1.1.5 → development snapshot (b58e869 with in-progress font and asset edits, before final bidi changes). All 54 commands returned zero. These timings include competing builds. The first run starts with an empty project output directory, without resetting system caches. Warm wall is the median of two forced rebuilds. Remaining metrics are medians across all three runs. Sizes are bytes. PDF page and path counts refer to the final run. Different output and page counts preclude an equivalent-work speedup claim.
+Windows, TeX Live 2025, archived 70b156f and the Lua runtime at d6f8e58,
+immediately before the CJK ToUnicode slot repair. See [protocol](audit.md).
+Use [1.1.5](baseline-windows.jsonl) and [2.0](candidate-windows.jsonl)
+for all 54 exit codes, wall seconds, sampled CPU seconds, peak process-tree
+working sets and byte counts. Both trees used the same fonts and relative
+output paths. Each input ran three times. First means empty document output,
+not a system cache flush. Warm is the median of two forced rebuilds. All
+other timing and size columns use the median of all three runs. Pages and
+visible paths are from the third PDF. No concurrent release or full suite
+during the candidate. A short overlap with local tests affected the initial
+reference Latin run. Host load, thermal state and engine caches were
+uncontrolled. CPU and elapsed times changed substantially within each batch.
+These are observed costs on this host, not universal ratios.
 
-| Input | First s | Warm s | Wall s | Change | CPU s | Peak MiB | Aux files | Aux bytes | PDF bytes | Pages | Paths |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| latin | 14.80 → 36.66 | 13.00 → 18.85 | 13.88 → 19.59 | +41.1% | 11.05 → 17.67 | 281.11 → 259.71 | 6 → 5 | 94093 → 52541 | 4914 → 5470 | 2 → 2 | 0 → 0 |
-| han | 25.58 → 35.89 | 13.92 → 17.65 | 14.05 → 17.90 | +27.4% | 12.94 → 16.48 | 285.77 → 332.31 | 6 → 5 | 321723 → 110431 | 11648 → 79027 | 7 → 8 | 0 → 0 |
-| mixed | 25.10 → 18.77 | 14.41 → 16.98 | 14.52 → 17.17 | +18.3% | 13.27 → 16.09 | 285.39 → 272.22 | 6 → 5 | 102201 → 68605 | 10852 → 21662 | 1 → 1 | 0 → 0 |
-| local | 24.94 → 21.41 | 14.27 → 13.78 | 14.48 → 14.52 | +0.3% | 13.41 → 12.72 | 283.69 → 251.24 | 6 → 5 | 102879 → 60566 | 8032 → 11144 | 1 → 1 | 0 → 0 |
-| egypt | 48.00 → 9.27 | 36.20 → 17.28 | 36.88 → 14.90 | -59.6% | 33.30 → 14.41 | 284.79 → 243.28 | 8 → 5 | 246202 → 54694 | 11267 → 12903 | 1 → 1 | 0 → 0 |
-| khitan | 55.75 → 20.07 | 36.28 → 12.78 | 36.62 → 15.51 | -57.6% | 34.19 → 14.09 | 284.98 → 267.50 | 8 → 5 | 282531 → 55395 | 10415 → 13341 | 1 → 1 | 0 → 0 |
-| repeat | 39.83 → 49.25 | 25.67 → 16.93 | 27.40 → 16.95 | -38.1% | 25.52 → 16.14 | 283.78 → 244.46 | 8 → 5 | 257679 → 54043 | 3218 → 3546 | 1 → 1 | 200 → 200 |
-| distinct | 16.64 → 34.33 | 18.43 → 21.69 | 16.64 → 33.19 | +99.4% | 15.25 → 31.33 | 284.42 → 269.61 | 8 → 5 | 214611 → 62976 | 3201 → 32019 | 1 → 1 | 100 → 100 |
-| combined | 102.89 → 34.86 | 37.35 → 19.82 | 42.95 → 20.18 | -53.0% | 41.17 → 19.06 | 288.92 → 289.25 | 8 → 5 | 879982 → 96685 | 33636 → 40001 | 5 → 5 | 180 → 180 |
+| Input | First s | Warm s | Wall s | Change | CPU s | Peak MiB | Change | Aux files | Aux bytes | PDF bytes | Pages | Paths |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| latin | 21.00 → 37.45 | 9.95 → 19.52 | 9.96 → 19.80 | +98.8% | 9.23 → 17.86 | 281.19 → 247.96 | -11.8% | 6 → 5 | 93994 → 53139 | 4915 → 5470 | 2 → 2 | 0 → 0 |
+| han | 18.02 → 33.44 | 5.54 → 8.82 | 5.83 → 9.49 | +63.0% | 5.55 → 8.97 | 285.77 → 342.54 | +19.9% | 6 → 5 | 321323 → 105726 | 11653 → 77330 | 7 → 7 | 0 → 0 |
+| mixed | 9.16 → 8.00 | 4.91 → 7.97 | 4.96 → 8.00 | +61.2% | 4.78 → 7.53 | 285.26 → 269.90 | -5.4% | 6 → 5 | 100453 → 68119 | 10856 → 21662 | 1 → 1 | 0 → 0 |
+| local | 8.76 → 9.19 | 5.06 → 8.90 | 5.09 → 9.08 | +78.1% | 4.89 → 8.80 | 283.41 → 253.31 | -10.6% | 6 → 5 | 101962 → 60525 | 8034 → 11144 | 1 → 1 | 0 → 0 |
+| egypt | 26.75 → 8.16 | 11.66 → 8.05 | 12.27 → 8.16 | -33.5% | 11.34 → 7.89 | 285.29 → 246.12 | -13.7% | 8 → 5 | 242663 → 54878 | 11271 → 12797 | 1 → 1 | 0 → 0 |
+| khitan | 21.14 → 7.99 | 11.80 → 7.31 | 12.09 → 7.50 | -38.0% | 11.36 → 7.27 | 285.00 → 266.89 | -6.4% | 8 → 5 | 278983 → 55592 | 10413 → 13216 | 1 → 1 | 0 → 0 |
+| repeat | 13.69 → 14.68 | 9.81 → 9.02 | 9.97 → 10.38 | +4.1% | 9.59 → 9.97 | 283.84 → 244.64 | -13.8% | 8 → 5 | 257616 → 54630 | 3220 → 3655 | 1 → 1 | 200 → 200 |
+| distinct | 14.48 → 15.06 | 9.40 → 7.39 | 9.69 → 7.48 | -22.8% | 9.30 → 7.27 | 283.79 → 249.81 | -12.0% | 8 → 5 | 215135 → 63493 | 3202 → 2918 | 1 → 1 | 100 → 100 |
+| combined | 37.94 → 16.93 | 25.14 → 8.52 | 25.55 → 8.79 | -65.6% | 24.89 → 8.59 | 289.59 → 289.85 | +0.1% | 8 → 5 | 867333 → 95837 | 33636 → 39875 | 5 → 5 | 180 → 180 |
+
+## What changed
+
+* LuaHBTeX startup, luaotfload initialization and the class feature set are
+  paid on each process. Native text has no external rendering process to
+  eliminate in the reference. The plain Latin case loads neither the stack
+  renderer nor outlines. Its CPU regression cannot be explained by stack
+  composition. We have no isolated estimate of startup versus TeX macro time.
+  The routing fast path caches the last face per binding and indexes ranges
+  by interval. It does not retain one entry per successive input character.
+* Han uses the same ShangguSerif-Regular, 10.959 bp, 43 lines on the first
+  page and identical glyph outline table size (4,112 bytes). Both hmtx and
+  loca are 91,272 bytes each in both subsets. Lua includes a 97,788-byte
+  cmap absent from the reference subset. The embedded streams expand to
+  286,232 and 188,428 bytes respectively. Removing font tables, substituting
+  smaller fonts or rasterizing would change the deliverable. The larger
+  live HarfBuzz character tables remain a memory cost. Adjacent closing and
+  opening punctuation shares blank space. Page geometry, font scale and
+  paragraph leading were retained. Exact line boundaries can still differ.
+* Single-use validated SVG paths up to 8192 bytes draw inline with clipping.
+  The second occurrence promotes a path to a shared PDF form. The 100-asset
+  case has zero forms and the 200-use case has one. The earlier 32,019-byte
+  development PDF spent most of its space on separate forms. Stacks avoid
+  Python launch, request files and repeated external layout passes. Their
+  PDF size includes marked content and actual glyph placement.
+* Equal page counts are a useful check, not proof of identical results.
+  The Han run initially extracted U+FA08 for U+884C. The mapping fix is
+  verified separately against the identical source. Do not mix the later
+  correctness build into the isolated timing series. Repeated graphics and
+  ordinary text regressions, plus Han memory, remain open.
 
 ## Installation measurements
 
@@ -24,5 +66,3 @@ Logical file sizes on Windows, excluding TeX Live, OS fonts and the user's docum
 | Full | 445,334,241 | 387,725,144 | −12.9% |
 
 The entire 1.1.5 installation occupied 557,564,353 bytes, including 499,536,695 asset bytes. Subtract that directory for the Core estimate. For Full, add the 387,306,583 bytes of approved assets found in both trees at matching paths and sizes. The two candidate installations include different generated local font settings. ZIP sizes in the first successful build were 108,874 and 217,999,779 bytes. The local dist directory held older 1.1.0 ZIPs, unsuitable for comparison. These numbers represent snapshots and exclude later fixes.
-
-For follow-up, isolate the machine, pin the same files and engine versions, and alternate the reference and candidate runs. Check pagination and outlines before drawing conclusions. Investigate larger Han font subsets, per-asset PDF forms and startup cost. A shared path emitted 200 visible drawings in the repeated case. Both distinct cases had 100 drawn paths. Drawing counts alone do not prove equal outlines.

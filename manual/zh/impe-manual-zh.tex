@@ -1345,8 +1345,8 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \clearpage
 \pagestyle{empty}
 \IfFileExists{\IMPEShowcaseFile}
-  {\includepdf[pages=1-3]{\IMPEShowcaseFile}%
-   \includepdf[pages=4-6,landscape=true]{\IMPEShowcaseFile}%
+  {\includepdf[pages=1-2]{\IMPEShowcaseFile}%
+   \includepdf[pages=3-6,landscape=true]{\IMPEShowcaseFile}%
    \includepdf[pages=7-]{\IMPEShowcaseFile}}
   {\PackageError{impe-manual}
      {缺少必要的程式碼倉庫資源 ../showcase/impe-showcase.pdf}

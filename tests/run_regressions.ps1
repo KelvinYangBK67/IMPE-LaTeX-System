@@ -525,7 +525,9 @@ $legacyTexWhitelist = @("tests/legacy-entry.tex")
 $legacyEntryPattern = '\\(?:documentclass|usepackage)(?:\[[^\]]*\])?\{next(?:system|art(?:_zh)?|book(?:_zh)?|report(?:_zh)?|beamer(?:_zh)?)\}'
 $legacyTexUses = foreach ($file in Get-ChildItem -LiteralPath $RepoRoot -Recurse -File -Filter "*.tex") {
     $relativePath = $file.FullName.Substring($RepoRoot.Length).TrimStart([char[]](92, 47)).Replace([char]92, [char]47)
-    if ($relativePath.StartsWith("papers/", [StringComparison]::OrdinalIgnoreCase) -or
+    if ($relativePath.StartsWith("tmp/", [StringComparison]::OrdinalIgnoreCase) -or
+        $relativePath.StartsWith("tests/build-lua/", [StringComparison]::OrdinalIgnoreCase) -or
+        $relativePath.StartsWith("papers/", [StringComparison]::OrdinalIgnoreCase) -or
         $relativePath.StartsWith("examples/", [StringComparison]::OrdinalIgnoreCase) -or
         $relativePath.StartsWith("tests/build/", [StringComparison]::OrdinalIgnoreCase) -or
         $relativePath.StartsWith("dist/", [StringComparison]::OrdinalIgnoreCase) -or
@@ -740,7 +742,7 @@ foreach ($languageId in $manualLanguages) {
     foreach ($requiredText in @(
         "\appendix",
         "\label{app:showcase}",
-        "\includepdf[pages=4-6,landscape=true]"
+        "\includepdf[pages=3-6,landscape=true]"
     )) {
         if (-not $manualSourceText.Contains($requiredText)) {
             throw "$languageId manual source is missing required appendix marker: $requiredText"
