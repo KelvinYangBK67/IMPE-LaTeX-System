@@ -404,7 +404,7 @@ try {
     }
     $tangutFallbackLog = Get-Content -LiteralPath (Join-Path $BuildRoot 'fallback-tangut-system.log') -Raw
     if ([regex]::Matches($tangutFallbackLog, 'Glyph fallback for').Count -ne 1 -or
-        $tangutFallbackLog -notmatch 'HaranoAjiMincho-Regular\.otf') {
+        ($tangutFallbackLog -replace '\r?\n', '') -notmatch 'HaranoAjiMincho-Regular\.otf') {
         throw 'Tangut system punctuation fallback must warn exactly once with its actual replacement font.'
     }
     & python (Join-Path $TestRoot 'check_native_index.py') (Join-Path $BuildRoot 'index-native-preloaded.pdf') (Join-Path $BuildRoot 'index-native-multiple.pdf')
