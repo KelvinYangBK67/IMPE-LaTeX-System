@@ -80,20 +80,10 @@ IMPE 使用 LuaLaTeX，由 HarfBuzz 配合所選 OpenType 字體處理 Unicode �
 
 \subsection{發行形式}
 
-IMPE 1.1.0 提供 \texttt{Full} 與 \texttt{Core} 兩種發行形式。兩者使用相同的核心
-LuaLaTeX{} 執行環境與標準文件類別，差別在於隨附字體及安裝程序。
-
-\begin{description}
-  \item[\texttt{Full}（完整包）]
-    包含核心、Lua 模組，以及經授權檢查且實際收入發行包的
-    可再分發字體檔案。
-  \item[\texttt{Core}（核心包）]
-    包含核心、Lua 模組 與安裝工具。所需字體可由
-    \TeX{} Live、作業系統或使用者提供的字體檔案解析。
-\end{description}
-
-完整包實際包含哪些字體，依發行時經授權審核的清單決定。
-字體註冊表中的所有項目不一定都隨包附送。
+兩種安裝包都提供相同的 LuaLaTeX{} 類別、模組與安裝工具。
+\texttt{Full} 隨附經核准的 144 個字體檔案，涵蓋預設的西文與中文字體。
+若已有自己的字體庫，可選用 \texttt{Core}，從 \TeX{} Live、作業系統或指定目錄
+取得字體。重現示例集的部分文字還需另備字體。
 
 \subsection{安裝完整包或核心包}
 
@@ -124,6 +114,11 @@ Windows 安裝程式可使用 \texttt{-TexmfRoot}，Unix 安裝程式可接受�
 \subsection{編譯文件}
 請執行 \verb|lualatex main.tex| 或 \verb|latexmk -lualatex main.tex|。
 Lua 模組直接在引擎內運行。文獻與索引可能需要額外的編譯步驟。
+
+在 VS Code 的 LaTeX Workshop 中選擇 \textbf{IMPE LuaLaTeX}。
+Windows 安裝程式可用 \texttt{-ConfigureVSCode} 加入此設定，修改前會備份
+原有設定檔。這個選用步驟需要 Python，日常編譯則由 LuaLaTeX{} 完成。
+有參考文獻時，可在第一次編譯後執行 Biber，再編譯兩次，或交由 latexmk 處理。
 
 \subsection{字體資源與本機設定}
 
@@ -323,7 +318,7 @@ IMPE 也可以作為套件載入到標準 \LaTeX{} 類別之下：
 
 \begin{description}
   \item[\texttt{layout}] 選擇與目前文件類別相容的公開版面預設。
-  \item[\texttt{fonts}] 依字族已註冊的自動行為載入字體。這是一般情況下的正常
+  \item[\texttt{fonts}] 依註冊資料啟用字族。這是一般情況下的正常
     選擇：一個字族可以建立局部命令、套用文件全域字體，或安裝指定範圍的路由。
   \item[\texttt{globalfonts}] 明確強制列出的字族使用全域模式或全域路由。
   \item[\texttt{features}] 載入選用的功能模組。
@@ -390,7 +385,7 @@ IMPE 的範本由可重用的元件組成。某個版面可以與不同字體選
 \section{字體、書寫系統路由與多語排版}
 
 IMPE 提供兩種公開字體選擇方式：簡單的已註冊字體預設，
-以及可以自行組合的書寫系統設定檔與字體資源。兩者都屬 1.1.0
+以及可以自行組合的書寫系統設定檔與字體資源。兩者都屬 2.0.0
 正式支援的介面；既有的字體縮寫命令亦繼續保留。
 
 \subsection{已註冊字體預設}
@@ -432,13 +427,20 @@ IMPE 提供兩種公開字體選擇方式：簡單的已註冊字體預設，
 例如，\texttt{sanskrit} 是包含梵語排版行為的舊式字體預設，
 \texttt{devanagari} 則是可以搭配不同字體資源的書寫系統設定檔。
 
-1.1.0 提供 69 個書寫系統設定檔、85 個字體資源別名，
+2.0.0 提供 69 個書寫系統設定檔、85 個字體資源別名，
 並保留原有 59 個字體預設。書寫系統設定檔決定
 Unicode 範圍及文字處理方式，字體資源決定字形來源；
 更換字體不會改變該設定檔的碼位範圍。
 \texttt{chinese}、\texttt{japanese} 與
 \texttt{korean} 的漢字範圍互有重合，
 需要時應明確指定相應的地區字形。
+
+\paragraph{共用導言區}
+若多篇文章共用 \verb|\UseFonts{egyptian,khitan_small}|，純西文的篇章
+不會載入這兩種堆疊字體。要檢查契丹小字的字體檔案，請用
+\verb|\KHS{...}| 實際排出一組契丹小字。局部字族也會等到使用
+\verb|\textsf| 時才建立無襯線字族。缺少必要檔案時，嚴格模式會在使用時
+報錯，允許備援的預設則發出警告並選用替代字體。定稿前請試排各種文字與樣式。
 
 \begin{verbatim}
 \UseWriting{[shanggu]chinese}
@@ -626,8 +628,7 @@ IMPE 也提供 \verb|\LayoutSetup| 和 \verb|\LayoutSet|
 \end{verbatim}
 
 進階排版可繼續使用原生的頁面、頁眉與 Beamer 命令。
-需要重現早期 1.0.5 的版面參數時，可查閱
-第~\ref{sec:compatibility} 節的相容設定。
+各版面的尺寸和調整示例見 \texttt{docs/LAYOUTS-zh.md}。
 
 \subsection{功能模組}
 
@@ -720,7 +721,7 @@ texindy -L english -C utf8 -M <job>-impe <job>.idx
 \texttt{longtable}、\texttt{booktabs} 等原生環境與命令；
 圖片使用 \texttt{figure}、\verb|\includegraphics| 和子圖功能；
 繪圖則使用 \texttt{tikzpicture}、\texttt{axis}、
-\texttt{forest}。舊式的表格與圖片便利命令仍供既有文件使用。
+\texttt{forest}。
 
 圖片字形的用法如下：
 
@@ -753,9 +754,17 @@ texindy -L english -C utf8 -M <job>-impe <job>.idx
 詳見 \texttt{docs/FEATURES.md}。
 
 \section{相容性與遷移}\label{sec:compatibility}
-中文書籍可使用 \verb|\documentclass[lang=zh]{impebook}|。
-版面採用類別預設值或明確指定參數。表格、圖片和索引改用原生命令。
-1.1.5 的介面對照見 \texttt{docs/migration/audit.md}。
+先把編輯器切換到 LuaLaTeX{}，另建空白輸出目錄。中文書稿可用以下類別宣告。
+\begin{verbatim}
+\documentclass[lang=zh]{impebook}
+\end{verbatim}
+原有字體預設和書寫系統設定檔可沿用。舊版面請明確設定邊距與行距，
+表格和圖片改用前述原生環境，
+索引項目則用 \verb|\index|。
+
+聖書文與契丹小字已由 LuaLaTeX{} 直接組排，可移除外部 XSR 建製步驟。
+契丹小字在一般段落中使用 \verb|\KHS|。轉換後請核對分行、頁碼和從 PDF
+複製出的文字。命令對照見 \texttt{docs/MIGRATING-zh.md}。
 
 \section{套件結構與擴充點}
 
@@ -849,9 +858,9 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 
 \section{快速參考}\label{app:quick-reference}
 
-本附錄依照 1.1.0 的實際公開介面編排：
+本附錄依照 2.0.0 的實際公開介面編排：
 先列推薦的文件類別與命令，再列全部字體註冊識別碼，
-最後集中列出相容介面。技術識別碼與命令均保留原文，
+最後列出局部快捷命令。技術識別碼與命令均保留原文，
 中文說明則採用一致的術語。
 
 \subsection{標準文件類別與語言選項}

@@ -15,6 +15,20 @@ another Chinese family. Use LuaLaTeX or latexmk -lualatex in the editor.
 
 [ADR 001](migration/ADR-001-default-fonts.md)
 
+## When fonts load
+
+`\DeclareWriting` stores a configuration. A shared preamble can activate
+`\UseFonts{egyptian,khitan_small}` without loading either font for a Latin
+chapter. On a matching character the router resolves the file and reuses
+instances by source, shaping request and size. Local commands build each
+requested family on first selection. fontspec may inspect all shapes of that
+family. Main Latin and math defaults can require earlier setup.
+
+A missing explicit `file=` or `font=` resource or a required stack font
+raises an error when needed. Ordinary families with `fallbackmode=soft`
+warn and use a substitute. When the file exists but lacks a character,
+the CJK coverage policy below applies.
+
 ## Writing Profiles and Font Resources
 
 The recommended simple interface is still \UseFont{preset} (including all
@@ -48,11 +62,10 @@ same Writing Profile. Chinese, Japanese and Korean remain separate. A face that 
 does not contain the character does not block further fallback. Registration
 during the document updates the chain; candidate-font cache changes do not
 silently retain an old selection. Non-CJK automatic missing-glyph fallback
-is deliberately out of scope. New overlapping Unicode-profile arbitration
-is also not yet implemented.
+is deliberately out of scope. For overlapping ranges, the first explicit choice wins within its priority tier.
 
 For syntax, complete option and alias lists, and caveats, see
-[Writing and font selection (1.0.5)](USEWRITING-1.0.5.md).
+[Writing and font selection](USEWRITING-1.0.5.md).
 
 ## Structure
 
@@ -180,77 +193,38 @@ behavior:
 }
 ```
 
-`command`, `name`, `path`, and `regular` are normally required. The other
-style slots may be omitted and will follow the core fallback chain. `sans*`
-faces are mapped automatically inside the local command; `mono*` is reserved for
-global/system families and explicit advanced registrations.
+For a local command supply `command` and `regular`. An optional `name`
+identifies the binding. Use `path` for a directory and `boldpath` or
+`italicpath` for faces stored elsewhere. A local `\textsf` uses the
+family's sans mapping. Supplying `mono` enables the local `\texttt`
+mapping, with `monobold` for bold. Omitted coordinates follow the style matrix.
 
-Ordinary local families use the standard registration fields; specialized fields serve these cases:
+### Global families
 
-- `globalkind` / `globalstatus`
-- style-specific path fields when they equal the main `path`
-- `maptextsf` / `maptexttt`
-- `scriptclass` for CJK routing
-- `inlinebehavior`, `blockbehavior`, or `blockalign` for core-maintained
-  script-specific behavior entries
-- vertical-writing fields
-- `mono` / `monobold`
+A `global` block can supply a Latin or CJK primary or specify `unicodeblocks`
+for selected ranges. Hindi, Sanskrit and Tibetan use ranges so other text
+keeps its current face. Some local entries also expose global routing
+through `rangeprofile`. A request for global mode needs a global declaration
+or a usable range profile.
 
-### Global Family
+### CJK routing
 
-Families with a `global = {...}` block can be requested through the
-explicit `globalfonts` override. Most global-capable families are Latin/CJK/system families such
-as `cmu`, `noto`, `times`, `gentium`, `charis`, `libertinus`, `japanese`,
-`shanggu`, and `sim`.
-Complex-script globals such as `hindi`, `sanskrit`, and `tibetan` use
-`unicodeblocks` to route their specified Unicode ranges; Latin, Han, and
-other text retain their existing fonts. The `hindi` range global uses
-Devanagari ranges with Hindi line-breaking behavior. The `sanskrit` range
-global adds Devanagari akshara-aware line breaking for the base Devanagari
-block and keeps a virama with its following consonant. Tibetan range globals
-preserve the core tsheg behavior: line breaks follow `U+0F0B` / `U+0F0C`
-when a Tibetan letter/sign follows, with punctuation kept on the same line.
-Requesting global mode for a family lacking a `global` block produces the
-literal registry error "no global mode".
+`scriptclass=cjk` selects CJK handling. A regional Writing Profile determines
+the fallback pool independently of the selected file. For a shared Han
+code point, choose the intended form with `\JP{...}` or `\KR{...}` after
+activating the preset. Use `\HN{...}` for Vietnamese Han-Nom.
 
-`cmu` and `times` are system/bundled exceptions: they may name fonts
-directly, with `path` set according to their actual source.
+### Direction and line breaking
 
-### CJK/Internal Routing
+The paragraph direction comes from TeX. Use the `RTL` environment for a
+right-to-left paragraph and `\RL{...}` or `\LR{...}` for an explicit inline
+direction. Alignment remains separate. The Lua router uses Unicode 18
+direction classes to insert opposite-direction runs before shaping. The
+implementation covers common mixed runs, with limits on isolates, neutrals
+and arbitrary nested boxes. Check complex numbers and punctuation in context.
 
-`scriptclass = cjk` is an internal routing hint used to select the IMPE path.
-CJK global families, including `japanese`, replace the document CJK main/sans/mono
-channels through IMPE. Ordinary families express OpenType shaping through
-`script`, `language`, and `features`.
-
-In automatic range routing, Japanese and Korean claim their
-language-specific scripts (kana and Hangul, respectively), plus CJK
-punctuation. Shared Han ideographs remain on the document CJK family so a
-Chinese font keeps priority. Use the local `\JP{...}` or `\KR{...}` command to
-request Japanese or Korean Han glyph forms explicitly. Vietnamese Han-Nom
-uses explicit local selection with `\HN{...}`.
-
-### Bidirectional Direction
-
-**inlinedirection** is the primary Writing Model field for horizontal text
-direction. A resolved horizontal / rtl pair selects the shared RTL behavior
-controller: local inline content is wrapped with \RL, while paragraph content
-is handled with \RTL. The catalog declares this metadata for Arabic, Hebrew,
-Syriac, and related historical RTL families. If the field is omitted, the
-previous family/script/feature inference remains available as a compatibility
-fallback.
-
-Unicode-range transitions still select fonts. The shared Bidi controller uses
-Unicode 18.0.0 DerivedBidiClass data, including default property ranges:
-L is the default strong direction, R and AL are RTL, and weak/neutral classes
-do not by themselves select a new run direction. Existing LuaTeX font routing
-and line-breaking classes are preserved; their direction is inferred from UCD
-block samples. A heterogeneous external class is still an approximation.
-Automatic direction remains enabled by a global horizontal RTL registration.
-The first strong run selects the paragraph base unless explicitly overridden.
-This is script-run automation, not a complete implementation of UAX #9:
-weak/neutral resolution, isolates, and arbitrary macro-generated boxes remain
-limited. Native bidi controls remain available.
+Thai uses TeX Live's `hyphen-thai` patterns. Tibetan text permits breaks
+after U+0F0B before a Tibetan letter or sign. U+0F0C is the nonbreaking tsheg.
 
 ### Shaping, Layout, and Special Modules
 
@@ -327,7 +301,7 @@ restores automatic routing.
 
 Lua compiles the active interval boundaries before shaping. The callback
 uses the priority of the winning declaration. Local selections are recorded
-as scoped node attributes. Thai dictionary breaking remains under review.
+as scoped node attributes.
 
 ## Minimal Examples
 
@@ -466,10 +440,10 @@ This section lists families with specialized internal mapping. Simple families u
 
 The Git repository contains source and documentation. Local font binaries can
 be placed in `assets/fonts/` and selected using `impe.local.tex` or
-`\SetCatalogFontRoot{...}`. The public Full package copies existing files
-whose exact paths appear in [the approved-font manifest](../font_licenses/approved-public-fonts.txt).
-The release builder requires a readable font directory and at least one
-approved local font. Other local files remain outside the public archive.
+`\SetCatalogFontRoot{...}`. The Full build checks every [approved path](../font_licenses/approved-public-fonts.txt)
+against its recorded SHA-256 digest. It can obtain Libertinus from TeX Live.
+Missing or changed files stop packaging.
+
 Core archives rely on installed TeX Live or system fonts and user
 font directories. See [third-party font licenses](../font_licenses/README.md).
 

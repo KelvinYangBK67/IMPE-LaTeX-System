@@ -94,7 +94,7 @@ echo "  Package:     $install_flavor"
 
 if [ "$has_bundled_assets" = true ]; then
     echo "  Bundled font library: present"
-    echo "  Note: public full releases exclude the two unresolved Tangut fonts"
+    echo "  Note: public Full archives include only files listed in font_licenses/approved-public-fonts.txt"
 else
     echo "  Bundled font library: not present"
     echo "  Note: this is a core install; fonts must be provided separately"

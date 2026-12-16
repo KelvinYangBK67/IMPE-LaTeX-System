@@ -1,3 +1,5 @@
+> **Archive · 1.1.5 API inventory.** Commands, pending work and hashes below describe the recorded revision. For IMPE 2.0.0 use the [migration guide](../MIGRATING.md) and [build instructions](../RELEASE.md).
+
 # 1.1.5 static inventory
 
 Literal declaration and reference scan. Dynamic names, comments and test-only references require review. See audit.md for policy.

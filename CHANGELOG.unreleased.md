@@ -1,6 +1,5 @@
-# Unreleased changes
+# Changes after the 2.0.0 candidate
 
-Development is at 1.1.5. The latest published release remains 1.1.0.
 The [English](CHANGELOG.md) and [Traditional Chinese](CHANGELOG-zh.md)
-changelogs record the unpublished 1.1.1–1.1.5 work. This snapshot does not update
-the published manuals, Showcase or distribution archives.
+changelogs cover the 2.0.0 candidate. Record subsequent changes here.
+The release date awaits maintainer confirmation.

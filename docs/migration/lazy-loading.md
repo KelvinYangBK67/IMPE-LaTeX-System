@@ -134,6 +134,4 @@ and the within-candidate C–G spread are more useful. In particular all
 five cases have identical source and instance counts. H and I also match
 each other. In the actual workloads some memory peaks rose, including
 Khitan. Additional measurements would be needed to attribute that change.
-Windows local runtime regression was launched with -SkipRelease and
--SkipManualBuilds. Cross-platform CI and the remaining regressions are
-separate from these measurements.
+The Windows runtime regression for 664caa4 completed with exit code 0 using -SkipRelease and -SkipManualBuilds. The installed-flow check runs separately in CI.

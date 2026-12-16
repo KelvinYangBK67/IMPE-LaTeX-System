@@ -63,11 +63,11 @@ Current public features include:
 - `image`
 - `drawing`
 - `headers`
+- `glyphs`
 
 Compatibility aliases: `bib` loads `citations`, and `header` loads `headers`.
 
-Chinese UI override is an internal mechanism bound to the `_zh` wrapper
-classes. It belongs to the internal UI implementation.
+Use `\documentclass[lang=zh]{impeart}` or the same option on another IMPE class for Chinese labels.
 
 ## Feature Modules
 
@@ -112,7 +112,7 @@ It also defines default theorem-like environments:
 - `example`
 - `remark`
 
-The theorem counter is reset by section. In `_zh` wrapper classes, environment
+The theorem counter is reset by section. With `lang=zh`, environment
 names are localized to Chinese. Inline math is set with `\displaystyle` by
 default. After loading `math`, use `\SetInlineMathStyle{text}` to restore the
 pre-feature inline-math token list or `\SetInlineMathStyle{display}` to restore
@@ -357,6 +357,11 @@ Before \IMPEGlyph{bs-042} after.
 The optional metadata does not create a hidden PDF text layer, and
 trim only clips the rendered TeX box, not the original source image.
 The same label/path pair can be repeated; a different path for an existing label is an error. The underlying Lua drawing commands are not IMPE's public API.
+
+Register paths relative to the project directory. A label records its path
+until the first drawing. Use `\IMPEGlyphSetup{breakable=true}` to permit a
+line break between adjacent glyphs. The SVG reader supports a subset of
+vector paths and transforms. Export complex artwork to PDF if needed.
 
 ## Runtime Behavior
 

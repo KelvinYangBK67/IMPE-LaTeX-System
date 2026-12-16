@@ -539,14 +539,14 @@ if (-not $SkipFull) {
     New-ReleasePackage `
         -Flavor "full" `
         -RuntimeDirs @("core","catalog","modules") `
-        -Note "Full release generated from the local font library. Fonts with unresolved or restricted redistribution status are intentionally excluded from this public release. Install by running install.bat."
+        -Note "Full release generated from the local font library. Fonts with unresolved or restricted redistribution status are intentionally excluded from this public release. Run install.bat on Windows or sh ./install.sh on POSIX."
 }
 
 if (-not $SkipCore) {
     New-ReleasePackage `
         -Flavor "core" `
         -RuntimeDirs @("core","catalog","modules") `
-        -Note "Core release without font files. For text install TeX Live libertinus-fonts. Chinese documents also need the Shanggu and LXGW WenKai TC Regular/Medium in shanggu/ plus WenJin Mincho P0/P2/P3 in wenjin/ or an explicit CJK family. Install by running install.bat. Registered faces resolve from TeX Live or system fonts when no bundled file exists; configure impe.local.tex only for a separate font library."
+        -Note "Core release without font files. For text install TeX Live libertinus-fonts. Chinese documents also need Shanggu and LXGW WenKai TC Regular/Medium in shanggu/ plus WenJin Mincho P0/P2/P3 in wenjin/ or an explicit CJK family. Run install.bat on Windows or sh ./install.sh on POSIX. Registered faces resolve from TeX Live or system fonts when no bundled file exists; configure impe.local.tex only for a separate font library."
 }
 
 $GeneratedManualAssets = @()

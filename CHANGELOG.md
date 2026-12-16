@@ -1,19 +1,31 @@
 # Changelog
 
-## 2.0.0 (Draft)
+[繁體中文](CHANGELOG-zh.md) · [Subsequent changes](CHANGELOG.unreleased.md)
 
-Class text defaults are Libertinus and, for Chinese, Shanggu. Full includes the reviewed faces. Core accepts an external font root. Chinese fallback uses WenJin only. LXGW WenKai TC Regular and Medium replace Zhuque in the default italic styles. Explicit Fandol selections remain available.
+## [2.0.0] - Release date pending
 
-LuaLaTeX-only development draft. Native routing and stack composition, inline image resources and class cleanup. See [migration status](docs/migration/audit.md) before testing.
+### Compilation and composition
 
+- LuaLaTeX runs the former XSR parsing, stack composition and image handling inside IMPE. Ordinary builds use `lualatex` or `latexmk -lualatex` without a Python launcher, external renderer or unrestricted shell escape.
+- Egyptian text accepts EHFC or prefix notation per complete sequence. Khitan Small Script stacks work in running text and `\KHS`. ActualText preserves stack input alongside ordinary ToUnicode mappings. The router handles variation selectors, directional runs, numbers and punctuation. Mongolian, Manchu and Old Uyghur retain local vertical commands.
+- The `glyphs` feature draws supported SVG paths natively and accepts PNG, JPEG and PDF. Register, scale, trim and raise inline images with `\IMPEGlyph`. Control breaks between them with `\IMPEGlyphSetup`.
 
-[繁體中文版本](./CHANGELOG-zh.md)
+### Fonts and startup
 
-All notable versioned changes to IMPE LaTeX System are documented in this file.
+- Routing uses Unicode ranges and scope before shaping. The catalog retains 59 presets, 69 Writing Profiles and 85 resource aliases. CJK fallback searches eight combinations of family, weight and shape with separate Chinese, Japanese and Korean pools.
+- All four classes use Libertinus for Latin text. Chinese mode adds Shanggu with WenJin fallback. LXGW WenKai TC Regular and Medium supply italic and bold italic. A gap in Kai coverage switches the affected Chinese emphasis span to 95% upright, preserving bold.
+- Routed faces resolve on demand and local families are created on first selection. A shared preamble can activate unused scripts. Required stack fonts are checked on use.
+- In the Windows Latin probe with 57 compatible presets, engine font count fell from 335 to 26 and sampled peak memory from about 2223 to 180 MiB. A separate 30-preset latexmk build took 11.285 seconds before and 6.064 after. Host load and caches varied, so the timing includes environmental effects. See the [protocol and samples](docs/migration/lazy-loading.md).
 
-For changes since the latest versioned repository state, see [CHANGELOG.unreleased.md](./CHANGELOG.unreleased.md).
+### Installation, migration and limits
 
-## 1.1.5 (in development, unpublished)
+- Full verifies 144 approved font files. Core uses external fonts. Both include Windows and POSIX installers. Windows can configure LaTeX Workshop with an optional Python helper.
+- Retired entry points include old classes, layout snapshots, selected table, figure and terminology helpers and the external XSR workflow. See the [1.x migration guide](docs/MIGRATING.md) for replacements.
+- Automatic glyph fallback covers CJK. Vertical commands rotate inline word boxes and the SVG reader supports a subset of SVG. Bidirectional copy order can depend on the PDF viewer.
+
+# Earlier versions and development history
+
+## 1.1.5 (historical development snapshot)
 
 * Bundle XSR 1.6 with sequence-wide Polish or EHFC input and preserved PDF source text.
 * Add scoped `\IMPEGlyphSetup{breakable=true}` and per-use flow, including trimmed glyphs. Accept inert SVG descriptions.
