@@ -9,13 +9,12 @@ import fitz
 
 def page_rows(page):
     rows = defaultdict(list)
-    for block in page.get_text("rawdict")["blocks"]:
-        for line in block.get("lines", []):
-            for span in line["spans"]:
-                for char in span["chars"]:
-                    x, y = char["origin"]
-                    if char["c"].strip():
-                        rows[round(y, 1)].append((x, char["c"]))
+    # Read actual PDF paint positions. A reader's reconstructed bidi lines
+    # can reverse or split the inner Latin box before we sort by geometry.
+    for span in page.get_texttrace():
+        for cp, gid, (x, y), _ in span["chars"]:
+            if chr(cp).strip():
+                rows[round(y, 1)].append((x, chr(cp)))
     return {y: sorted(chars) for y, chars in rows.items()}
 
 

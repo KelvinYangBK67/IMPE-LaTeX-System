@@ -1,4 +1,4 @@
-# Layouts — IMPE 1.1.0
+# Layouts — IMPE 2.0.0
 
 [繁體中文](LAYOUTS-zh.md)
 
@@ -9,8 +9,7 @@ settings, and access to **native LaTeX interfaces** for everything else. It is
 not a replacement for geometry, fancyhdr, setspace or Beamer.
 
 The canonical classes have publication-oriented layout defaults. Existing
-\UseLayout and \LayoutSetup commands and historical component IDs remain
-supported; use `\UseLegacyLayout` to restore the 1.0.5 layout parameters.
+Use the class defaults with explicit layout overrides.
 
 ## Canonical class defaults
 
@@ -55,39 +54,6 @@ Book headings default to 18pt chapters, 13.5/14pt sections and 11.5/12pt
 subsections (en/zh). Article sections are 14/15pt. Report chapters are 18pt.
 Standard native overrides and normal font-size commands remain available.
 
-## Restore the 1.0.5 layout with one command
-
-The improved publication defaults are canonical, while the public API remains
-backward compatible. Visual page layout is not guaranteed to remain unchanged.
-For the pre-redesign defaults, place the following command just after the class:
-
-```tex
-\documentclass[lang=zh]{impebook}
-\UseLegacyLayout
-% Further native overrides remain possible:
-\geometry{a4paper,inner=32mm,outer=24mm,bindingoffset=4mm}
-\begin{document}
-...
-\end{document}
-```
-
-`\UseLegacyLayout` automatically selects the historical 1.0.5 default based
-on the active class and language. Book and article restore their historical
-en/zh profiles; report restores the old article-derived report layout.
-Beamer already defaults to Madrid and 4:3 again. An explicit native
-`aspectratio=...` option remains authoritative, including 16:9.
-
-The legacy snapshot restores geometry, base-class normal/small/footnote font sizes,
-chapter/section heading definitions, baseline stretch, paragraph spacing,
-and historical running-head, footer and chapter-opening `plain` behavior.
-The Beamer profile also resets its theme fonts. The 1.0.6 minimal
-presentation style remains opt-in via `\UseLayout{beamer_clean}` (or
-`beamer_clean_zh`); specify `aspectratio=169` explicitly if widescreen is
-wanted. Exact PDF bytes, changes
-in external fonts and package versions are outside the compatibility contract.
-The command is preamble-only, idempotent and should precede explicit native
-overrides. Existing named `legacy_*` presets remain available.
-
 ## Native customization (preferred for detailed adjustments)
 
 ```tex
@@ -126,12 +92,6 @@ The existing API remains supported:
 - `\HeaderStyle{running|title|classic|minimal|report}` and
   `\HeaderTitle{...}`; complex page styles use native fancyhdr.
 - `\UseTemplateSet{layout=...,fonts=...,features=...}`.
-
-Public `\LayoutPresetRegister` / `\LayoutPresetDeclare` and old component
-IDs are preserved for custom layouts. Historical 1.0.5 profiles are also
-selectable explicitly via `legacy_en_doc`, `legacy_zh_doc`, `legacy_en_book`,
-`legacy_zh_book`, or `legacy_beamer`. They restore the historical layout parameters,
-not a promise of byte-for-byte identical PDFs.
 
 ### Relevant files
 

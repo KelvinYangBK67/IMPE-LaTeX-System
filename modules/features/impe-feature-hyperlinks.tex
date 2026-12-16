@@ -47,6 +47,19 @@
 \makeatletter
 % Keep explicit names supplied via MakeLinkTarget* untouched. The hook below
 % only rewrites automatically allocated names, retaining their semantic type.
+% longtable writes its label before the first head is shipped. Reserve
+% the same unique table name for the label and the later physical target.
+\def\NextHyperlinksLongTableArg{\LTcaptype}
+\AddToHook{env/longtable/begin}[impe]{%
+  \ifdefined\LTcaptype
+    \edef\NextHyperlinksCaptionType{\LTcaptype}%
+    \def\NextHyperlinksTableType{table}%
+    \ifx\NextHyperlinksCaptionType\NextHyperlinksTableType
+      \NextHyperlinksAllocateDestination\NextHyperlinksLongTableID
+      \edef\theHtable{\NextHyperlinksLongTableID}%
+    \fi
+  \fi
+}
 \NewCommandCopy{\NextHyperlinksOriginalMakeLinkTarget}{\MakeLinkTarget}
 \RenewDocumentCommand{\MakeLinkTarget}{s O{} m}{%
   \IfBooleanTF{#1}{%
@@ -54,7 +67,21 @@
       \NextHyperlinksExplicitLinkTargettrue
       \NextHyperlinksOriginalMakeLinkTarget*[#2]{#3}%
     \endgroup
-  }{\NextHyperlinksOriginalMakeLinkTarget[#2]{#3}}%
+  }{%
+    \def\NextHyperlinksTargetArg{#3}%
+    \ifdefined\NextHyperlinksLongTableID
+      \ifx\NextHyperlinksTargetArg\NextHyperlinksLongTableArg
+        \begingroup
+          \NextHyperlinksExplicitLinkTargettrue
+          \NextHyperlinksOriginalMakeLinkTarget*{table.\NextHyperlinksLongTableID}%
+        \endgroup
+      \else
+        \NextHyperlinksOriginalMakeLinkTarget[#2]{#3}%
+      \fi
+    \else
+      \NextHyperlinksOriginalMakeLinkTarget[#2]{#3}%
+    \fi
+  }%
 }
 \def\NextHyperlinksTypeBeforeDot#1.#2\@nil{#1}
 \def\NextHyperlinksTypeWithoutStar#1*#2\@nil{#1}
@@ -104,9 +131,21 @@
   \fi
 }
 
+% The return link only has a target in a printed table of contents.
+% Remember a late TOC across runs, while still writing anchors on run one.
+\newif\ifIMPEPrintedToc
+\newcommand{\IMPERecordPrintedToc}{\global\IMPEPrintedToctrue}
+\AtEndDocument{%
+  \if@filesw
+    \ifdefined\tf@toc
+      \immediate\write\@auxout{\string\IMPERecordPrintedToc}%
+    \fi
+  \fi
+}
 \newcommand{\NextHyperlinksBeginHeadingLink}{%
   \NextHyperlinksAllocateDestination\NextHyperlinksCurrentTocTarget
-  \global\NextHyperlinksHeadingShouldLinktrue
+  \ifdefined\tf@toc\IMPERecordPrintedToc\fi
+  \ifIMPEPrintedToc\global\NextHyperlinksHeadingShouldLinktrue\fi
 }
 \newcommand{\NextHyperlinksEndHeadingLink}{%
   \global\NextHyperlinksHeadingShouldLinkfalse

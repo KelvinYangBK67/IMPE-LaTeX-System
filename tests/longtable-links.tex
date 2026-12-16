@@ -1,0 +1,16 @@
+\documentclass{impeart}
+\UseFeatures{tables,hyperlinks}
+\begin{document}
+See Table~\ref{tab:first} and Table~\ref{tab:second}.
+\clearpage
+\begin{longtable}{l}
+\caption{First}\label{tab:first}\\
+One\\
+\end{longtable}
+\clearpage
+\setcounter{table}{0}
+\begin{longtable}{l}
+\caption{Second}\label{tab:second}\\
+Two\\
+\end{longtable}
+\end{document}

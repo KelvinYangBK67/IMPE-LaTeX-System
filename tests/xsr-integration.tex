@@ -1,5 +1,5 @@
-% !TeX program = xelatex
-% XSR Unicode composition and glyphs, pinned fonts, shell escape.
+% !TeX program = lualatex
+% Native Unicode composition and glyphs with shell escape disabled.
 \documentclass{impeart}
 \UseFonts{egyptian,khitan_small}
 \UseFeature{glyphs}
@@ -12,7 +12,7 @@ Egyptian direct Unicode: 𓀀𓐰𓁐. Plain: 𓀀.
 \typeout{IMPE-AUTO-EGYPTIAN-END}
 Polish direct: (𓐰𓐱𓀀𓁐𓅓𓐱𓀀𓁐).
 \def\SignPair{𓐱𓀀𓁐}
-Expanded: \IMPEEgyptianText{𓐰\SignPair𓅓}.
+Expanded: \IMPEEgyptianText{𓐰\SignPair 𓅓}.
 Explicit: \IMPEEgyptianText{𓀀𓐰𓁐}.
 \par
 \typeout{IMPE-AUTO-KHITAN-BEGIN}
@@ -25,9 +25,7 @@ Type B filler: \KHS{𘬁𖿤𘬂𘬃}.
 Nested style wrappers: \KHS{\textsf{\textbf{\textit{𘬁𘬂𘬃}}}}.
 New forced-local API: \Font{khitan_small}{𘬁𘬂𘬃}.
 \typeout{IMPE-KHS-DEFAULT-END}
-Stacked alias: \KHSstack{𘬁𘬂𘬃}.
 \par
-Stacked block: \KHSstackblock{𘬁𘬂 𘬁𘬂 𘬁𘬂}
 \par
 % Start a centered paragraph in vertical TeX mode: the first XSR/ActualText
 % atomic cluster must not escape to the left margin outside the paragraph.

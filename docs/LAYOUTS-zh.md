@@ -1,4 +1,4 @@
-# Layouts（IMPE 1.1.0）
+# Layouts（IMPE 2.0.0）
 
 [English](LAYOUTS.md)
 
@@ -9,8 +9,7 @@ IMPE 負責提供完整、成熟的**默認排版**，只保留少量便捷設�
 Beamer 等），不為每個原生參數再包裝一層 IMPE 專用 API。
 
 標準類別提供經校準的出版排版預設。既有 `\UseLayout`、
-`\LayoutSetup` 與舊 Component ID 均繼續支援；
-`\UseLegacyLayout` 可恢復 1.0.5 的版面參數。
+正文可用版面設定覆寫預設參數。
 
 ## 各類別的默認頁面
 
@@ -51,35 +50,6 @@ Book 章題 18pt、節題英文 13.5pt／中文 14pt；
 Article 節題英文 14pt／中文 15pt；
 Report 章題 18pt。
 
-## 一行恢復 1.0.5 舊版排版
-
-新版默認會使用出版級排版，但跨版本不保證 PDF 的外觀及分頁相同。
-需要恢復重構前的版面時，只須在 Class 後、其他自訂命令之前加入：
-
-```tex
-\documentclass[lang=zh]{impebook}
-\UseLegacyLayout
-% 後續仍可使用原生指令修改：
-\geometry{a4paper,inner=32mm,outer=24mm,bindingoffset=4mm}
-\begin{document}
-...
-\end{document}
-```
-
-`\UseLegacyLayout` 會自動辨識 Class 與 `lang`。Book、Article、Report
-均可恢復對應英文或中文的 1.0.5 排版；舊版 Report 原本共用 Article
-設定，也會照原樣恢復。Beamer 目前已重新以 Madrid 主題及 4:3 為預設，
-仍不覆蓋使用者明確指定的 `aspectratio=...`。
-
-舊版 Profile 包括紙張、版心、原本的正文／小字／腳註字號與列表倍率、章節
-標題、行距、段間距、頁眉頁腳，以及章節首頁的 `plain` 樣式；
-Beamer 也恢復舊主題字號。若要使用 1.0.6 的極簡風格，可另用
-`\UseLayout{beamer_clean}`（中文可用 `beamer_clean_zh`）；寬螢幕時請在
-Class 顯式指定 `aspectratio=169`。不保證其他套件、字體引擎或 PDF
-逐位元一致。命令只供導言區使用，重複呼叫不會重複覆寫。
-此命令之後的 `\geometry` 等原生設定仍然優先。
-原有具名 `legacy_*` Preset 仍然保留。
-
 ## 自訂方式：優先使用原生套件
 
 ```tex
@@ -115,12 +85,6 @@ Class 顯式指定 `aspectratio=169`。不保證其他套件、字體引擎或 P
 - `\HeaderStyle{running|title|classic|minimal|report}`
   和 `\HeaderTitle{...}`；複雜頁眉直接使用 fancyhdr。
 - `\UseTemplateSet{layout=...,fonts=...,features=...}` 保持相容。
-
-既有 `\LayoutPresetRegister`／`\LayoutPresetDeclare` 與內部
-Component ID 保留。若需要沿用 A4 舊版版心及文字間距，可選
-`legacy_en_doc`、`legacy_zh_doc`、`legacy_en_book`、
-`legacy_zh_book` 或 `legacy_beamer`；這些是舊方案的相容入口，
-不承諾逐位元一致的 PDF。
 
 ### 相關檔案
 

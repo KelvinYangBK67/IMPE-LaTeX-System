@@ -19,7 +19,7 @@ tools are under `scripts/`.
 ### `core/`
 
 - `core/fonts/`: declarations, fallback resolution, writing models, routing,
-  shaping options and registry behavior; script-specific XSR font backends
+  shaping options and registry behavior; script-specific Lua font backends
 - `core/layout/`: class detection, preset parsing, component application, and
   the layout registry
 - `core/features/impe-features-system.tex`: feature catalog loading,
@@ -78,7 +78,7 @@ Checkout-local documents may load the package-layer source:
 
 Canonical entries are `impe.sty` and the `impeart`, `impebook`, `impereport`,
 and `impebeamer` classes. Set `lang=zh` on a canonical class for Chinese
-text; `*_zh` and `next*` remain compatibility wrappers.
+text.
 
 ## Unified Setup
 
@@ -118,25 +118,23 @@ family's registered behavior. `\UseLocalFont(s)`, `\UseGlobalFont(s)`, `globalfo
 
 | Class | Layout | Global fonts | UI |
 | --- | --- | --- | --- |
-| `impeart` | `en_doc` | `cmu` | English |
-| `impeart_zh` | `zh_doc` | `cmu,shanggu` | Chinese |
-| `impebook` | `en_book` | `cmu` | English |
-| `impebook_zh` | `zh_book` | `cmu,shanggu` | Chinese |
-| `impereport` | `en_report` | `cmu` | English |
-| `impereport_zh` | `zh_report` | `cmu,shanggu` | Chinese |
-| `impebeamer` | `beamer` | `cmu` | English |
-| `impebeamer_zh` | `beamer_zh` | `cmu,shanggu` | Chinese |
+| `impeart` | `en_doc` | `libertinus` | English |
+| `impeart[lang=zh]` | `zh_doc` | `libertinus,shanggu` | Chinese |
+| `impebook` | `en_book` | `libertinus` | English |
+| `impebook[lang=zh]` | `zh_book` | `libertinus,shanggu` | Chinese |
+| `impereport` | `en_report` | `libertinus` | English |
+| `impereport[lang=zh]` | `zh_report` | `libertinus,shanggu` | Chinese |
+| `impebeamer` | `beamer` | `libertinus` | English |
+| `impebeamer[lang=zh]` | `beamer_zh` | `libertinus,shanggu` | Chinese |
 
 Defaults are applied when the wrapper loads `impe`. Use a standard class and
 an explicit `\UseTemplateSet` to select every component manually.
 
-## Layout and legacy snapshot (1.0.6)
+## Layout defaults
 
 The canonical layout defaults are book: ISO B5; article/report: distinct A4
 geometries; and Beamer: Madrid 4:3. Each class selects the appropriate
-`lang=en` or `lang=zh` typography. A single preamble `\UseLegacyLayout`
-restores the class/language-specific 1.0.5 layout (Beamer now defaults to
-Madrid and 4:3 again, unless an explicit native aspect ratio is given). Native paper overrides use
+Typography follows the language option. For custom paper layouts use
 `\geometry{...}` and native page-style overrides use `fancyhdr`; both
 are already loaded by canonical paper layouts. See [Layouts](LAYOUTS.md).
 
@@ -159,8 +157,7 @@ feature module.
 Unicode block data, curated Writing Profiles, font resource packs, and
 backward-compatible presets are distinct registries. For global CJK bindings
 the active Writing Profile is recorded independently of the resource identity;
-xeCJK handles glyph-level fallback with the 2×2×2 face matrix.
-These mechanisms do not replace the legacy XeTeX interchar ownership arbiter.
+IMPE handles glyph-level fallback with the 2×2×2 face matrix.
 See [USEWRITING-1.0.5.md](USEWRITING-1.0.5.md).
 
 ## Font Root
@@ -171,7 +168,7 @@ The default local font root is `assets/fonts`. Override it with
 ## Support and Extension Contracts
 
 The tested engine and platform matrix is in the project [README](../README.md).
-The 1.x public, deprecated, internal, and legacy compatibility boundaries are
+The 2.x public API boundaries are
 defined in [STABILITY.md](STABILITY.md).
 
 Extensions should start in the catalog: ordinary font and script differences
@@ -181,9 +178,9 @@ generic mechanisms belong in `core/`. See
 
 ## Releases
 
-- `IMPE-LaTeX-System-vX.Y.Z-full.zip`: runtime, compatibility entries, and
+- `IMPE-LaTeX-System-vX.Y.Z-full.zip`: runtime, Lua modules, and
   permitted local fonts
-- `IMPE-LaTeX-System-vX.Y.Z-core.zip`: runtime and compatibility entries;
+- `IMPE-LaTeX-System-vX.Y.Z-core.zip`: runtime and Lua modules;
   installed fonts resolve through TeX Live or the system
 The `\ProvidesPackage{impe}` identifier, class names, runtime file prefixes,
 and the `tex/latex/impe/` installation namespace retain the canonical IMPE names. The version comes

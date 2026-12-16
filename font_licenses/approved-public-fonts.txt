@@ -2,7 +2,7 @@
 # One exact, repository-relative assets/fonts/... path per line; no wildcards.
 # Each entry requires a verified redistributable license and matching notices.
 # Extend this list only after local license review. All other font binaries are excluded.
-# Reviewed for 1.1.0; see AUDIT-1.1.0.md and FONT-NOTICES.md.
+# Reviewed for 2.0.0. See AUDIT-2.0.0.md and FONT-NOTICES.md.
 assets/fonts/anatolian/NotoSansCarian-Regular.ttf
 assets/fonts/arabic/ArefRuqaa-Bold.ttf
 assets/fonts/arabic/ArefRuqaa-Regular.ttf
@@ -66,6 +66,14 @@ assets/fonts/korean/NotoSansKR-Bold.ttf
 assets/fonts/korean/NotoSansKR-Regular.ttf
 assets/fonts/korean/NotoSerifKR-Bold.ttf
 assets/fonts/korean/NotoSerifKR-Regular.ttf
+assets/fonts/libertinus/LibertinusMono-Regular.otf
+assets/fonts/libertinus/LibertinusSans-Bold.otf
+assets/fonts/libertinus/LibertinusSans-Italic.otf
+assets/fonts/libertinus/LibertinusSans-Regular.otf
+assets/fonts/libertinus/LibertinusSerif-Bold.otf
+assets/fonts/libertinus/LibertinusSerif-BoldItalic.otf
+assets/fonts/libertinus/LibertinusSerif-Italic.otf
+assets/fonts/libertinus/LibertinusSerif-Regular.otf
 assets/fonts/manchu/NotoSansMongolian-Regular.ttf
 assets/fonts/manichaean/NotoSansManichaean-Regular.ttf
 assets/fonts/mongolian/NotoSansMongolian-Regular.ttf
@@ -134,3 +142,8 @@ assets/fonts/vietnamese_hannom/Minh Nguyen Regular.ttf
 assets/fonts/vietnamese_hannom/NomNaTong-Regular.ttf
 assets/fonts/vietnamese_quocngu/Minh Nguyen Bold.ttf
 assets/fonts/vietnamese_quocngu/Minh Nguyen Regular.ttf
+assets/fonts/wenjin/WenJinMinchoP0-Regular.ttf
+assets/fonts/wenjin/WenJinMinchoP2-Regular.ttf
+assets/fonts/wenjin/WenJinMinchoP3-Regular.ttf
+assets/fonts/shanggu/LXGWWenKaiTC-Medium.ttf
+assets/fonts/shanggu/LXGWWenKaiTC-Regular.ttf

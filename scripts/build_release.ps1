@@ -84,28 +84,12 @@ $CanonicalTopLevelFiles = @(
     "impe-class-options.tex",
     "impe.sty",
     "impeart.cls",
-    "impeart_zh.cls",
     "impebook.cls",
-    "impebook_zh.cls",
     "impereport.cls",
-    "impereport_zh.cls",
     "impebeamer.cls",
-    "impebeamer_zh.cls",
     "impe.local.example.tex"
 )
 
-$LegacyCompatibilityFiles = @(
-    "nextsystem.sty",
-    "nextart.cls",
-    "nextart_zh.cls",
-    "nextbook.cls",
-    "nextbook_zh.cls",
-    "nextreport.cls",
-    "nextreport_zh.cls",
-    "nextbeamer.cls",
-    "nextbeamer_zh.cls",
-    "nextsystem.local.example.tex"
-)
 
 # The default dist/ is disposable by design: a release always begins clean.
 # Custom -OutputRoot locations retain their prior non-destructive behavior;
@@ -142,7 +126,7 @@ function Remove-RuntimeBuildArtifacts {
         }
 
         Get-ChildItem -LiteralPath $runtimeRoot -Recurse -File |
-            Where-Object { $_.Extension -ne ".tex" } |
+            Where-Object { $_.Extension -notin @(".tex",".lua",".txt") } |
             Remove-Item -Force
     }
 }
@@ -397,46 +381,6 @@ function New-PortableZip {
     Test-PortableZip -ZipPath $ZipPath
 }
 
-# Stage only the XSR installable runtime. Developer docs, provenance manifests and
-# font-download scripts remain in the source checkout, not in public archives.
-function Copy-XsrRuntime {
-    param([string]$StageRoot)
-
-    $source = Join-Path $RepoRoot "vendor/xsr"
-    $target = Join-Path $StageRoot "vendor/xsr"
-    foreach ($file in @("pyproject.toml", "VERSION", "LICENSE")) {
-        if (-not (Test-Path -LiteralPath (Join-Path $source $file) -PathType Leaf)) {
-            throw "XSR runtime source missing: $file"
-        }
-    }
-    New-Item -ItemType Directory -Force -Path $target | Out-Null
-    # Copy only recorded upstream runtime files. Never copy local Python caches.
-    $manifestFile = Join-Path $source "UPSTREAM.json"
-    if (-not (Test-Path -LiteralPath $manifestFile -PathType Leaf)) {
-        throw "Bundled XSR manifest is missing: $manifestFile"
-    }
-    $manifest = Get-Content -LiteralPath $manifestFile -Raw -Encoding UTF8 | ConvertFrom-Json
-    $runtimeFiles = @($manifest.git_blobs.PSObject.Properties.Name |
-        Where-Object { $_ -match '^(src|tex)/' } | Sort-Object)
-    if ($runtimeFiles.Count -eq 0) { throw "XSR manifest has no runtime files." }
-    foreach ($relativePath in $runtimeFiles) {
-        if ($relativePath -match '(^|/)\.\.?(/|$)' -or $relativePath.Contains([char]92)) {
-            throw "Unsafe XSR runtime source path: $relativePath"
-        }
-        $sourceFile = Join-Path $source $relativePath
-        if (-not (Test-Path -LiteralPath $sourceFile -PathType Leaf)) {
-            throw "Recorded XSR runtime file is missing: $sourceFile"
-        }
-        $targetFile = Join-Path $target $relativePath
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $targetFile) | Out-Null
-        Copy-Item -LiteralPath $sourceFile -Destination $targetFile -Force
-    }
-    foreach ($file in @("pyproject.toml", "VERSION")) {
-        Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $target $file) -Force
-    }
-    # Preserve the XSR MIT notice without introducing a second LICENSE basename.
-    Copy-Item -LiteralPath (Join-Path $source "LICENSE") -Destination (Join-Path $target "xsr-LICENSE.txt") -Force
-}
 
 function New-ReleasePackage {
     param(
@@ -462,7 +406,7 @@ function New-ReleasePackage {
 
     New-Item -ItemType Directory -Force -Path $StageRoot | Out-Null
 
-    foreach ($file in @($CanonicalTopLevelFiles + $LegacyCompatibilityFiles)) {
+    foreach ($file in @($CanonicalTopLevelFiles)) {
         Copy-Item -Force (Join-Path (Join-Path $RepoRoot "package") $file) (Join-Path $StageRoot $file)
     }
 
@@ -470,12 +414,9 @@ function New-ReleasePackage {
 
     Copy-Item -Force (Join-Path $ScriptRoot "install.ps1") (Join-Path $StageRoot "install.ps1")
     Copy-Item -Force (Join-Path $ScriptRoot "configure_vscode.py") (Join-Path $StageRoot "configure_vscode.py")
-    Copy-Item -Force (Join-Path $ScriptRoot "impe_build.py") (Join-Path $StageRoot "impe_build.py")
     Copy-Item -Force (Join-Path $ScriptRoot "install.bat") (Join-Path $StageRoot "install.bat")
     Copy-Item -Force (Join-Path $ScriptRoot "install.sh") (Join-Path $StageRoot "install.sh")
 
-    # The XSR runtime is bundled with every core/full release, including Python.
-    Copy-XsrRuntime -StageRoot $StageRoot
 
     if ($Flavor -eq "full") {
         $LocalFontRoot = Join-Path $RepoRoot "assets/fonts"
@@ -484,7 +425,7 @@ function New-ReleasePackage {
             throw "Full release requires a local font library at $LocalFontRoot. The Git repository is source-only and does not track font files."
         }
         Write-Host "  Font library status: found"
-        Write-Host "  Public exclusion: fonts with unresolved or restricted redistribution status will be removed from this package"
+        Write-Host "  Only exact files covered by the license manifest enter the package"
     }
     else {
         Write-Host "  Font library status: not required for core release"
@@ -521,28 +462,16 @@ function New-ReleasePackage {
             if (-not $AllowedFonts.Add($relative)) { throw "Duplicate public font approval: $relative" }
         }
         if ($AllowedFonts.Count -eq 0) { throw "No fonts approved for public full distribution." }
-        $FontRoot = Join-Path $StageRoot "assets/fonts"
-        $Kept = 0
-        $Excluded = 0
-        foreach ($fontFile in @(Get-ChildItem -LiteralPath $FontRoot -Recurse -File)) {
-            if ($fontFile.Extension.ToLowerInvariant() -notin @(".ttf", ".otf", ".ttc", ".woff", ".woff2")) { continue }
-            $relative = $fontFile.FullName.Substring($StageRoot.Length).TrimStart([char[]](92,47)).Replace([char]92,[char]47)
-            if ($AllowedFonts.Contains($relative)) {
-                $Kept++
-            }
-            else {
-                Remove-Item -LiteralPath $fontFile.FullName -Force
-                $Excluded++
-            }
+        & (Join-Path $ScriptRoot "stage_public_fonts.ps1") -RepoRoot $RepoRoot -StageRoot $StageRoot -Paths @($AllowedFonts)
+        foreach ($guide in @("FONT-LIBRARY.md","FONT-LIBRARY-zh.md")) {
+            Copy-Item -LiteralPath (Join-Path $RepoRoot "assets/$guide") -Destination (Join-Path $StageRoot "assets")
         }
-        if ($Kept -eq 0) { throw "No approved local fonts found; public full archive cannot be built." }
-        Write-Host "  Public fonts approved: $Kept; excluded pending license review: $Excluded"
     }
 
     if ($Note) {
         [System.IO.File]::WriteAllText(
             (Join-Path $StageRoot "RELEASE.txt"),
-            $Note + "`n",
+            "IMPE LaTeX System v$Version ($Flavor)`n" + $Note + "`n",
             (New-Object System.Text.UTF8Encoding($false))
         )
     }
@@ -609,7 +538,7 @@ if (-not $SkipManualReproducibility) {
 if (-not $SkipFull) {
     New-ReleasePackage `
         -Flavor "full" `
-        -RuntimeDirs @("core","catalog","modules","assets") `
+        -RuntimeDirs @("core","catalog","modules") `
         -Note "Full release generated from the local font library. Fonts with unresolved or restricted redistribution status are intentionally excluded from this public release. Install by running install.bat."
 }
 
@@ -617,7 +546,7 @@ if (-not $SkipCore) {
     New-ReleasePackage `
         -Flavor "core" `
         -RuntimeDirs @("core","catalog","modules") `
-        -Note "Core release without font files. Install by running install.bat. Registered faces resolve from TeX Live or system fonts when no bundled file exists; configure impe.local.tex only for a separate font library."
+        -Note "Core release without font files. For text install TeX Live libertinus-fonts. Chinese documents also need the Shanggu and LXGW WenKai TC Regular/Medium in shanggu/ plus WenJin Mincho P0/P2/P3 in wenjin/ or an explicit CJK family. Install by running install.bat. Registered faces resolve from TeX Live or system fonts when no bundled file exists; configure impe.local.tex only for a separate font library."
 }
 
 $GeneratedManualAssets = @()
@@ -630,6 +559,13 @@ foreach ($languageId in $ManualLanguages) {
 }
 Copy-Item -LiteralPath $ShowcasePdf `
     -Destination (Join-Path $OutputRoot "impe-showcase-$Version.pdf") -Force
+
+if ($KeepStage) {
+    $auditRoot = Join-Path $OutputRoot ".validation"
+    New-Item -ItemType Directory -Force -Path $auditRoot | Out-Null
+    Get-ChildItem -Path $ManualBuildPrimary, $ShowcaseBuildRoot -Filter "*.log" -File -Recurse |
+        Copy-Item -Destination $auditRoot -Force
+}
 
 foreach ($manualBuildRoot in @($ManualBuildPrimary, $ManualBuildSecondary)) {
     if (Test-Path -LiteralPath $manualBuildRoot) {

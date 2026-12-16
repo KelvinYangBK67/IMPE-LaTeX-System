@@ -1,6 +1,6 @@
-% !TeX program = xelatex
+% !TeX program = lualatex
 % Repeated structural numbers and footnotes must receive unique link targets.
-\documentclass{impereport_zh}
+\documentclass[lang=zh]{impereport}
 \UseFeatures{hyperlinks,headers,index}
 \RequirePackage{amsmath} % third-party equation reference adapter coverage
 
@@ -43,12 +43,12 @@ EQUATION-REFS: \eqref{eq:managed-first} and \eqref{eq:managed-second}.
 \clearpage
 \setcounter{page}{1}
 \setcounter{footnote}{0}
-OCCURRENCE-ALPHA: \Term{Alpha}.\footnote{Repeated footnote one.}
+OCCURRENCE-ALPHA: Alpha\index{Alpha}.\footnote{Repeated footnote one.}
 \clearpage
 \setcounter{page}{1}
 \setcounter{footnote}{0}
-OCCURRENCE-BETA: \Term{Beta}.\footnote{Repeated footnote two.}
-\Term[key=alpha-second]{Alpha} records a second occurrence under the same index term.
+OCCURRENCE-BETA: Beta\index{Beta}.\footnote{Repeated footnote two.}
+Alpha\index{Alpha} records a second occurrence under the same index term.
 \clearpage
 \setcounter{page}{1}
 OCCURRENCE-GAMMA-FIRST: \index{Gamma}Gamma at start of this page.

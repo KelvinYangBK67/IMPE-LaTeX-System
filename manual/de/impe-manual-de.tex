@@ -1,9 +1,12 @@
-% !TeX program = xelatex
+% !TeX program = lualatex
 \documentclass[11pt]{impeart}
 
 % Das Handbuch verwendet bewusst einen globalen Hausstil. Gewöhnliche Dokumente
 % sollten normalerweise das registrierte automatische Verhalten von \UseFont oder den Template-Schlüssel `fonts` verwenden.
 \UseFont{libertinus}[global]
+\UseWriting{[shanggu]chinese}
+\UseFonts{sanskrit,arabic}
+
 \setmonofont[
   BoldFont=lmmonolt10-bold.otf,
   ItalicFont=lmmono10-italic.otf,
@@ -26,15 +29,7 @@
      {Aus manual/de kompilieren oder scripts/build_manual.ps1 aus dem Repository-Stammverzeichnis ausfuehren.}}
 
 % Das erzeugte Handbuch bleibt reproduzierbar, wenn SOURCE_DATE_EPOCH festgelegt ist.
-\ifdefined\XeTeXversion
-  \special{pdf:trailerid [
-    <5677bc84f2edee3de328d781062f390b>
-    <778a1a55595b871c7ecbd03469f75deb>
-  ]}
-\else\ifdefined\pdftrailerid
-  \expandafter\pdftrailerid\expandafter{IMPE-\IMPEVersion-manual-de}
-\fi
-\fi
+\pdfvariable suppressoptionalinfo 512\relax
 
 \title{IMPE \LaTeX{} System}
 \subtitle{Benutzerhandbuch}
@@ -58,7 +53,7 @@
 
 \section{Einführung}
 
-IMPE ist ein modulares \XeLaTeX{}-System für
+IMPE ist ein modulares LuaLaTeX{}-System für
 wiederverwendbare Satzspiegel, Schriftzuordnung,
 mehrsprachigen Satz und zusätzliche Dokumentfunktionen.
 
@@ -80,12 +75,7 @@ benötigten zusätzlichen Schriften und Funktionen
 anzugeben. Die Dokumentstruktur bleibt die
 gewöhnliche \LaTeX{}-Struktur.
 
-Die Dokumente werden mit \XeLaTeX{} gesetzt.
-Unicode-Text und OpenType-Schriften werden
-mithilfe von \texttt{fontspec} und den
-Zeichenklassen von \XeTeX{} verarbeitet.
-Bei besonderen Schriftaufgaben kommt die
-mitgelieferte XSR-Darstellung hinzu.
+IMPE setzt LuaLaTeX voraus. HarfBuzz formt den Unicode-Text mit den gewählten OpenType-Schriften.
 
 Das Handbuch erläutert die öffentlichen Befehle
 und ihre Verwendung. Weiterführende Angaben
@@ -109,16 +99,16 @@ Anhang~\ref{app:showcase} enthalten.
 
 IMPE 1.1.0 wird in den Ausgabeformen \texttt{Full} und \texttt{Core}
 bereitgestellt. Beide Ausgaben stellen die
-kanonischen \XeLaTeX{}-Klassen und dieselbe Kernfunktion bereit;
+kanonischen LuaLaTeX{}-Klassen und dieselbe Kernfunktion bereit;
 ihr Lieferumfang unterscheidet sich bei den Schriftdateien und
 der Installation.
 
 \begin{description}
   \item[\texttt{Full}] Enthält Laufzeit, Kompatibilitätseinträge,
-    XSR und die ausdrücklich zur Weitergabe freigegebenen
+    Lua und die ausdrücklich zur Weitergabe freigegebenen
     Schriftdateien des jeweiligen Pakets.
   \item[\texttt{Core}] Enthält Laufzeit, Kompatibilitätseinträge,
-    XSR und Installationsprogramme. Schriften werden über
+    Lua und Installationsprogramme. Schriften werden über
     \TeX{} Live, das Betriebssystem oder lokale Dateien aufgelöst.
 \end{description}
 
@@ -131,8 +121,7 @@ Das Installationsprogramm legt die verwaltete Laufzeit unter
 \texttt{TEXMFHOME/tex/latex/impe/} ab. Als Einstiegspunkte
 dienen \texttt{impe.sty}, \texttt{impeart.cls},
 \texttt{impereport.cls}, \texttt{impebook.cls} und
-\texttt{impebeamer.cls}. Die älteren Klassennamen stehen
-in direkten Full/Core-Installationen weiterhin zur Verfügung.
+\texttt{impebeamer.cls}.
 
 \begin{verbatim}
 # Windows, entpacktes Release:
@@ -147,39 +136,16 @@ sh ./scripts/install.sh
 \end{verbatim}
 
 Unter Windows akzeptiert das Installationsskript
-\texttt{-TexmfRoot} und \texttt{-SkipXsrPython}; unter
+\texttt{-TexmfRoot}. Unter
 Unix kann ein abweichender TEXMF-Pfad als Argument angegeben
 werden. Falls die Aktualisierung der \TeX{}-Dateidatenbank
 unterbleibt, kann \texttt{mktexlsr} nachträglich ausgeführt
 werden. Bei einer Paketinstallation durch die jeweilige
 \TeX{}-Distribution gelten deren eigene Verfahren.
 
-\subsection{XSR und die Python-Laufzeit}
-
-IMPE liefert XSR \textbf{1.3} mit. Die direkten
-Installationsprogramme richten normalerweise eine eigene
-virtuelle Python-Umgebung für die externe Darstellung ein.
-Für dynamische ägyptische Hieroglyphen, die Stapelung
-der kleinen Kitan-Schrift und Bildglyphen können
-Python \textbf{3.11 oder neuer}, \texttt{venv} und
-\texttt{pip} erforderlich sein. Die erstmalige Einrichtung
-kann einen Internetzugang benötigen.
-
-Eine reine \TeX{}-Installation überspringt die
-Python-Einrichtung:
-
-\begin{verbatim}
-# Windows:
-.\scripts\install.ps1 -SkipXsrPython
-# Unix:
-IMPE_SKIP_XSR_PYTHON=1 sh ./scripts/install.sh
-\end{verbatim}
-
-Für die dynamische XSR-Ausgabe benötigt \XeLaTeX{} einen
-zulässigen Shell-Escape-Aufruf oder die vorgeschaltete
-XSR-Verarbeitung. Außerdem müssen die tatsächlich
-verwendeten TTF-/OTF-Dateien lesbar sein, damit der
-Python-Zeichengenerator ihre Konturen laden kann.
+\subsection{Dokumente übersetzen}
+Verwenden Sie \verb|lualatex main.tex| oder \verb|latexmk -lualatex main.tex|.
+Die Lua-Module laufen direkt in der Satzmaschine. Für Verzeichnisse können weitere Durchläufe nötig sein.
 
 \subsection{Schriftdateien und persönliche Einstellungen}
 
@@ -199,8 +165,7 @@ im Vorspann ist möglich:
 \end{verbatim}
 
 Bei nicht auflösbaren gewöhnlichen Schriften kann IMPE
-nach Warnung eine Ersatzschrift verwenden. Die externe
-XSR-Darstellung benötigt dagegen die wirkliche Schriftdatei.
+nach Warnung eine Ersatzschrift verwenden.
 
 \subsection{Ein kurzer Installationstest}
 
@@ -216,8 +181,7 @@ IMPE ist bereit. \LIB{Text mit Libertinus.}
 \end{document}
 \end{verbatim}
 
-Der Test betrifft die übliche \XeLaTeX{}-Ausgabe;
-für XSR und Veröffentlichung gibt es gesonderte Prüfungen.
+
 
 \section{Schnellstart}
 
@@ -248,11 +212,11 @@ Ein kleiner Artikel kann daher beispielsweise so aussehen:
 \end{document}
 \end{verbatim}
 
-Die Klasse stellt bereits den englischen Satzspiegel und CMU bereit.
+Die Klasse stellt bereits den englischen Satzspiegel und Libertinus bereit.
 Der Aufruf \verb|\UseFont{libertinus}| registriert die lokale Auswahl
 \verb|\LIB| und zugleich eine ausdrücklich gewählte globale
 lateinische Schrift. Sie hat Vorrang vor der von der Klasse
-vorgegebenen CMU-Schrift,
+vorgegebenen Libertinus-Schrift,
 während \verb|\UseFeatures| zwei optionale Funktionsmodule aktiviert. Der Rest
 ist gewöhnliches \LaTeX{}.
 
@@ -351,16 +315,14 @@ Auf Englisch verwenden sie \texttt{en\_doc},
 \texttt{en\_report}, \texttt{en\_book} und
 \texttt{beamer}; auf Chinesisch \texttt{zh\_doc},
 \texttt{zh\_report}, \texttt{zh\_book} und
-\texttt{beamer\_zh}. CMU gehört zu den voreingestellten
+\texttt{beamer\_zh}. Libertinus gehört zu den voreingestellten
 Schriften; bei \texttt{lang=zh} kommt Shanggu hinzu.
 Ausdrücklich vom Autor gewählte Schriften haben Vorrang.
 
 Gewöhnliche Klassenoptionen wie \texttt{12pt},
 \texttt{twoside} oder \texttt{aspectratio=169}
 werden an die jeweilige Grundklasse weitergeleitet.
-Die bisherigen \texttt{impe*\_zh}- und
-\texttt{next*}-Klassennamen sind Kompatibilitätseinträge;
-ihre Zuordnung steht in Abschnitt~\ref{sec:compatibility}.
+
 
 \subsection{\texttt{impe.sty} direkt verwenden}
 
@@ -471,14 +433,14 @@ Die folgenden Deklarationen beschreiben beispielsweise zwei sehr
 unterschiedliche Dokumente mit derselben Einrichtungsschnittstelle:
 
 \begin{verbatim}
-% Englischer Artikel: en_doc und CMU sind voreingestellt
+% Englischer Artikel: en_doc und Libertinus sind voreingestellt
 \documentclass{impeart}
 \UseTemplateSet{
   fonts = {libertinus},
   features = {math,hyperlinks}
 }
 
-% Chinesisches Buch: zh_book, CMU und Shanggu
+% Chinesisches Buch: zh_book, Libertinus und Shanggu
 \documentclass[lang=zh]{impebook}
 \UseTemplateSet{
   fonts = {sanskrit,tibetan},
@@ -517,8 +479,8 @@ anmelden oder bestimmten Unicode-Bereichen eine Schrift zuweisen.
 
 \verb|\UseFont{libertinus}| stellt \verb|\LIB| bereit und
 meldet Libertinus zugleich als ausdrücklich gewählte
-lateinische Hauptschrift an. Damit kann es die von einer
-IMPE-Klasse vorgegebene CMU-Schrift ersetzen. Mit
+lateinische Hauptschrift an. Diese Anmeldung hat Vorrang vor den
+Vorgaben der Klasse. Mit
 \texttt{[local]} wird nur die lokale Bindung angelegt;
 \texttt{[global]} verlangt eine global verwendbare
 Voreinstellung. Für eine eindeutige Moduswahl gibt es
@@ -612,7 +574,30 @@ die vollständigen Kennungen enthält der Anhang.
 
 \subsection{Globale Priorität und Glyphenersatz}
 
-Die Klassen stellen CMU und bei \texttt{lang=zh}
+Libertinus und Shanggu stehen unter der SIL OFL 1.1. Sie lassen sich
+plattformübergreifend mitliefern und in Dokumente einbetten. Shanggu
+verwendet traditionelle Zeichenformen, für die Kursive dient LXGW WenKai TC.
+Die Mathematik bleibt unverändert. Full enthält diese Schriften. Für Core
+installiert man \texttt{libertinus-fonts} aus TeX Live und legt Shanggu
+und WenKai TC unter \texttt{shanggu/} sowie WenJin P0, P2 und P3
+unter \texttt{wenjin/} im Schriftverzeichnis ab
+oder wählt eine andere chinesische Schrift. Für die lateinische Schrift
+aus 1.1.5 setzt man \verb|\UseFont{cmu}[global]| vor weitere globale Auswahlen.
+
+
+Für Chinesisch folgt auf Shanggu nur WenJin, dann eine Warnung.
+WenKai TC bietet Regular und Medium. Fehlt ein Zeichen, wechselt der
+chinesische Teil des kursiven Abschnitts zur aufrechten Schrift mit
+95\% der Größe. Shanggu behält Fettdruck bei. WenJin hat nur Regular.
+Absätze, Boxen, getrennte Befehle und verschachtelte Schriftstärken
+werden einzeln geprüft. Lateinische Kursive und Mathematik bleiben gleich.
+Schreibrichtung und Ausrichtung sind unabhängig. Nach dem Laden von
+Arabisch setzt man ein kurzes Beispiel rechtsbündig wie folgt.
+\begin{verbatim}
+{\raggedleft \AR{...}\par}
+\end{verbatim}
+
+Die Klassen stellen Libertinus und bei \texttt{lang=zh}
 zusätzlich Shanggu als vorgegebene Schriften bereit.
 Ausdrückliche Schriftauswahlen des Autors haben
 Vorrang. Innerhalb derselben Prioritätsstufe bleibt
@@ -629,16 +614,17 @@ vor Koreanisch.
 Hier bleibt CMU die erste ausdrücklich gewählte
 lateinische Hauptschrift; eine spätere Anmeldung von
 Libertinus ersetzt sie nicht automatisch. Dagegen
-kann \verb|\UseFont{libertinus}| die bloß implizite
-CMU-Vorgabe der Klasse übersteuern.
+kann \verb|\UseFont{cmu}[global]| die bloß implizite
+Libertinus-Vorgabe der Klasse übersteuern.
 
 Der automatische \emph{zeichenweise Glyphenersatz}
-ist auf CJK beschränkt. Über xeCJK werden
+ist auf CJK beschränkt. Über IMPE werden
 Serifen/serifenlos $\times$ normal/fett
 $\times$ aufrecht/kursiv (2$\times$2$\times$2)
 nach verfügbaren Schnitten geprüft. Danach kommen
 weitere registrierte Ressourcen desselben
-Schreibprofils und schließlich andere CJK-Profile
+Schreibprofils ohne automatischen Wechsel zwischen
+Chinesisch, Japanisch und Koreanisch
 in Betracht. Ausdrückliche Autorenauswahlen stehen
 vor Klassenstandards, und neu angemeldete Ressourcen
 aktualisieren die entsprechenden Ersatzketten.
@@ -653,7 +639,7 @@ Globale Schriftsystembindungen können bestimmte
 Unicode-Bereiche übernehmen; lokale Befehle
 übersteuern diese Zuordnung in ihrem Textargument.
 Für Han, Kana und Hangul nutzt IMPE die
-CJK-Schriftkanäle von xeCJK. Gemeinsam verwendete
+CJK-Schriftkanäle von IMPE. Gemeinsam verwendete
 Han-Zeichen behalten die CJK-Hauptschrift;
 die japanische oder koreanische Glyphenform lässt
 sich beispielsweise durch \verb|\JP{...}| und
@@ -662,7 +648,7 @@ sich beispielsweise durch \verb|\JP{...}| und
 \subsection{Formung, Umbruch und Schreibrichtung}
 
 Die OpenType-Formung komplexer Schriftsysteme
-übernehmen \XeTeX{} und die Schriftdateien.
+übernehmen LuaTeX{} und die Schriftdateien.
 IMPE ergänzt passende Schrift-, Sprach- und
 Umbrucheinstellungen, etwa für Sanskrit in
 Devanagari, tibetische Tsheg-Grenzen und
@@ -671,36 +657,14 @@ Schriften stehen auch Rechts-nach-links-Funktionen
 bereit. Mongolisch, Mandschurisch und Altuigurisch
 besitzen lokale gedrehte senkrechte Satzformen.
 
-\subsection{XSR 1.3: Hieroglyphen, Kitan und Bildglyphen}
-
-XSR 1.3 ist in IMPE eingebunden. Es setzt ägyptische
-Hieroglyphen, Stapel der kleinen Kitan-Schrift
-sowie registrierte Bildglyphen. Die beiden Schriften
-verwenden ihre eigenen Voreinstellungen;
-Bildglyphen stehen über die Funktion \texttt{glyphs}
-zur Verfügung.
-
-\begin{description}
-  \item[Ägyptisch] Nach \verb|\UseFont{egyptian}|
-    können die Unicode-Steuerzeichen des Satzsystems
-    oder \verb|\IMPEEgyptianText{...}| verwendet werden.
-  \item[Kleine Kitan-Schrift] \verb|\UseFont{khitan_small}|
-    aktiviert \verb|\KHS{...}| mit der nativen
-    XSR-Stapelung. \verb|\KHSstack| und
-    \verb|\KHSstackblock| stehen ebenfalls bereit.
-    Clustertrenner und U+16FE4 bleiben erhalten;
-    unterschiedliche Stapelhöhen werden ausgerichtet.
-  \item[Bildglyphen] Mit \verb|\UseFeature{glyphs}|
-    registriert \verb|\IMPEGlyphRegister| eine
-    Bilddatei, die \verb|\IMPEGlyph| im Text setzt.
-\end{description}
-
-Für die dynamische Darstellung benötigt XSR Python,
-Shell Escape oder Vorverarbeitung sowie lesbare
-Schrift- und Bilddateien. Für hieroglyphische Quadrate
-und Kitan-Cluster kann XSR den ursprünglichen linearen
-Unicode-Text in PDF-\texttt{/ActualText} bewahren;
-die tatsächliche Textübernahme hängt vom PDF-Leser ab.
+\subsection{Hieroglyphen, Kitan und Bildzeichen}
+Aktivieren Sie \verb|\UseFonts{egyptian,khitan_small}| für die automatische Zuordnung.
+Verwenden Sie \verb|\EG| für linearen Satz, \verb|\IMPEEgyptianText| für
+Hieroglyphengruppen und \verb|\KHS| für Kitan. Verwenden Sie pro Folge eine einzige Notation.
+Die ursprüngliche Zeichenfolge steht im PDF-Feld ActualText.
+Mit \verb|\UseFeature{glyphs}| und \verb|\IMPEGlyphRegister{Marke}{Pfad}|
+binden Sie SVG-, PNG-, JPEG- oder PDF-Dateien ein.
+\verb|\IMPEGlyphSetup{breakable=true}| erlaubt Umbrüche zwischen Bildzeichen.
 
 \subsection{Weitere Hinweise zu Schriften}
 
@@ -801,7 +765,7 @@ stellen deren reguläre \LaTeX{}-Befehle bereit:
     \texttt{pgfplots} (Kompatibilitätsstufe 1.18)
     und \texttt{forest}.
   \item[\texttt{glyphs}] Registrierung und Satz
-    einzelner Bildzeichen über XSR.
+    einzelner Bildzeichen über Lua.
   \item[\texttt{headers}] Einstellbare Kolumnentitel
     mit \texttt{fancyhdr}.
 \end{description}
@@ -861,10 +825,13 @@ Später nochmals Buddhismus\index{Buddhismus}.
 
 Hat der Benutzer bereits ein eigenes Standardregister
 eingerichtet, bleibt dessen Konfiguration maßgeblich.
-Weitere benannte Register können wie üblich
-mit \verb|\makeindex[name=people,title={Personen},program=xindy]|
-angelegt und durch \verb|\index[people]{...}|
-gefüllt werden. Die individuellen Sprungziele
+Ein weiteres Register für Personen wird so angelegt.
+
+\begin{verbatim}
+\makeindex[name=people,title={Personen},program=xindy]
+\end{verbatim}
+
+Einträge werden mit \verb|\index[people]{...}| ergänzt. Die individuellen Sprungziele
 gelten für gewöhnliche Einträge im von IMPE
 eingerichteten Standardregister. Besondere
 Registersyntax wie \texttt{see}, \texttt{seealso},
@@ -878,7 +845,7 @@ Standardregister lautet im Ausgabeverzeichnis:
 texindy -L english -C utf8 -M <job>-impe <job>.idx
 \end{verbatim}
 
-Danach wird \XeLaTeX{} zweimal ausgeführt.
+Danach wird LuaLaTeX{} zweimal ausgeführt.
 
 \subsection{Tabellen, Abbildungen und Bildzeichen}
 
@@ -927,74 +894,10 @@ Weitere Einzelheiten stehen in
 \texttt{docs/FEATURES.md}.
 
 \section{Kompatibilität und Migration}\label{sec:compatibility}
-
-Neue Dokumente verwenden die Klassen
-\texttt{impeart}, \texttt{impereport},
-\texttt{impebook}, \texttt{impebeamer}
-oder das Paket \texttt{impe.sty};
-für Chinesisch wird \texttt{lang=zh}
-angegeben. Die früheren Klassen
-\texttt{impeart\_zh}, \texttt{impereport\_zh},
-\texttt{impebook\_zh} und \texttt{impebeamer\_zh}
-entsprechen den jeweiligen kanonischen Klassen
-mit \texttt{lang=zh}. Ebenso bleiben
-\texttt{next*}-Klassen und \texttt{nextsystem.sty}
-als Kompatibilitätseinträge verfügbar.
-
-Die vorhandenen \verb|\UseFont|-Kennungen,
-lokalen Befehle und ausdrücklich gewählten
-Modi gelten weiterhin. Die neuen Schreibprofile
-und Ressourcen sind eine zusätzliche,
-eigenständige Auswahlmöglichkeit.
-
-Für Sachregister werden die ursprünglichen
-\verb|\index|-Befehle empfohlen.
-\verb|\Term| und \verb|\IndexTitle|
-bewahren ihre bisherigen Formatierungs-
-und Erstvorkommnisregeln; gewöhnliche
-\verb|\index|-Aufrufe können dagegen
-jedes Vorkommen verzeichnen. Für eigentliche
-Glossare kann das Paket \texttt{glossaries-extra}
-direkt verwendet werden.
-
-Auch die älteren Tabellen- und Abbildungshilfen
-\texttt{TableInlineFit}, \texttt{TableLong},
-\texttt{TableBook}, \texttt{TableBookX},
-\texttt{TableBookNotes}, \texttt{NiceBooktable*},
-\texttt{OneImage}, \texttt{OneImageInline},
-\texttt{PanelFigure} und \verb|\Panel|
-bleiben erhalten. Für neue Arbeiten sind
-reguläre \LaTeX{}-Tabellen und Abbildungen
-die erste Wahl; \texttt{ExampleBlock}
-wird ebenfalls weiterhin unterstützt.
-
-Mit \verb|\UseLegacyLayout| lassen sich
-die Satzspiegelwerte von Version 1.0.5
-für die jeweilige Klasse und Sprache
-wiederherstellen:
-
-\begin{verbatim}
-\documentclass[lang=zh]{impebook}
-\UseLegacyLayout
-\end{verbatim}
-
-Daneben bleiben die älteren
-\texttt{report}- und \texttt{legacy\_*}-
-Satzspiegelkennungen verfügbar.
-Unterschiedliche Schriftversionen und
-Paketstände können den Seitenumbruch
-weiterhin beeinflussen.
-
-Das Installationsprogramm erkennt
-verwaltete Installationen der Reihe 0.1.x
-unter \texttt{tex/latex/nextsystem/}.
-Es legt die aktuelle Laufzeit unter
-\texttt{tex/latex/impe/} ab,
-übernimmt bekannte lokale Einstellungen
-und entfernt ausschließlich erkannte
-Altdateien der verwalteten Installation.
-Für neue Einstellungen dient
-\texttt{impe.local.tex}.
+Verwenden Sie für chinesische Bücher \verb|\documentclass[lang=zh]{impebook}|.
+Wählen Sie die Vorgaben der Klasse oder eigene Satzeinstellungen.
+Nutzen Sie native Tabellen, Abbildungen und \verb|\index|.
+Siehe \texttt{docs/migration/audit.md} für die Umstellung von 1.1.5.
 
 \section{Paketstruktur und Erweiterungspunkte}
 
@@ -1136,16 +1039,14 @@ neue Dokumente nicht erforderlich.
 \textbf{Klasse} & \textbf{Englisch} & \textbf{Mit \texttt{lang=zh}} \\
 \midrule
 \endhead
-\texttt{impeart} & \texttt{en\_doc}; A4; CMU & \texttt{zh\_doc}; A4; CMU und Shanggu \\
-\texttt{impereport} & \texttt{en\_report}; A4; CMU & \texttt{zh\_report}; A4; CMU und Shanggu \\
-\texttt{impebook} & \texttt{en\_book}; B5; CMU & \texttt{zh\_book}; B5; CMU und Shanggu \\
-\texttt{impebeamer} & \texttt{beamer}; Madrid 4:3; CMU & \texttt{beamer\_zh}; Madrid 4:3; CMU und Shanggu \\
+\texttt{impeart} & \texttt{en\_doc}; A4; Libertinus & \texttt{zh\_doc}; A4; Libertinus und Shanggu \\
+\texttt{impereport} & \texttt{en\_report}; A4; Libertinus & \texttt{zh\_report}; A4; Libertinus und Shanggu \\
+\texttt{impebook} & \texttt{en\_book}; B5; Libertinus & \texttt{zh\_book}; B5; Libertinus und Shanggu \\
+\texttt{impebeamer} & \texttt{beamer}; Madrid 4:3; Libertinus & \texttt{beamer\_zh}; Madrid 4:3; Libertinus und Shanggu \\
 \bottomrule
 \end{longtable}
 
-Bei einer durch einen Verlag vorgegebenen
-Dokumentklasse kann stattdessen \verb|\usepackage{impe}|
-geladen werden.
+Bei einer Verlagsklasse genügt \verb|\usepackage{impe}|.
 
 \subsection{Einrichtung und Schriftvoreinstellungen}
 
@@ -1324,8 +1225,8 @@ und Anmeldereihenfolge ab.
 \texttt{syriac} & L & \texttt{\string\SY} & Syrische Schrift \\
 \texttt{syriac\_eastern} & L+R & \texttt{\string\SYE} & Ostsyrische Schrift mit Bereichszuordnung \\
 \texttt{kharosthi} & L & \texttt{\string\KH} & Kharoshthi-Schrift \\
-\texttt{egyptian} & L & \texttt{\string\EG} & Ägyptische Hieroglyphen über XSR \\
-\texttt{khitan\_small} & L & \texttt{\string\KHS} & Kleine Kitan-Schrift mit XSR-Stapelung \\
+\texttt{egyptian} & L & \texttt{\string\EG} & Ägyptische Hieroglyphen über Lua \\
+\texttt{khitan\_small} & L & \texttt{\string\KHS} & Kleine Kitan-Schrift mit Lua-Stapelung \\
 \texttt{pahlavi\_parthian} & L+R & \texttt{\string\PAR} & Inschriftenparthisch \\
 \texttt{pahlavi\_inscriptional} & L+R & \texttt{\string\PAH} & Inschriftenpahlavi \\
 \texttt{pahlavi\_psalter} & L & \texttt{\string\PSP} & Psalterpahlavi \\
@@ -1636,66 +1537,7 @@ Der optionale Versatz ist zunächst
 \texttt{0pt}. Weitere Satzbefehle sind
 \verb|\EG| beziehungsweise
 \verb|\IMPEEgyptianText| für Ägyptisch
-sowie \verb|\KHS|, \verb|\KHSstack|
-und \verb|\KHSstackblock| für Kitan.
-
-\subsection{Kompatible Klassen, Satzspiegel und Funktionen}
-
-Die folgenden Einträge stehen für
-bereits bestehende Quelldokumente bereit:
-
-\begin{longtable}{@{}p{0.44\linewidth}p{0.46\linewidth}@{}}
-\toprule
-\textbf{Bisheriger Name} & \textbf{Kanonische Form} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Bisheriger Name} & \textbf{Kanonische Form} \\
-\midrule
-\endhead
-\texttt{impeart\_zh} & \texttt{impeart} mit \texttt{lang=zh} \\
-\texttt{impereport\_zh} & \texttt{impereport} mit \texttt{lang=zh} \\
-\texttt{impebook\_zh} & \texttt{impebook} mit \texttt{lang=zh} \\
-\texttt{impebeamer\_zh} & \texttt{impebeamer} mit \texttt{lang=zh} \\
-\texttt{nextart}, \texttt{nextreport}, \texttt{nextbook}, \texttt{nextbeamer} & Entsprechende \texttt{impe*}-Klasse \\
-\texttt{next*\_zh} & Entsprechende Klasse mit \texttt{lang=zh} \\
-\texttt{nextsystem.sty} & \texttt{impe.sty} \\
-\bottomrule
-\end{longtable}
-
-Die früheren Layoutkennungen \texttt{report}
-und \texttt{legacy\_*}, der Befehl
-\verb|\UseLegacyLayout| und die
-Funktionskennungen \texttt{bib}, \texttt{header}
-und \texttt{lists\_envs} bleiben verfügbar.
-
-\subsection{Kompatible Hilfsbefehle für Zusatzfunktionen}
-
-Die bisherigen Befehle und Umgebungen
-können in älteren Dokumenten weiter benutzt werden.
-Für neue Dokumente stehen die regulären
-\LaTeX{}-Paketbefehle im Vordergrund:
-
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.43\linewidth}>{\raggedright\arraybackslash}p{0.50\linewidth}@{}}
-\toprule
-\textbf{Bisheriger Befehl} & \textbf{Aufgabe} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Bisheriger Befehl} & \textbf{Aufgabe} \\
-\midrule
-\endhead
-\shortstack[l]{\texttt{\string\Term[options]\{display\}}\\\texttt{[description]}} & Erstmaliges Hervorheben und Eintragen eines Begriffs. \\
-\texttt{\string\IndexTitle} & Bisherige Registerüberschrift einstellen. \\
-\texttt{TableInlineFit}, \texttt{TableLong} & Ältere Tabellenumgebungen. \\
-\shortstack[l]{\texttt{TableBook*},\\\texttt{NiceBooktable*}} & Tabellengestaltung mit Anmerkungen. \\
-\shortstack[l]{\texttt{OneImage*}, \texttt{PanelFigure*},\\\texttt{\string\Panel}} & Abbildungs- und Mehrfeldhilfen. \\
-\texttt{ExampleBlock} & Früherer Beispielblock. \\
-\bottomrule
-\end{longtable}
-
-Weitere Kompatibilitätsdetails enthält
-\texttt{docs/FEATURES.md}.
+sowie \verb|\KHS| für Kitan.
 
 \subsection{Erweiterungsschnittstellen}
 
@@ -1725,8 +1567,8 @@ ist als Release-Anhang verfügbar.
 \clearpage
 \pagestyle{empty}
 \IfFileExists{\IMPEShowcaseFile}
-  {\includepdf[pages=1-3]{\IMPEShowcaseFile}%
-   \includepdf[pages=4-6,landscape=true]{\IMPEShowcaseFile}%
+  {\includepdf[pages=1-2]{\IMPEShowcaseFile}%
+   \includepdf[pages=3-6,landscape=true]{\IMPEShowcaseFile}%
    \includepdf[pages=7-]{\IMPEShowcaseFile}}
   {\PackageError{impe-manual}
      {Erforderliche Repository-Ressource ../showcase/impe-showcase.pdf fehlt}

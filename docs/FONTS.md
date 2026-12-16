@@ -2,6 +2,19 @@
 
 [繁體中文](FONTS-zh.md)
 
+The four classes use Libertinus for Latin text. Chinese mode adds Shanggu
+with LXGW WenKai TC emphasis and WenJin fallback. Math settings are unchanged. Put `\UseFont{cmu}[global]`
+before other global choices to restore 1.1.5 Latin text. Full bundles the
+defaults. For Core install TeX Live libertinus-fonts and, for Chinese,
+put Shanggu and [WenKai TC Regular and Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530)
+in shanggu/ and [WenJin Mincho TTF P0/P2/P3](https://github.com/takushun-wu/WenJinMincho/releases/tag/v2.010)
+in wenjin/ under the font root. Missing Han characters are reported after
+Shanggu and WenJin. A gap in Kai coverage switches the Chinese italic span
+to 95% upright, preserving Shanggu bold. Alternatively select
+another Chinese family. Use LuaLaTeX or latexmk -lualatex in the editor.
+
+[ADR 001](migration/ADR-001-default-fonts.md)
+
 ## Writing Profiles and Font Resources
 
 The recommended simple interface is still \UseFont{preset} (including all
@@ -27,11 +40,11 @@ text and need no earlier \UseWriting or \UseFont call.
 Use \UseFont{preset}[local|global] to retain the existing preset loading model.
 The existing shorthand commands (\SA, \JP, \MOv, etc.) remain supported.
 
-**Only CJK** participates in automatic glyph-miss fallback. The xeCJK backend
+**Only CJK** participates in automatic glyph-miss fallback. The IMPE backend
 checks a missing character in explicitly available faces according to the
 Serif/Sans × Regular/Bold × Upright/Italic (2×2×2) Style Matrix. It first
 tries the active font resource's ranked faces, then registered fonts with the
-same Writing Profile, then other CJK profiles. A face that exists but
+same Writing Profile. Chinese, Japanese and Korean remain separate. A face that exists but
 does not contain the character does not block further fallback. Registration
 during the document updates the chain; candidate-font cache changes do not
 silently retain an old selection. Non-CJK automatic missing-glyph fallback
@@ -119,7 +132,7 @@ Current modules:
 - `impe-font-egyptian.tex`
   Egyptian Hieroglyphs font and automatic Unicode composition
 - `impe-font-khitan_small.tex`
-  Khitan Small Script native XSR stacking and explicit stack commands
+  Khitan Small Script native Lua stacking and explicit stack commands
 - `impe-font-mlmodern.tex`
   NFSS/package integration for the `mlmodern` family
 
@@ -205,9 +218,9 @@ directly, with `path` set according to their actual source.
 
 ### CJK/Internal Routing
 
-`scriptclass = cjk` is an internal routing hint used to select the xeCJK path.
+`scriptclass = cjk` is an internal routing hint used to select the IMPE path.
 CJK global families, including `japanese`, replace the document CJK main/sans/mono
-channels through xeCJK. Ordinary families express OpenType shaping through
+channels through IMPE. Ordinary families express OpenType shaping through
 `script`, `language`, and `features`.
 
 In automatic range routing, Japanese and Korean claim their
@@ -230,7 +243,7 @@ fallback.
 Unicode-range transitions still select fonts. The shared Bidi controller uses
 Unicode 18.0.0 DerivedBidiClass data, including default property ranges:
 L is the default strong direction, R and AL are RTL, and weak/neutral classes
-do not by themselves select a new run direction. Existing XeTeX font routing
+do not by themselves select a new run direction. Existing LuaTeX font routing
 and line-breaking classes are preserved; their direction is inferred from UCD
 block samples. A heterogeneous external class is still an approximation.
 Automatic direction remains enabled by a global horizontal RTL registration.
@@ -298,7 +311,7 @@ In practice:
 - `regular` / `bold` / `italic` / `bolditalic` define concrete files
 - `local = {...}` creates a local command family
 - `global = {...}` binds a family into document-wide defaults
-- `unicodeblocks = {...}` routes the specified Unicode blocks through XeLaTeX
+- `unicodeblocks = {...}` routes the specified Unicode blocks through LuaLaTeX
   transitions while retaining the existing main/sans/mono stack for other text
 - `layout = vertical` selects the built-in vertical layout route
 - `verticalstrategy` / `verticalrotation` / `verticalorigin` / `verticaltopcorrection` configure `layout = vertical`
@@ -312,15 +325,9 @@ Unicode-range transitions pause there, so a command such as `\HI{...}`
 keeps its local family over a global Devanagari owner. Leaving the command scope
 restores automatic routing.
 
-Range routing creates transitions for allocated XeTeX intercharacter classes
-and the paragraph-boundary class. A
-begin-document pass adds transitions for classes allocated later by other
-packages. Cross-block transitions owned by the same family remain empty so a
-shaping run can continue across adjacent Unicode blocks.
-
-When the `thai` family is loaded, IMPE selects XeTeX's ICU `th_TH` line-break
-locale. This supplies dictionary-based break opportunities in continuous Thai
-prose automatically.
+Lua compiles the active interval boundaries before shaping. The callback
+uses the priority of the winning declaration. Local selections are recorded
+as scoped node attributes. Thai dictionary breaking remains under review.
 
 ## Minimal Examples
 
@@ -400,8 +407,8 @@ reports an error.
 | `sogdian_old` | `SGO` | `local` | no | Old Sogdian |
 | `chinese_simplified` | `SC` | `local` | no | Simplified Chinese |
 | `chinese_traditional` | `TC` | `local` | no | Traditional Chinese |
-| `japanese` | `JP` | `local` | yes | Japanese; global uses the xeCJK CJK font channels |
-| `wenjin` | `WJ` | `local` | yes | WenJin Mincho with P0 primary and P2/P3 xeCJK fallback |
+| `japanese` | `JP` | `local` | yes | Japanese; global uses the IMPE CJK font channels |
+| `wenjin` | `WJ` | `local` | yes | WenJin Mincho with P0 primary and P2/P3 IMPE fallback |
 | `shanggu` | `-` | `global` | yes | Global CJK family for Han text |
 | `sim` | `-` | `global` | yes | Windows CJK family |
 | `korean` | `KR` | `local` | no | Korean |
@@ -450,15 +457,10 @@ This section lists families with specialized internal mapping. Simple families u
   grammar. Variation, mirror and damage suffixes keep their scope. Each PDF
   quadrat retains its original text. Wrap macro-built sequences in the explicit command.
 - `khitan_small`
-  `\KHS{...}` renders native stacked clusters through XSR by default, including
+  `\KHS{...}` renders native stacked clusters through Lua by default, including
   Type B clusters using U+16FE4 KHITAN SMALL SCRIPT FILLER. The existing
-  `\KHSstack{...}` and `\KHSstackblock{...}` commands remain explicit aliases.
   Load `\UseFonts{egyptian,khitan_small}` with a Khitan font file available;
-  `\Font{khitan_small}{...}` follows the same stacked path. XSR 1.2 also
-  aligns the first cluster with the host paragraph, including table cells.
-  The renderer needs a readable TTF/OTF file through the font registry;
-  an installed family name alone does not provide the font file to Python.
-  Use the installed IMPE builder for automatic collection with shell escape disabled.
+  \Font{khitan_small}{...} selects the same renderer.
 
 ## Local Font Library and Distribution
 

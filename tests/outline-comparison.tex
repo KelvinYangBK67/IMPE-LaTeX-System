@@ -1,0 +1,22 @@
+\documentclass{impeart}
+\UseFonts{egyptian,khitan_small}
+\pagestyle{empty}
+\begin{document}
+\parindent=0pt
+\newcommand{\CompareEgypt}[1]{\hbox{X\IMPEEgyptianText{#1}X}\par}
+\newcommand{\CompareKhitan}[1]{\hbox{X\KHS{#1}X}\par}
+\CompareEgypt{𓀀}
+\CompareEgypt{𓀀𓐰𓁐}
+\CompareEgypt{𓐰𓐱𓀀𓁐𓅓}
+\CompareEgypt{𓀀𓐶𓁐}
+\CompareEgypt{𓆓𓐳𓂧}
+\CompareEgypt{𓅱𓐴𓏭}
+\CompareEgypt{𓍹𓐼𓀀𓐽𓍺}
+\CompareEgypt{𓀀𓑇}
+\CompareKhitan{𘬁}
+\CompareKhitan{𘬁𘬂}
+\CompareKhitan{𘬁𖿤𘬂𘬃}
+\CompareKhitan{𘬁𘬂𘬃𘬄𘬅}
+\CompareKhitan{𘬁𘬂𘬃𘬄𘬅𘬆}
+\noindent Mixed \KHS{𘬁 𘬁𘬂𘬃 𘬁𖿤𘬂𘬃} baseline.\par
+\end{document}

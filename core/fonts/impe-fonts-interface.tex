@@ -267,13 +267,29 @@
       { }
   }
 
+% Looking up TeX font files must not instantiate every candidate face.
+% Keep fontspec's resolver for OS family names and files outside kpathsea.
+\prg_new_conditional:Npnn \__font_installed_face:n #1 { TF }
+  {
+    \int_compare:nNnTF
+      { \directlua{
+          local~s="\luaescapestring{#1}";
+          local~ext=s:sub(-4):lower();
+          local~kind=ext==".otf"~and~"opentype~fonts"~or~
+                     ext==".ttf"~and~"truetype~fonts";
+          tex.sprint(kind~and~kpse.find_file(s,kind)~and~1~or~0)
+        } } = {1}
+      { \prg_return_true: }
+      { \IfFontExistsTF {#1} { \prg_return_true: } { \prg_return_false: } }
+  }
+
 % Resolve in place before constructing any fontspec options. Bundled paths are
 % folded into file identifiers; installed faces leave a pathless identifier.
 \cs_new_protected:Npn \__font_check_face:nnVV #1#2#3#4
   {
     \tl_if_blank:VTF #4
       {
-        \exp_args:NV \IfFontExistsTF #3
+        \exp_args:NV \__font_installed_face:nTF #3
           { }
           { \__font_note_missing_face:nn {#1} {#2} }
       }
@@ -287,7 +303,7 @@
             \tl_clear:N #4
           }
           {
-            \exp_args:NV \IfFontExistsTF #3
+            \exp_args:NV \__font_installed_face:nTF #3
               { \tl_clear:N #4 }
               { \__font_note_missing_face:nn {#1} {#2} }
           }
@@ -313,8 +329,25 @@
   }
 
 \msg_new:nnn { font-defaults } { missing-renderer-font }
-  { [IMPE-XSR-FONT-MISSING]~Cannot~render~#1.~Check~the~catalog~font~root~and~file~#2. }
+  { [IMPE-FONT-MISSING]~Cannot~render~#1.~Check~the~catalog~font~root~and~file~#2. }
 
+% Optional Kai files must not disable the entire upright Core preset.
+\cs_new_protected:Npn \__font_optional_kai:N #1
+  {
+    \exp_args:NnV \clist_if_in:nnT
+      {LXGWWenKaiTC-Regular.ttf,LXGWWenKaiTC-Medium.ttf} #1
+      {
+        \file_if_exist:nF {\l__font_path_tl #1}
+          {
+            \exp_args:NV \__font_installed_face:nTF #1 {}
+              {
+                \PackageWarning{impe}{Install~\tl_use:N #1~in~shanggu/~or~use~Full.\space
+                  Using~reduced~upright~Chinese~text}
+                \tl_clear:N #1
+              }
+          }
+      }
+  }
 \cs_new_protected:Npn \__font_warn_soft_fallback:
   {
     \PackageWarning{font-defaults}
@@ -371,24 +404,7 @@
   }
 
 \cs_new_protected:Npn \__font_append_backend_options:N #1
-  {
-    \str_case:VnF \l__font_backend_tl
-      {
-        { generic } { }
-        { native } { }
-        { harfbuzz }
-          {
-            \sys_if_engine_luatex:T
-              { \tl_put_right:Nn #1 { Renderer = HarfBuzz, } }
-          }
-        { graphite }
-          {
-            \sys_if_engine_xetex:T
-              { \tl_put_right:Nn #1 { Renderer = Graphite, } }
-          }
-      }
-      { }
-  }
+  { \tl_put_right:Nn #1 { Renderer = HarfBuzz, } }
 
 \cs_new_protected:Npn \__font_set_feature_path_option:NV #1#2
   {
@@ -480,26 +496,10 @@
 
 \cs_new_protected:Npn \__font_define_public_command:nn #1#2
   {
-    \str_if_eq:VnTF \l__font_script_class_tl { cjk }
+    \cs_set_protected:cpn { __font_space_policy_#2: }
       {
-        \str_if_eq:VnTF \l__font_preserve_spaces_tl { true }
-          {
-            \cs_set_protected:cpn { __font_space_policy_#2: }
-              {
-                \cs_if_exist:NT \xeCJKsetup
-                  { \xeCJKsetup { CJKspace = true } }
-              }
-          }
-          {
-            \cs_set_protected:cpn { __font_space_policy_#2: }
-              {
-                \cs_if_exist:NT \xeCJKsetup
-                  { \xeCJKsetup { CJKspace = false } }
-              }
-          }
+        \IMPEForced=\directlua{tex.sprint(impe.binding("\luaescapestring{#2}"))}\scan_stop:
       }
-      { \cs_set_protected:cpn { __font_space_policy_#2: } { } }
-
     % MLModern uses NFSS Type1 faces. Select explicit encoding and family
     % for local sans/mono commands; the outer group restores all switches.
     \str_if_eq:VnTF \l__font_special_module_tl { mlmodern }
@@ -517,7 +517,7 @@
       }
       {
         \cs_set_protected:cpn { __font_map_sf_#2: }
-          { \cs_set_protected:Npn \sffamily { \use:c { __fontsf_#2 } } }
+          { \cs_set_protected:Npn \sffamily { \IMPESans=1\scan_stop: \use:c { __fontsf_#2 } } }
         \tl_if_blank:VTF \l__font_mono_tl
           { \cs_set_protected:cpn { __font_map_tt_#2: } { } }
           {
@@ -526,38 +526,12 @@
           }
       }
 
-    % Preserve archaic Hangul grapheme clusters across LV+T, L+V+T,
-    % and U+302E/U+302F tone marks without changing the input Unicode.
-    % Roman and CJK selectors of this forced-local face share a font;
-    % xeCJK interchar hooks must not split its OpenType shaping run.
-    % The public command's outer group restores the caller's state.
-    \cs_set_protected:cpn { __font_hangul_cluster_policy_#2: } { }
-    \str_if_eq:VnT \l__font_script_class_tl { cjk }
-      {
-        \str_if_eq:VnT \l__font_script_tl { Hangul }
-          {
-            \cs_set_protected:cpn { __font_hangul_cluster_policy_#2: }
-              { \tex_XeTeXinterchartokenstate:D = 0 \scan_stop: }
-          }
-      }
-
     \cs_set_protected:cpn { __font_prepare_local_#2: }
       {
         \use:c { __font_space_policy_#2: }
         \use:c { __font_map_sf_#2: }
         \use:c { __font_map_tt_#2: }
-        % New forced local CJK bindings also set the Roman font to the same
-        % resource. xeCJK's Roman/CJK split must not leak a global font.
-        \cs_if_exist:cT { __font_force_roman_#2: }
-          { \use:c { __font_force_roman_#2: } }
         \use:c { __fontrm_#2 }
-        \cs_if_exist:cT { __font_force_cjk_#2: }
-          {
-            \cs_if_exist:NT \xeCJKsetup
-              { \xeCJKsetup { AutoFallBack = true } }
-            \use:c { __font_force_cjk_#2: }
-          }
-        \use:c { __font_hangul_cluster_policy_#2: }
         \bool_set_false:N \l__font_reapply_style_bool
         \str_if_eq:eeF { \use:c { f@series } } { \mddefault }
           {
@@ -580,42 +554,6 @@
           \use:c { __font_prepare_local_#2: }
           \__font_apply_behavior:nn {#2} {##1}
         }
-      }
-  }
-
-\cs_new_protected:Npn \__font_apply_cjk_fallback_family:n #1
-  {
-    \tl_if_blank:VF \l__font_cjk_fallback_tl
-      {
-        \tl_set:Nx \l_tmpa_tl
-          {
-            \tl_to_str:n {#1}
-            /
-            \tl_to_str:V \l__font_cjk_fallback_tl
-          }
-        \prop_if_in:NVF \g__font_cjk_fallback_applied_prop \l_tmpa_tl
-          {
-            \cs_if_exist:NF \setCJKfallbackfamilyfont
-              { \RequirePackage{xeCJK} }
-            \cs_if_exist:NT \xeCJKsetup
-              { \xeCJKsetup { AutoFallBack = true } }
-            \cs_if_exist:NT \xeCJKDeclareCharClass
-              {
-                \xeCJKDeclareCharClass { CJK }
-                  {
-                    "2EBF0 -> "2EE5F ,
-                    "31350 -> "323AF ,
-                    "323B0 -> "3347F
-                  }
-              }
-            \use:x
-              {
-                \exp_not:N \setCJKfallbackfamilyfont
-                { \exp_not:n {#1} }
-                { \exp_not:V \l__font_cjk_fallback_tl }
-              }
-            \prop_gput:NVn \g__font_cjk_fallback_applied_prop \l_tmpa_tl { applied }
-          }
       }
   }
 
@@ -650,14 +588,6 @@
     \use:c { __font_space_policy_\l__font_vertical_base_name_tl : }
     \use:c { __font_map_sf_\l__font_vertical_base_name_tl : }
     \use:c { __font_map_tt_\l__font_vertical_base_name_tl : }
-    \cs_if_exist:cT { __font_force_roman_\l__font_vertical_base_name_tl : }
-      { \use:c { __font_force_roman_\l__font_vertical_base_name_tl : } }
-    \cs_if_exist:cT { __font_force_cjk_\l__font_vertical_base_name_tl : }
-      {
-        \cs_if_exist:NT \xeCJKsetup
-          { \xeCJKsetup { AutoFallBack = false } }
-        \use:c { __font_force_cjk_\l__font_vertical_base_name_tl : }
-      }
     \str_case:VnF \l__font_vertical_style_family_tl
       {
         { sans } { \use:c { __fontsf_\l__font_vertical_base_name_tl } }
@@ -907,103 +837,6 @@
     \__font_build_main_options:
     \__font_build_sans_options:
     \__font_build_mono_options:
-    % When a CJK binding is first requested inside the document, xeCJK
-    % cannot be loaded at runtime. Pure local rendering needs no automatic
-    % CJK routing, so use fontspec directly if xeCJK was not preloaded.
-    \cs_if_exist:NT \l__writing_local_call_bool
-      {
-        \bool_if:NT \l__writing_local_call_bool
-          {
-            \cs_if_exist:NF \newCJKfontfamily
-              {
-                \str_if_eq:VnT \l__font_script_class_tl {cjk}
-                  { \tl_set:Nn \l__font_script_class_tl {latin} }
-              }
-          }
-      }
-    \str_if_eq:VnTF \l__font_script_class_tl { cjk }
-      {
-        \cs_if_exist:NF \newCJKfontfamily
-          { \RequirePackage{xeCJK} }
-        % Legacy local setup may initialize the document's CJK main font.
-        % A new forced-local binding must never do so.
-        \bool_if:NF \g__font_cjk_main_declared_bool
-          {
-            \bool_set_true:N \l_tmpa_bool
-            \cs_if_exist:NT \l__writing_local_call_bool
-              {
-                \bool_if:NT \l__writing_local_call_bool
-                  { \bool_set_false:N \l_tmpa_bool }
-              }
-            \bool_if:NT \l_tmpa_bool
-              {
-                \use:x
-                  {
-                    \exp_not:N \setCJKmainfont
-                    [ \tl_use:N \l__font_main_options_tl ]
-                    { \l__font_regular_tl }
-                  }
-                \__font_apply_cjk_fallback_family:n { \CJKrmdefault }
-                \bool_gset_true:N \g__font_cjk_main_declared_bool
-              }
-          }
-        \use:x
-          {
-            \exp_not:N \newCJKfontfamily
-            [ { __fontrm_\l__font_name_tl } ]
-            \exp_not:c { __fontrm_\l__font_name_tl }
-            [ \tl_use:N \l__font_main_options_tl ]
-            { \l__font_regular_tl }
-          }
-        % A Hangul local face must select its fontspec Roman companion
-        % even with \UseFonts{...}[local], not just a forced \Writing
-        % declaration. While its xeCJK interchar hooks are suspended,
-        % glyph shaping follows the current Roman font; without this
-        % companion the glyphs silently fall back to the document's
-        % Latin default instead of the requested Korean font.
-        \bool_set_false:N \l_tmpa_bool
-        \str_if_eq:VnT \l__font_script_tl { Hangul }
-          { \bool_set_true:N \l_tmpa_bool }
-        \cs_if_exist:NT \l__writing_local_call_bool
-          {
-            \bool_if:NT \l__writing_local_call_bool
-              { \bool_set_true:N \l_tmpa_bool }
-          }
-        \bool_if:NT \l_tmpa_bool
-          {
-            \use:x
-              {
-                \exp_not:N \newfontfamily
-                \exp_not:c { __fontlatin_\l__font_name_tl }
-                [ \tl_use:N \l__font_main_options_tl ]
-                { \l__font_regular_tl }
-              }
-            \use:x
-              {
-                \exp_not:N \cs_set_protected:cpn
-                  { __font_force_roman_\l__font_name_tl : }
-                  { \exp_not:c { __fontlatin_\l__font_name_tl } }
-              }
-          }
-        \__font_apply_cjk_fallback_family:n { __fontrm_\l__font_name_tl }
-        \use:x
-          {
-            \exp_not:N \newCJKfontfamily
-            [ { __fontsf_\l__font_name_tl } ]
-            \exp_not:c { __fontsf_\l__font_name_tl }
-            [ \tl_use:N \l__font_sans_options_tl ]
-            { \l__font_resolved_sans_tl }
-          }
-        \use:x
-          {
-            \exp_not:N \newCJKfontfamily
-            [ { __fonttt_\l__font_name_tl } ]
-            \exp_not:c { __fonttt_\l__font_name_tl }
-            [ \tl_use:N \l__font_mono_options_tl ]
-            { \l__font_resolved_mono_tl }
-          }
-      }
-      {
         \use:x
           {
             \exp_not:N \newfontfamily
@@ -1025,55 +858,10 @@
             [ \tl_use:N \l__font_mono_options_tl ]
             { \l__font_resolved_mono_tl }
           }
-      }
-
-    % An anonymous local font without a Profile must still control CJK
-    % characters if xeCJK is active. Give xeCJK the same selected font
-    % rather than letting its global CJK family override the local one.
-    \cs_if_exist:NT \l__writing_local_call_bool
-      {
-        \bool_if:NT \l__writing_local_call_bool
-          {
-            \str_if_eq:VnF \l__font_script_class_tl {cjk}
-              {
-                \cs_if_exist:NT \newCJKfontfamily
-                  {
-                    \__font_build_main_options:
-                    \use:x
-                      {
-                        \exp_not:N \newCJKfontfamily
-                        [ { __fontcjk_\l__font_name_tl } ]
-                        \exp_not:c { __fontcjk_\l__font_name_tl }
-                        [ \tl_use:N \l__font_main_options_tl ]
-                        { \l__font_regular_tl }
-                      }
-                    \use:x
-                      {
-                        \exp_not:N \cs_set_protected:cpn
-                          { __font_force_cjk_\l__font_name_tl : }
-                          { \exp_not:c { __fontcjk_\l__font_name_tl } }
-                      }
-                  }
-              }
-          }
-      }
-
     \exp_args:NV \__font_define_behavior_hooks:n \l__font_name_tl
     \exp_args:NVV \__font_define_public_command:nn
       \l__font_command_tl
       \l__font_name_tl
-  }
-
-% The public xeCJK setters are preamble-only. For a later global registration,
-% use the same underlying xeCJK family machinery and clear its current cache.
-\cs_new_protected:Npn \__font_set_cjk_global_family:Nnnn #1#2#3#4
-  {
-    \bool_if:NTF \g__writing_fallback_started_bool
-      {
-        \xeCJK_set_family:enn {#2} {#3} {#4}
-        \cs_undefine:c { \__xeCJK_font_csname:n {#2} }
-      }
-      { #1 [#3] {#4} }
   }
 
 % The first explicit font wins within a priority tier.  A user font
@@ -1085,6 +873,27 @@
     \int_set:Nn \l__font_global_candidate_origin_int {2}
     \bool_if:NT \g__font_registering_defaults_bool
       { \int_set:Nn \l__font_global_candidate_origin_int {1} }
+  }
+
+% Resolve priority immediately. Defer only class NFSS defaults, preserving
+% individual fontspec overrides issued later in the preamble.
+\tl_new:N \g__font_pending_defaults_tl
+\cs_new_protected:Npn \__font_select_face:NNVV #1#2#3#4
+  {
+    \bool_if:NTF \g__font_registering_defaults_bool
+      {
+        \tl_gput_right:Nx \g__font_pending_defaults_tl
+          {
+            \exp_not:N \str_if_eq:eeT { \exp_not:N #2 } { #2 }
+              { \exp_not:N #1 [ \tl_use:N #3 ] { \tl_use:N #4 } }
+          }
+      }
+      { \use:x { \exp_not:N #1 [ \tl_use:N #3 ] { \tl_use:N #4 } } }
+  }
+\AddToHook{begindocument/before}[impe/defaults]
+  {
+    \tl_use:N \g__font_pending_defaults_tl
+    \tl_gclear:N \g__font_pending_defaults_tl
   }
 
 \cs_new_protected:Npn \__font_define_global_binding:
@@ -1133,47 +942,7 @@
             \int_gset_eq:NN \g__font_cjk_main_priority_int
               \l__font_cjk_candidate_priority_int
             \tl_gset:NV \g__font_cjk_main_resource_tl \l__font_regular_tl
-            \cs_if_exist:NF \setCJKmainfont
-              { \RequirePackage{xeCJK} }
-            \__writing_fallback_effective_profile:
-            \prop_gput:NnV \g__writing_cjk_family_owner_prop {rm}
-              \l__font_name_tl
-            \prop_gput:NnV \g__writing_cjk_family_profile_prop {rm}
-              \l__writing_effective_profile_tl
-            \use:x
-              {
-                \exp_not:N \__font_set_cjk_global_family:Nnnn
-                \exp_not:N \setCJKmainfont
-                { \exp_not:N \CJKrmdefault }
-                { \tl_use:N \l__font_main_options_tl }
-                { \l__font_regular_tl }
-              }
-            \__font_apply_cjk_fallback_family:n { \CJKrmdefault }
-            \__writing_fallback_effective_profile:
-            \prop_gput:NnV \g__writing_cjk_family_owner_prop {sf}
-              \l__font_name_tl
-            \prop_gput:NnV \g__writing_cjk_family_profile_prop {sf}
-              \l__writing_effective_profile_tl
-            \prop_gput:NnV \g__writing_cjk_family_owner_prop {tt}
-              \l__font_name_tl
-            \prop_gput:NnV \g__writing_cjk_family_profile_prop {tt}
-              \l__writing_effective_profile_tl
-            \use:x
-              {
-                \exp_not:N \__font_set_cjk_global_family:Nnnn
-                \exp_not:N \setCJKsansfont
-                { \exp_not:N \CJKsfdefault }
-                { \tl_use:N \l__font_sans_options_tl }
-                { \l__font_resolved_sans_tl }
-              }
-            \use:x
-              {
-                \exp_not:N \__font_set_cjk_global_family:Nnnn
-                \exp_not:N \setCJKmonofont
-                { \exp_not:N \CJKttdefault }
-                { \tl_use:N \l__font_mono_options_tl }
-                { \l__font_resolved_mono_tl }
-              }
+            \directlua{impe.primary="\luaescapestring{\l__font_name_tl}"}
             \bool_gset_true:N \g__font_cjk_main_declared_bool
           }
       }
@@ -1187,636 +956,69 @@
             \int_gset_eq:NN \g__font_latin_main_origin_int
               \l__font_global_candidate_origin_int
             \tl_gset:NV \g__font_latin_main_resource_tl \l__font_regular_tl
-            \use:x
-              {
-                \exp_not:N \setmainfont
-                [ \tl_use:N \l__font_main_options_tl ]
-                { \l__font_regular_tl }
-              }
-            \use:x
-              {
-                \exp_not:N \setsansfont
-                [ \tl_use:N \l__font_sans_options_tl ]
-                { \l__font_resolved_sans_tl }
-              }
-            \use:x
-              {
-                \exp_not:N \setmonofont
-                [ \tl_use:N \l__font_mono_options_tl ]
-                { \l__font_resolved_mono_tl }
-              }
+            \tl_gclear:N \g__font_pending_defaults_tl
+            \__font_select_face:NNVV \setmainfont \rmdefault
+              \l__font_main_options_tl \l__font_regular_tl
+            \__font_select_face:NNVV \setsansfont \sfdefault
+              \l__font_sans_options_tl \l__font_resolved_sans_tl
+            \__font_select_face:NNVV \setmonofont \ttdefault
+              \l__font_mono_options_tl \l__font_resolved_mono_tl
           }
       }
   }
 
-\cs_new_protected:Npn \__font_define_range_enter_command:
+\cs_new_protected:Npn \__font_lua_interval:nn #1#2
   {
-    \use:x
-      {
-        \exp_not:N \cs_set_protected:cpn
-          { __font_enter_range_\l__font_name_tl : }
-          {
-            \exp_not:N \bool_if:NF
-              \exp_not:N \l__font_local_override_bool
-              {
-                \exp_not:N \begingroup
-                \exp_not:c { __fontglobal_\l__font_name_tl }
-              }
-          }
-      }
+    \directlua{impe.range(\int_eval:n{#1},\int_eval:n{#2},
+      "\luaescapestring{\l__font_name_tl}",\int_use:N\l__font_global_candidate_origin_int)}
   }
-
-\cs_new_protected:Npn \__font_leave_range:
-  {
-    \bool_if:NF \l__font_local_override_bool
-      { \endgroup }
-  }
-
-\cs_new:Npn \__font_interchar_class_max:
-  { \int_eval:n { \use:c { xe@alloc@intercharclass } } }
-
-\cs_new:Npn \__font_interchar_boundary_class:
-  { \int_eval:n { \use:c { e@alloc@intercharclass@top } } }
-
-\cs_new_protected:Npn \__font_assign_unicode_block_class:nnn #1#2#3
-  {
-    \cs_if_exist:cF { __font_unicode_block_#1_class }
-      {
-        \exp_args:Nc \newXeTeXintercharclass { __font_unicode_block_#1_class }
-        \int_step_inline:nnn {#2} {#3}
-          {
-            \XeTeXcharclass ##1 =
-              \use:c { __font_unicode_block_#1_class }
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_ensure_unicode_block_class:n #1
-  {
-    \prop_get:NnNTF \g__font_unicode_block_range_prop {#1} \l_tmpa_tl
-      {
-        \use:x
-          {
-            \exp_not:N \__font_assign_unicode_block_class:nnn
-              {#1}
-              \exp_not:V \l_tmpa_tl
-          }
-      }
-      {
-        \PackageWarning{font-defaults}
-          {Unicode~block~`#1'~is~not~registered;~skipping~range~global~binding}
-      }
-  }
-
-\cs_new_protected:Npn \__font_set_range_transition:nnn #1#2#3
-  {
-    \use:x
-      {
-        \exp_not:N \XeTeXinterchartoks
-          #1
-          \exp_not:c { __font_unicode_block_#2_class }
-          =
-          {
-            \exp_not:c { __font_enter_range_#3: }
-          }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_unicode_block_#2_class }
-          #1
-          =
-          {
-            \exp_not:N \__font_leave_range:
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_set_transition_for_range_block:nn #1#2
-  {
-    \int_step_inline:nnn { 0 } { \__font_interchar_class_max: }
-      {
-        \int_compare:nNnF
-          {##1} =
-          { \use:c { __font_unicode_block_#1_class } }
-          { \__font_set_range_transition:nnn {##1} {#1} {#2} }
-      }
-    \__font_set_range_transition:nnn
-      { \__font_interchar_boundary_class: } {#1} {#2}
-  }
-
-\cs_new_protected:Npn \__font_devanagari_class_map_inline:n #1
-  {
-    \clist_map_inline:nn { Start, Mark, Virama, EndMark, Danda } {#1}
-  }
-
-\cs_new_protected:Npn \__font_assign_devanagari_range:nnn #1#2#3
-  {
-    \int_step_inline:nnn {#1} {#2}
-      {
-        \XeTeXcharclass ##1 =
-          \use:c { __font_devanagari_#3_class }
-      }
-  }
-
-\cs_new_protected:Npn \__font_ensure_devanagari_akshara_classes:
-  {
-    \cs_if_exist:cF { __font_devanagari_Start_class }
-      {
-        \__font_devanagari_class_map_inline:n
-          { \exp_args:Nc \newXeTeXintercharclass { __font_devanagari_##1_class } }
-
-        \__font_assign_devanagari_range:nnn { "0904 } { "0914 } { Start }
-        \__font_assign_devanagari_range:nnn { "0915 } { "0939 } { Start }
-        \__font_assign_devanagari_range:nnn { "0958 } { "095F } { Start }
-        \XeTeXcharclass "0950 =
-          \use:c { __font_devanagari_Start_class }
-
-        \__font_assign_devanagari_range:nnn { "093E } { "094C } { Mark }
-        \XeTeXcharclass "093C =
-          \use:c { __font_devanagari_Mark_class }
-        \XeTeXcharclass "094E =
-          \use:c { __font_devanagari_Mark_class }
-        \XeTeXcharclass "094F =
-          \use:c { __font_devanagari_Mark_class }
-        \__font_assign_devanagari_range:nnn { "0962 } { "0963 } { Mark }
-
-        \XeTeXcharclass "094D =
-          \use:c { __font_devanagari_Virama_class }
-
-        \__font_assign_devanagari_range:nnn { "0900 } { "0903 } { EndMark }
-        \XeTeXcharclass "093D =
-          \use:c { __font_devanagari_EndMark_class }
-        \__font_assign_devanagari_range:nnn { "0951 } { "0957 } { EndMark }
-
-        \XeTeXcharclass "0964 =
-          \use:c { __font_devanagari_Danda_class }
-        \XeTeXcharclass "0965 =
-          \use:c { __font_devanagari_Danda_class }
-      }
-  }
-
-\cs_new_protected:Npn \__font_set_devanagari_transition:nnn #1#2#3
-  {
-    \use:x
-      {
-        \exp_not:N \XeTeXinterchartoks
-          #1
-          \exp_not:c { __font_devanagari_#2_class }
-          =
-          {
-            \exp_not:c { __font_enter_range_#3: }
-          }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_devanagari_#2_class }
-          #1
-          =
-          {
-            \exp_not:N \__font_leave_range:
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_set_devanagari_intra_transition:nnn #1#2#3
-  {
-    \use:x
-      {
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_devanagari_#1_class }
-          \exp_not:c { __font_devanagari_#2_class }
-          =
-          { #3 }
-      }
-  }
-
-\cs_new_protected:Npn \__font_set_devanagari_akshara_transitions:n #1
-  {
-    \int_step_inline:nnn { 0 } { \__font_interchar_class_max: }
-      {
-        \__font_devanagari_class_map_inline:n
-          {
-            \int_compare:nNnF
-              {##1} =
-              { \use:c { __font_devanagari_####1_class } }
-              { \__font_set_devanagari_transition:nnn {##1} {####1} {#1} }
-          }
-      }
-    \__font_devanagari_class_map_inline:n
-      {
-        \__font_set_devanagari_transition:nnn
-          { \__font_interchar_boundary_class: } {##1} {#1}
-      }
-
-    \__font_devanagari_class_map_inline:n
-      {
-        \__font_devanagari_class_map_inline:n
-          { \__font_set_devanagari_intra_transition:nnn {##1} {####1} { } }
-      }
-    \__font_set_devanagari_intra_transition:nnn
-      { Start } { Start } { \exp_not:N \__font_devanagari_akshara_break: }
-    \__font_set_devanagari_intra_transition:nnn
-      { Mark } { Start } { \exp_not:N \__font_devanagari_akshara_break: }
-    \__font_set_devanagari_intra_transition:nnn
-      { EndMark } { Start } { \exp_not:N \__font_devanagari_akshara_break: }
-    \__font_set_devanagari_intra_transition:nnn
-      { Danda } { Start } { \exp_not:N \__font_devanagari_danda_break: }
-  }
-
-\cs_new_protected:Npn \__font_set_devanagari_akshara_cross_for_block:nn #1#2
-  {
-    \tl_if_blank:VF \g__font_devanagari_akshara_name_tl
-      {
-        \__font_devanagari_class_map_inline:n
-          {
-            \use:x
-              {
-                \exp_not:N \XeTeXinterchartoks
-                  \exp_not:c { __font_unicode_block_#1_class }
-                  \exp_not:c { __font_devanagari_##1_class }
-                  =
-                  {
-                    \exp_not:N \__font_leave_range:
-                    \exp_not:c { __font_enter_range_\g__font_devanagari_akshara_name_tl : }
-                  }
-                \exp_not:N \XeTeXinterchartoks
-                  \exp_not:c { __font_devanagari_##1_class }
-                  \exp_not:c { __font_unicode_block_#1_class }
-                  =
-                  {
-                    \exp_not:N \__font_leave_range:
-                    \exp_not:c { __font_enter_range_#2: }
-                  }
-              }
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_apply_sanskrit_akshara_breaks:
-  {
-    \str_if_eq:VnT \l__font_decl_family_id_tl { sanskrit }
-      {
-        \tl_gset:NV \g__font_devanagari_akshara_name_tl \l__font_name_tl
-        \__font_ensure_devanagari_akshara_classes:
-        \exp_args:NV \__font_set_devanagari_akshara_transitions:n \l__font_name_tl
-        \seq_map_inline:Nn \g__font_range_global_blocks_seq
-          {
-            \prop_get:NnN \g__font_range_global_name_prop {##1} \l_tmpa_tl
-            \use:x
-              {
-                \exp_not:N \__font_set_devanagari_akshara_cross_for_block:nn
-                  {##1}
-                  { \exp_not:V \l_tmpa_tl }
-              }
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_ensure_tibetan_tsheg_class:
-  {
-    \cs_if_exist:cF { __font_tibetan_tsheg_class }
-      {
-        \exp_args:Nc \newXeTeXintercharclass { __font_tibetan_tsheg_class }
-        \XeTeXcharclass "0F0B =
-          \use:c { __font_tibetan_tsheg_class }
-        \XeTeXcharclass "0F0C =
-          \use:c { __font_tibetan_tsheg_class }
-      }
-  }
-
-\cs_new_protected:Npn \__font_ensure_tibetan_punctuation_class:
-  {
-    \cs_if_exist:cF { __font_tibetan_punctuation_class }
-      {
-        \exp_args:Nc \newXeTeXintercharclass { __font_tibetan_punctuation_class }
-        \clist_map_inline:Nn \c__font_tibetan_non_tsheg_punctuation_codepoints_clist
-          {
-            \XeTeXcharclass ##1 =
-              \use:c { __font_tibetan_punctuation_class }
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_set_tibetan_tsheg_transition:nn #1#2
-  {
-    \use:x
-      {
-        \exp_not:N \XeTeXinterchartoks
-          #1
-          \exp_not:c { __font_tibetan_tsheg_class }
-          =
-          {
-            \exp_not:c { __font_enter_range_#2: }
-          }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_tibetan_tsheg_class }
-          #1
-          =
-          {
-            \exp_not:N \__font_leave_range:
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_set_tibetan_punctuation_transition:nn #1#2
-  {
-    \use:x
-      {
-        \exp_not:N \XeTeXinterchartoks
-          #1
-          \exp_not:c { __font_tibetan_punctuation_class }
-          =
-          {
-            \exp_not:N \nobreak
-            \exp_not:c { __font_enter_range_#2: }
-          }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_tibetan_punctuation_class }
-          #1
-          =
-          {
-            \exp_not:N \__font_leave_range:
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_set_tibetan_tsheg_cross_transition:nnn #1#2#3
-  {
-    \use:x
-      {
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_unicode_block_#1_class }
-          \exp_not:c { __font_tibetan_tsheg_class }
-          =
-          {
-            \exp_not:N \__font_leave_range:
-            \exp_not:c { __font_enter_range_#3: }
-          }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_tibetan_tsheg_class }
-          \exp_not:c { __font_unicode_block_#1_class }
-          =
-          {
-            \exp_not:N \__font_leave_range:
-            \exp_not:c { __font_enter_range_#2: }
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_set_tibetan_punctuation_cross_transition:nnn #1#2#3
-  {
-    \use:x
-      {
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_unicode_block_#1_class }
-          \exp_not:c { __font_tibetan_punctuation_class }
-          =
-          {
-            \exp_not:N \__font_leave_range:
-            \exp_not:N \nobreak
-            \exp_not:c { __font_enter_range_#3: }
-          }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_tibetan_punctuation_class }
-          \exp_not:c { __font_unicode_block_#1_class }
-          =
-          {
-            \exp_not:N \__font_leave_range:
-            \exp_not:c { __font_enter_range_#2: }
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_set_tibetan_tsheg_transitions:n #1
-  {
-    \__font_ensure_tibetan_tsheg_class:
-    \__font_ensure_tibetan_punctuation_class:
-    \int_step_inline:nnn { 0 } { \__font_interchar_class_max: }
-      {
-        \bool_lazy_and:nnT
-          {
-            ! \int_compare_p:nNn
-              {##1} =
-              { \use:c { __font_tibetan_tsheg_class } }
-          }
-          {
-            ! \int_compare_p:nNn
-              {##1} =
-              { \use:c { __font_tibetan_punctuation_class } }
-          }
-          {
-            \__font_set_tibetan_tsheg_transition:nn {##1} {#1}
-            \__font_set_tibetan_punctuation_transition:nn {##1} {#1}
-          }
-      }
-    \__font_set_tibetan_tsheg_transition:nn
-      { \__font_interchar_boundary_class: } {#1}
-    \__font_set_tibetan_punctuation_transition:nn
-      { \__font_interchar_boundary_class: } {#1}
-    \use:x
-      {
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_unicode_block_Tibetan_class }
-          \exp_not:c { __font_tibetan_tsheg_class }
-          = { }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_tibetan_tsheg_class }
-          \exp_not:c { __font_unicode_block_Tibetan_class }
-          = { \exp_not:N \allowbreak }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_unicode_block_Tibetan_class }
-          \exp_not:c { __font_tibetan_punctuation_class }
-          = { \exp_not:N \nobreak }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_tibetan_punctuation_class }
-          \exp_not:c { __font_unicode_block_Tibetan_class }
-          = { }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_tibetan_tsheg_class }
-          \exp_not:c { __font_tibetan_punctuation_class }
-          = { \exp_not:N \nobreak }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_tibetan_punctuation_class }
-          \exp_not:c { __font_tibetan_tsheg_class }
-          = { \exp_not:N \nobreak }
-        \exp_not:N \XeTeXinterchartoks
-          \exp_not:c { __font_tibetan_punctuation_class }
-          \exp_not:c { __font_tibetan_punctuation_class }
-          = { }
-      }
-    \seq_map_inline:Nn \g__font_range_global_blocks_seq
-      {
-        \str_if_eq:nnF {##1} { Tibetan }
-          {
-            \prop_get:NnN \g__font_range_global_name_prop {##1} \l_tmpa_tl
-            \__font_set_tibetan_tsheg_cross_transition:nnn
-              {##1}
-              { \l_tmpa_tl }
-              {#1}
-            \__font_set_tibetan_punctuation_cross_transition:nnn
-              {##1}
-              { \l_tmpa_tl }
-              {#1}
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_set_range_cross_transition:nnnn #1#2#3#4
-  {
-    \str_if_eq:eeTF {#3} {#4}
-      {
-        % Keep a shaping run intact when adjacent Unicode blocks are owned by
-        % the same range family.  This is essential for clusters such as Old
-        % Hangul, whose jamo can span Hangul Jamo and Extended-A/B.
-        \use:x
-          {
-            \exp_not:N \XeTeXinterchartoks
-              \exp_not:c { __font_unicode_block_#1_class }
-              \exp_not:c { __font_unicode_block_#2_class }
-              = { }
-            \exp_not:N \XeTeXinterchartoks
-              \exp_not:c { __font_unicode_block_#2_class }
-              \exp_not:c { __font_unicode_block_#1_class }
-              = { }
-          }
-      }
-      {
-        \use:x
-          {
-            \exp_not:N \XeTeXinterchartoks
-              \exp_not:c { __font_unicode_block_#1_class }
-              \exp_not:c { __font_unicode_block_#2_class }
-              =
-              {
-                \exp_not:N \__font_leave_range:
-                \exp_not:c { __font_enter_range_#4: }
-              }
-            \exp_not:N \XeTeXinterchartoks
-              \exp_not:c { __font_unicode_block_#2_class }
-              \exp_not:c { __font_unicode_block_#1_class }
-              =
-              {
-                \exp_not:N \__font_leave_range:
-                \exp_not:c { __font_enter_range_#3: }
-              }
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_register_range_global_block:n #1
-  {
-    \tl_if_blank:nF {#1}
-      {
-        \__font_global_candidate_origin:
-        \int_zero:N \l_tmpa_int
-        \prop_get:NnNT \g__font_range_global_origin_prop {#1} \l_tmpa_tl
-          { \int_set:Nn \l_tmpa_int {\l_tmpa_tl} }
-        \int_compare:nNnT
-          {\l__font_global_candidate_origin_int} > {\l_tmpa_int}
-          {
-        \__font_ensure_unicode_block_class:n {#1}
-        \cs_if_exist:cTF { __font_unicode_block_#1_class }
-          {
-            \__font_set_transition_for_range_block:nn {#1} { \l__font_name_tl }
-            \str_if_eq:nnT {#1} { Tibetan }
-              { \__font_set_tibetan_tsheg_transitions:n { \l__font_name_tl } }
-            \seq_map_inline:Nn \g__font_range_global_blocks_seq
-              {
-                % A promoted range is already present in this sequence.
-                % Never redefine its own intra-block shaping as a cross-run.
-                \str_if_eq:nnF {##1} {#1}
-                  {
-                    \prop_get:NnN \g__font_range_global_name_prop {##1} \l_tmpa_tl
-                    \__font_set_range_cross_transition:nnnn
-                      {##1}
-                      {#1}
-                      { \l_tmpa_tl }
-                      { \l__font_name_tl }
-                  }
-              }
-            \__font_set_devanagari_akshara_cross_for_block:nn
-              {#1}
-              { \l__font_name_tl }
-            \prop_put:Nnx \g__font_range_global_name_prop {#1} { \l__font_name_tl }
-            \seq_if_in:NnF \g__font_range_global_blocks_seq {#1}
-              { \seq_gput_right:Nn \g__font_range_global_blocks_seq {#1} }
-            \prop_gput:Nnx \g__font_range_global_origin_prop {#1}
-              {\int_use:N \l__font_global_candidate_origin_int}
-          }
-          { }
-          }
-      }
-  }
-
 \cs_new_protected:Npn \__font_define_range_global_binding:
   {
-    \sys_if_engine_xetex:TF
+    \__font_global_candidate_origin:
+    \tl_if_blank:VT \l__font_name_tl
+      { \tl_set_eq:NN \l__font_name_tl \l__font_decl_family_id_tl }
+    \clist_map_inline:Nn \l__font_unicode_blocks_clist
       {
-        \XeTeXinterchartokenstate = 1
-        \__font_build_main_options:
-        \tl_if_blank:VTF \l__font_name_tl
-          { \tl_set_eq:NN \l__font_name_tl \l__font_decl_family_id_tl }
-          { }
-        \str_if_eq:VnTF \l__font_script_class_tl { cjk }
+        \prop_get:NnNT \g__font_unicode_block_range_prop {##1} \l_tmpa_tl
           {
-            \tl_if_blank:VTF \l__font_cjk_fallback_tl
-              {
-                \use:x
-                  {
-                    \exp_not:N \newfontfamily
-                    \exp_not:c { __fontglobal_\l__font_name_tl }
-                    [ \tl_use:N \l__font_main_options_tl ]
-                    { \l__font_regular_tl }
-                  }
-              }
-              {
-                \cs_if_exist:NF \setCJKmainfont
-                  { \RequirePackage{xeCJK} }
-                \bool_if:NF \g__font_cjk_main_declared_bool
-                  {
-                    \use:x
-                      {
-                        \exp_not:N \setCJKmainfont
-                        [ \tl_use:N \l__font_main_options_tl ]
-                        { \l__font_regular_tl }
-                      }
-                    \bool_gset_true:N \g__font_cjk_main_declared_bool
-                  }
-                \__font_apply_cjk_fallback_family:n { \CJKrmdefault }
-                \clist_clear:N \l__font_unicode_blocks_clist
-              }
+            \exp_after:wN \__font_lua_interval:nn \l_tmpa_tl
+            \prop_gput:NnV \g__font_range_global_name_prop {##1} \l__font_name_tl
+            \prop_gput:Nnx \g__font_range_global_origin_prop {##1}
+              {\int_use:N \l__font_global_candidate_origin_int}
+            \seq_if_in:NnF \g__font_range_global_blocks_seq {##1}
+              {\seq_gput_right:Nn \g__font_range_global_blocks_seq {##1}}
           }
-          {
-            \use:x
-              {
-                \exp_not:N \newfontfamily
-                \exp_not:c { __fontglobal_\l__font_name_tl }
-                [ \tl_use:N \l__font_main_options_tl ]
-                { \l__font_regular_tl }
-              }
-          }
-        \__font_define_range_enter_command:
-        \clist_map_inline:Nn \l__font_unicode_blocks_clist
-          { \__font_register_range_global_block:n {##1} }
-        \__font_apply_sanskrit_akshara_breaks:
-        \int_gset:Nn \g__font_range_known_class_max_int
-          { \__font_interchar_class_max: }
-      }
-      {
-        \PackageError{font-defaults}
-          {Unicode-range~global~fonts~require~XeLaTeX}
-          {Compile~with~xelatex,~or~use~this~family~in~local~mode.}
       }
   }
-
 \cs_new_protected:Npn \__font_apply_declaration:
   {
     \tl_if_blank:VTF \l__font_regular_tl
       { \PackageError{font-defaults}{Missing~regular~field}{Set~regular~=...} }
       { }
 
+    \str_case:Vn \l__font_decl_writing_profile_tl
+      {
+        {egyptian}{\tl_set:Nn \l__font_special_module_tl {egyptian}}
+        {khitan-small}{\tl_set:Nn \l__font_special_module_tl {khitan_small}}
+      }
+    % Unnamed global declarations must not share a Lua registry slot.
+    \str_if_eq:VnT \l__font_scope_tl {global}
+      {
+        \tl_if_blank:VT \l__font_name_tl
+          { \tl_set_eq:NN \l__font_name_tl \l__font_decl_family_id_tl }
+        \tl_if_blank:VT \l__font_name_tl
+          { \tl_set:Nx \l__font_name_tl {global_\l__font_script_class_tl _\l__font_path_tl \l__font_regular_tl} }
+      }
     \__font_apply_core_defaults:
     \__font_validate_core_state:
     \__font_apply_script_hooks:
     \__font_apply_behavior_defaults:
     \__font_validate_behavior_state:
-    \__font_apply_script_line_breaking:
+    \str_if_eq:VnT \l__font_regular_tl {ShangguSerif-Regular.ttf}
+      {
+        \__font_optional_kai:N \l__font_italic_tl
+        \__font_optional_kai:N \l__font_bolditalic_tl
+      }
     \__font_resolve_style_fallbacks:
     \bool_set_false:N \l__font_use_latex_fallback_bool
     % MLModern is an NFSS Type1 package, not an OpenType fontspec resource.
@@ -1827,18 +1029,14 @@
         \__font_all_faces_exist:TF
           { }
           {
-            % In managed builds, soft fallback would bypass the special
-            % module and silently omit its script from request collection.
-            \cs_if_exist:NT \XSRBuildModeOverride
+            \exp_args:NnV \clist_if_in:nnT {egyptian,khitan_small} \l__font_special_module_tl
               {
-                \bool_lazy_or:nnT
-                  { \str_if_eq_p:Vn \l__font_special_module_tl { egyptian } }
-                  { \str_if_eq_p:Vn \l__font_special_module_tl { khitan_small } }
-                  {
-                    \msg_fatal:nnxx { font-defaults } { missing-renderer-font }
-                      { \l__font_special_module_tl } { \l__font_missing_face_tl }
-                  }
+                \msg_fatal:nnxx {font-defaults}{missing-renderer-font}
+                  {\l__font_special_module_tl}{\l__font_missing_face_tl}
               }
+            \str_if_eq:VnT \l__font_decl_family_id_tl {shanggu}
+              { \PackageWarning{impe}{Install~Full~or~configure~Shanggu,~LXGW~WenKai~TC~
+                  and~WenJin~under~the~catalog~font~root~or~select~another~Chinese~family} }
             \str_if_eq:VnTF \l__font_fallback_mode_tl { soft }
               {
                 \tl_if_blank:VTF \l__font_name_tl
@@ -1903,35 +1101,5 @@
 
 \NewDocumentCommand{\FontDeclareLocalDefault}{m}
   { \FontDeclare{scope=local,#1} }
-
-\cs_new_protected:Npn \__font_backfill_external_class:n #1
-  {
-    \seq_map_inline:Nn \g__font_range_global_blocks_seq
-      {
-        \prop_get:NnN \g__font_range_global_name_prop {##1} \l_tmpa_tl
-        \__font_set_range_transition:nnn {#1} {##1} { \l_tmpa_tl }
-      }
-  }
-
-\cs_new_protected:Npn \__font_refresh_late_interchar_classes:
-  {
-    \sys_if_engine_xetex:T
-      {
-        \int_set:Nn \l_tmpa_int { \__font_interchar_class_max: }
-        \int_compare:nNnT
-          { \l_tmpa_int } > { \g__font_range_known_class_max_int }
-          {
-            \int_step_inline:nnn
-              { \g__font_range_known_class_max_int + 1 }
-              { \l_tmpa_int }
-              { \__font_backfill_external_class:n {##1} }
-            \int_gset_eq:NN
-              \g__font_range_known_class_max_int
-              \l_tmpa_int
-          }
-      }
-  }
-
-\AtBeginDocument{\__font_refresh_late_interchar_classes:}
 
 \ExplSyntaxOff

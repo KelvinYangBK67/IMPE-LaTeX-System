@@ -1,4 +1,4 @@
-% !TeX program = xelatex
+% !TeX program = lualatex
 \documentclass{article}
 \usepackage{impe}
 \UseTemplateSet{
@@ -6,31 +6,31 @@
   fonts = {sanskrit,hindi}
 }
 
-\ExplSyntaxOn
-\tl_new:N \g__impe_test_route_stage_tl
-\cs_new_eq:NN
-  \__impe_test_original_sanskrit_enter:
-  \__font_enter_range_sanskrit_global:
-\cs_set_protected:Npn \__font_enter_range_sanskrit_global:
-  {
-    \bool_if:NF \l__font_local_override_bool
-      {
-        \typeout{IMPE-TEST-GLOBAL-ENTER-\tl_use:N \g__impe_test_route_stage_tl}
-      }
-    \__impe_test_original_sanskrit_enter:
-  }
-\ExplSyntaxOff
-
 \begin{document}
-\ExplSyntaxOn\tl_gset:Nn \g__impe_test_route_stage_tl {BEFORE}\ExplSyntaxOff
-संस्कृत
-
-\ExplSyntaxOn\tl_gset:Nn \g__impe_test_route_stage_tl {LOCAL}\ExplSyntaxOff
+\directlua{
+  luatexbase.add_to_callback("pre_shaping_filter",function(head)
+    for n in node.traverse_id(node.id("glyph"),head) do
+      if n.char>=0x900 and n.char<=0x97f then
+        local path=font.getfont(n.font).filename
+        local global=path:find("TiroDevanagariSanskrit")
+        if global then
+          texio.write_nl("log","IMPE-TEST-GLOBAL-ENTER-"..stage)
+        else
+          assert(path:find("NotoSerifDevanagari"),path)
+        end
+      end
+    end
+    return head
+  end,"impe.test.override")
+  stage="BEFORE"
+}
+संस्कृत\par
+\directlua{stage="LOCAL"}
 \HI{ह\typeout{IMPE-TEST-LOCAL-FONT:\fontname\font}िन्दी}
-\Font{hindi}{ह\typeout{IMPE-TEST-GENERIC-FONT:\fontname\font}िन्दी}
-
-\ExplSyntaxOn\tl_gset:Nn \g__impe_test_route_stage_tl {RESTORED}\ExplSyntaxOff
-संस्कृत
-\ExplSyntaxOn\tl_gset:Nn \g__impe_test_route_stage_tl {BOUNDARY}\ExplSyntaxOff
-Latin \HI{हिन्दी} Latin.
+\Font{hindi}{ह\typeout{IMPE-TEST-GENERIC-FONT:\fontname\font}िन्दी}\par
+\directlua{stage="RESTORED"}
+संस्कृत\par
+\directlua{stage="BOUNDARY"}
+Latin \HI{हिन्दी} Latin.\par
+\directlua{luatexbase.remove_from_callback("pre_shaping_filter","impe.test.override")}
 \end{document}

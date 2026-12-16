@@ -1,8 +1,10 @@
-% !TeX program = xelatex
+% !TeX program = lualatex
 \documentclass[11pt,lang=zh]{impeart}
 
 % 使用標準文件類別的 lang=zh 選項；中文用 Shanggu，拉丁文字用 Libertinus。
 \UseFont{libertinus}[global]
+\UseFonts{sanskrit,arabic}
+
 \setmonofont[
   BoldFont=lmmonolt10-bold.otf,
   ItalicFont=lmmono10-italic.otf,
@@ -24,15 +26,7 @@
      {請從 manual/zh 編譯，或在程式碼倉庫根目錄執行 scripts/build_manual.ps1。}}
 
 % SOURCE_DATE_EPOCH 固定時，保持生成的手冊可重現。
-\ifdefined\XeTeXversion
-  \special{pdf:trailerid [
-    <f2f1c967f3905e268855d68445d8351b>
-    <031bcc35a4934255e3bb21323efc4efc>
-  ]}
-\else\ifdefined\pdftrailerid
-  \expandafter\pdftrailerid\expandafter{IMPE-\IMPEVersion-manual-zh}
-\fi
-\fi
+\pdfvariable suppressoptionalinfo 512\relax
 
 \title{IMPE \LaTeX{} System}
 \subtitle{使用者手冊}
@@ -56,7 +50,7 @@
 
 \section{導論}
 
-IMPE \LaTeX{} System 是一套模組化 \XeLaTeX{} 框架，提供可重用的版面、字體路由、
+IMPE \LaTeX{} System 是一套模組化 LuaLaTeX{} 框架，提供可重用的版面、字體路由、
 多語排版與選用文件功能。
 
 IMPE 由三個可以獨立設定的部分組成：
@@ -69,10 +63,7 @@ IMPE 的一般用法刻意保持簡短。包裝類別可以先建立合理的文
 之後使用者再載入文件實際需要的額外字族或功能。若希望更明確地控制設定，也可在
 單一的 \verb|\UseTemplateSet| 呼叫中宣告相同的各個組件。
 
-\XeLaTeX{} 是 IMPE 的主要文件引擎。這項選擇使系統能依賴 Unicode 文字、
-OpenType 字體、\texttt{fontspec} 以及 \XeTeX{} 的字元間機制，同時保留熟悉的
-\LaTeX{} 文件模型。某些特殊的內部路徑在特定文字或渲染方式需要時可能會呼叫其他
-引擎，但一般 IMPE 文件預期以 \XeLaTeX{} 編譯。
+IMPE 使用 LuaLaTeX，由 HarfBuzz 配合所選 OpenType 字體處理 Unicode 文字。
 
 本手冊面向一般使用者。更詳細的子系統文件另行維護在程式碼
 倉庫的 \texttt{docs/} 目錄下。尤其是字體、版面、功能與系統文件，記錄了註冊欄位與
@@ -90,14 +81,14 @@ OpenType 字體、\texttt{fontspec} 以及 \XeTeX{} 的字元間機制，同時�
 \subsection{發行形式}
 
 IMPE 1.1.0 提供 \texttt{Full} 與 \texttt{Core} 兩種發行形式。兩者使用相同的核心
-\XeLaTeX{} 執行環境與標準文件類別，差別在於隨附字體及安裝程序。
+LuaLaTeX{} 執行環境與標準文件類別，差別在於隨附字體及安裝程序。
 
 \begin{description}
   \item[\texttt{Full}（完整包）]
-    包含核心、相容入口、XSR，以及經授權檢查且實際收入發行包的
+    包含核心、Lua 模組，以及經授權檢查且實際收入發行包的
     可再分發字體檔案。
   \item[\texttt{Core}（核心包）]
-    包含核心、相容入口、XSR 與安裝工具。所需字體可由
+    包含核心、Lua 模組 與安裝工具。所需字體可由
     \TeX{} Live、作業系統或使用者提供的字體檔案解析。
 \end{description}
 
@@ -111,7 +102,7 @@ IMPE 1.1.0 提供 \texttt{Full} 與 \texttt{Core} 兩種發行形式。兩者使
 \texttt{impe.sty}、\texttt{impeart.cls}、
 \texttt{impereport.cls}、\texttt{impebook.cls}
 和 \texttt{impebeamer.cls}。
-舊式 \texttt{\_zh}、\texttt{next*} 名稱屬相容入口。
+
 
 \begin{verbatim}
 # Windows：已解壓的發行包
@@ -125,33 +116,14 @@ sh ./install.sh
 sh ./scripts/install.sh
 \end{verbatim}
 
-Windows 安裝程式可使用 \texttt{-TexmfRoot} 和
-\texttt{-SkipXsrPython}；Unix 安裝程式可接受自訂 TEXMF 路徑。
+Windows 安裝程式可使用 \texttt{-TexmfRoot}，Unix 安裝程式可接受自訂 TEXMF 路徑。
 若安裝時未能更新 \TeX{} 檔名資料庫，可另外執行
 \texttt{mktexlsr}。透過 \TeX{} 發行版的套件管理器安裝時，
 則遵循該發行版的安裝流程。
 
-\subsection{XSR 與 Python 執行環境}
-
-IMPE 隨附 XSR \textbf{1.3}。完整包與核心包的安裝程式
-通常會為 XSR 建立獨立的 Python 虛擬環境，不會直接修改
-使用者的全域 Python 套件。動態埃及文排版、契丹小字堆疊、
-圖片字形處理可能需要 Python \textbf{3.11 以上}、
-\texttt{venv} 與 \texttt{pip}；首次安裝相依套件時也可能需要網路。
-
-如果只要安裝 \TeX{} 部分，可以略過 Python 環境設定：
-
-\begin{verbatim}
-# Windows
-.\scripts\install.ps1 -SkipXsrPython
-# Unix
-IMPE_SKIP_XSR_PYTHON=1 sh ./scripts/install.sh
-\end{verbatim}
-
-使用動態 XSR 功能時，需要允許 XeLaTeX 執行
-Shell Escape，或先行預處理 XSR 內容。渲染程式還必須能讀取
-實際 TTF／OTF 字體檔案；只有系統字體名稱不足以讓 Python
-取得字形輪廓。
+\subsection{編譯文件}
+請執行 \verb|lualatex main.tex| 或 \verb|latexmk -lualatex main.tex|。
+Lua 模組直接在引擎內運行。文獻與索引可能需要額外的編譯步驟。
 
 \subsection{字體資源與本機設定}
 
@@ -167,7 +139,7 @@ IMPE 會先嘗試已註冊的本機字體檔案，再向 \TeX{} 字體系統
 
 此命令也可在單一文件的導言區使用。
 一般字體解析失敗時，IMPE 可以警告並採用替代字體；
-XSR 則須取得所用字體的實體檔案。
+Lua 則須取得所用字體的實體檔案。
 
 \subsection{快速安裝檢查}
 
@@ -182,7 +154,7 @@ IMPE 已可使用。\LIB{Libertinus 局部文字。}
 \end{document}
 \end{verbatim}
 
-這項檢查針對一般 \XeLaTeX{} 編譯；XSR 和發行包另有測試。
+
 
 \section{快速開始}
 
@@ -211,7 +183,7 @@ IMPE 已可使用。\LIB{Libertinus 局部文字。}
 \end{document}
 \end{verbatim}
 
-這個類別已提供中文文章版面，以及 CMU、尙古字體等基礎字體。省略模式的
+這個類別已提供中文文章版面，以及 Libertinus、尙古字體等基礎字體。省略模式的
 \verb|\UseFont{libertinus}| 會遵循已註冊的自動行為：將 Libertinus 註冊為明確的全域拉丁字體候選，
 同時提供局部命令 \verb|\LIB|；\verb|\UseFeatures| 則啟用兩個選用功能模組。
 其餘部分都是一般的 \LaTeX{}。
@@ -300,14 +272,12 @@ IMPE 也可以作為套件載入到標準 \LaTeX{} 類別之下：
 \texttt{en\_book}、\texttt{beamer}；
 中文則為 \texttt{zh\_doc}、
 \texttt{zh\_report}、\texttt{zh\_book}、
-\texttt{beamer\_zh}。英文預設字體包含 CMU；
+\texttt{beamer\_zh}。英文預設字體包含 Libertinus；
 中文另加尙古字體。使用者明確指定的字體可覆寫類別預設。
 
 一般類別選項，如 \texttt{12pt}、\texttt{twoside}
 及 Beamer 的 \texttt{aspectratio=169}，
-會傳給底層標準類別。舊式 \texttt{impe*\_zh}
-與 \texttt{next*} 類別仍可使用，但屬相容入口；
-詳見第~\ref{sec:compatibility} 節。
+會傳給底層標準類別。
 
 \subsection{直接使用 \texttt{impe.sty}}
 
@@ -397,14 +367,14 @@ IMPE 的範本由可重用的元件組成。某個版面可以與不同字體選
 例如，下列兩組宣告透過相同範本介面組合出兩份相當不同的文件：
 
 \begin{verbatim}
-% 英文文章：類別已提供 en_doc 和 CMU
+% 英文文章：類別已提供 en_doc 和 Libertinus
 \documentclass{impeart}
 \UseTemplateSet{
   fonts = {libertinus},
   features = {math,hyperlinks}
 }
 
-% 中文書籍：類別已提供 zh_book、CMU 與 Shanggu
+% 中文書籍：類別已提供 zh_book、Libertinus 與 Shanggu
 \documentclass[lang=zh]{impebook}
 \UseTemplateSet{
   fonts = {sanskrit,tibetan},
@@ -439,7 +409,7 @@ IMPE 提供兩種公開字體選擇方式：簡單的已註冊字體預設，
 
 第一個命令既提供 \verb|\LIB|，也把 Libertinus
 註冊為使用者明確指定的全域拉丁字體候選。
-因此，它可以取代文件類別預設的 CMU。
+此時 Libertinus 具有使用者指定的優先級。
 \texttt{[local]} 只建立局部設定；
 \texttt{[global]} 明確要求全域模式。
 \verb|\UseLocalFont|、\verb|\UseGlobalFont|
@@ -517,7 +487,23 @@ Unicode 範圍及文字處理方式，字體資源決定字形來源；
 
 \subsection{全域優先級與缺字回退}
 
-標準類別預設 CMU；選用 \texttt{lang=zh} 時另有尙古字體。
+標準類別預設 Libertinus；選用 \texttt{lang=zh} 時另有尙古字體。
+這兩個系列以 SIL OFL 1.1 授權，便於跨平台發行及文件嵌入。
+尙古字體保留傳承字形，斜體使用霞鶩文楷 TC。數學字體設定維持原樣。
+Full 包含這些字體。Core 使用者可安裝 TeX Live 的
+\texttt{libertinus-fonts}，並在字體根目錄的 \texttt{shanggu/}
+放置尙古與文楷 TC，並將文津三個平面放在 \texttt{wenjin/}，或指定其他中文字體。若要恢復 1.1.5 的西文字體，
+請在其他全域字體宣告前使用 \verb|\UseFont{cmu}[global]|。
+
+中文預設只從尙古備援至文津，仍缺字時會提示。
+文楷 TC 使用 Regular 與 Medium。若其中一字缺失，同段落同一斜體範圍的
+中文改用原字號的 95\% 正體，粗斜體使用尙古粗體。文津只有常規字重。
+相鄰的斜體命令、巢狀字重及獨立盒子分開判斷。西文斜體與數學不變。
+右起書寫與對齊可分別設定。載入阿拉伯文字體後，以下示例將短句靠右。
+\begin{verbatim}
+{\raggedleft \AR{...}\par}
+\end{verbatim}
+
 \emph{使用者明確指定的全域字體優先於類別預設}。
 在同一優先級內，若多套拉丁字體競爭主字體位置，
 通常由最先註冊者取得。中文、日文、朝鮮文的
@@ -529,14 +515,14 @@ Unicode 範圍及文字處理方式，字體資源決定字形來源；
 
 這個例子裏，CMU 是第一套明確指定的拉丁主字體，
 後面的 Libertinus 不會自動取代它；
-但 \verb|\UseFont{libertinus}| 可以優先於類別隱含的 CMU。
+只有類別預設時，\verb|\UseFont{cmu}[global]| 則可改用舊版的西文字體。
 
 自動逐字形缺字回退目前用於 CJK 字體。
-IMPE 透過 xeCJK 檢查「襯線／無襯線」、
+IMPE 檢查「襯線／無襯線」、
 「常規／粗體」、「正體／斜體」所組成的
 $2\times2\times2$ 樣式矩陣；
-先在目前字體資源中尋找，再查找同一書寫系統設定檔、
-最後查找其他 CJK 設定檔的已註冊資源。
+先在目前字體資源中尋找，再查找同一書寫系統設定檔的已註冊資源。
+中文、日文與韓文各自備援。
 使用者明確註冊的字體排在類別隱含字體之前；
 後續載入的資源亦會更新回退鏈。
 
@@ -550,7 +536,7 @@ $2\times2\times2$ 樣式矩陣；
 其餘文字仍沿用原有字體。局部命令在其參數內優先，
 結束後恢復原有全域路由。
 
-CJK 使用 xeCJK 的主要、無襯線與等寬字體通道。
+CJK 使用 IMPE 的主要、無襯線與等寬字體通道。
 共用漢字保留文件已選定的 CJK 字體，
 假名與諺文可各自選擇字體範圍。
 若要顯示日本漢字或朝鮮漢字的字形，
@@ -560,43 +546,21 @@ CJK 使用 xeCJK 的主要、無襯線與等寬字體通道。
 \subsection{shaping、斷行與書寫方向}
 
 印度系文字、阿拉伯文等複雜文字的 OpenType shaping，
-由 \XeTeX{} 和所用字體負責。
+由 LuaTeX{} 和所用字體負責。
 IMPE 提供相應的文字與語言設定，以及梵語天城文的音節斷行、
 藏文按音節分隔點斷行、泰文依詞典斷行等處理。
 需要由右至左書寫的文字也有對應設定。
 蒙古文、滿文和回鶻文支援局部旋轉直排，
 與整頁書寫方向的變更不同。
 
-\subsection{XSR 1.3：埃及文、契丹小字與圖片字形}
-
-IMPE 隨附 XSR 1.3，提供埃及文組合排版、
-契丹小字堆疊與行內圖片字形功能。
-相關文字由各自的字體預設啟用；圖片字形
-則由獨立的 \texttt{glyphs} 功能載入。
-
-\begin{description}
-  \item[埃及文]
-    先載入 \verb|\UseFont{egyptian}|，
-    再使用對應的 Unicode 組合控制字元或
-    \verb|\IMPEEgyptianText{...}|。
-  \item[契丹小字]
-    載入 \verb|\UseFont{khitan_small}| 後，
-    使用 \verb|\KHS{...}| 進行原生 XSR 堆疊。
-    亦保留 \verb|\KHSstack| 與 \verb|\KHSstackblock|。
-    原有字簇分隔符與 U+16FE4 填充符會保留；
-    堆疊高度不同時會在文字行內對齊。
-  \item[圖片字形]
-    使用 \verb|\UseFeature{glyphs}| 載入功能，
-    以 \verb|\IMPEGlyphRegister| 註冊圖像檔案，
-    再以 \verb|\IMPEGlyph| 插入文字行。
-\end{description}
-
-動態渲染需要 Python 執行環境、
-XeLaTeX Shell Escape 或 XSR 預處理，
-以及可讀取的字體與圖像檔案。
-XSR 可透過 PDF 的 \texttt{/ActualText}
-保留埃及文組合和契丹小字字簇原本的線性 Unicode 序列；
-實際複製結果仍視 PDF 閱讀器而定。
+\subsection{埃及文、契丹小字與圖片字形}
+以 \verb|\UseFonts{egyptian,khitan_small}| 啟用自動路由。
+\verb|\EG| 用於線性埃及文，\verb|\IMPEEgyptianText| 用於組合排版，
+\verb|\KHS| 用於契丹小字字簇。每段聖書文只使用一種輸入文法。
+PDF 的 ActualText 記錄原始序列，複製結果仍視閱讀器而定。
+以 \verb|\UseFeature{glyphs}| 載入字形功能，再用
+\verb|\IMPEGlyphRegister{標籤}{路徑}| 註冊 SVG、PNG、JPEG 或 PDF。
+\verb|\IMPEGlyphSetup{breakable=true}| 允許在相鄰字形之間換行。
 
 \subsection{更多字體文件}
 
@@ -626,11 +590,13 @@ IMPE 提供可直接使用的出版版面，作者需要細部修改時，
     Madrid 主題的 4:3 簡報版面。
 \end{description}
 
+\begingroup\emergencystretch=4em
 文章與報告都有自己的 A4 版心和文字設定。
 另提供 \texttt{beamer\_clean} 與
 \texttt{beamer\_clean\_zh}，供需要簡潔型簡報的人選用。
 要製作寬螢幕簡報，可設定原生類別選項
-\texttt{aspectratio=169}。
+\texttt{aspectratio=169}。\par
+\endgroup
 
 \subsection{原生版面調整與局部設定}
 
@@ -679,7 +645,7 @@ IMPE 也提供 \verb|\LayoutSetup| 和 \verb|\LayoutSet|
   \item[\texttt{image}] 圖片、圖說與子圖。
   \item[\texttt{drawing}] TikZ／PGF、\texttt{pgfplots}
     （相容版本 1.18）和 \texttt{forest}。
-  \item[\texttt{glyphs}] 以 XSR 註冊並插入行內圖片字形。
+  \item[\texttt{glyphs}] 以 Lua 註冊並插入行內圖片字形。
   \item[\texttt{headers}] 使用 \texttt{fancyhdr} 設定頁眉。
 \end{description}
 
@@ -703,12 +669,14 @@ IMPE 也提供 \verb|\LayoutSetup| 和 \verb|\LayoutSet|
 \UseFeature{math}
 \end{verbatim}
 
+\begingroup\emergencystretch=4em
 \texttt{citations} 使用原生 \texttt{biblatex}，
 因此可照常使用 \verb|\addbibresource|、
 \verb|\textcite|、\verb|\parencite|、
 \verb|\printbibliography| 等命令。
 \verb|\UseCitationStyle| 可以設定 APA、GB/T 7714、
-數字式及作者—年份式等引文樣式。
+數字式及作者—年份式等引文樣式。\par
+\endgroup
 
 \subsection{以原生命令建立索引}
 
@@ -744,7 +712,7 @@ IMPE 所建立的預設索引可在輸出目錄使用：
 texindy -L english -C utf8 -M <job>-impe <job>.idx
 \end{verbatim}
 
-完成索引處理後，再執行兩次 \XeLaTeX{}。
+完成索引處理後，再執行兩次 LuaLaTeX{}。
 
 \subsection{表格、圖片、繪圖與行內字形}
 
@@ -785,53 +753,9 @@ texindy -L english -C utf8 -M <job>-impe <job>.idx
 詳見 \texttt{docs/FEATURES.md}。
 
 \section{相容性與遷移}\label{sec:compatibility}
-
-新文件統一使用 \texttt{impe.sty}、
-\texttt{impeart}、\texttt{impereport}、
-\texttt{impebook}、\texttt{impebeamer}，
-中文以 \texttt{lang=zh} 選擇設定。
-既有的 \texttt{impeart\_zh}、\texttt{impereport\_zh}、
-\texttt{impebook\_zh}、\texttt{impebeamer\_zh}
-分別等同於對應的標準類別加上 \texttt{lang=zh}；
-\texttt{next*} 舊類別及 \texttt{nextsystem.sty}
-亦繼續作為相容入口。
-
-原有 \verb|\UseFont| 識別碼、局部字體縮寫及
-\texttt{[local]}／\texttt{[global]} 模式仍受支援；
-新的書寫系統設定檔與字體資源介面提供另一種組合方式。
-
-索引以 \verb|\index| 等原生命令為推薦方式。
-原有 \verb|\Term| 和 \verb|\IndexTitle|
-保留其格式與首次出現規則；
-一般 \verb|\index| 則能對每次出現的位置建立標記。
-需要真正的術語表時，可以直接使用
-\texttt{glossaries-extra}。
-
-舊式 \texttt{TableInlineFit}、\texttt{TableLong}、
-\texttt{TableBook}、\texttt{TableBookX}、
-\texttt{TableBookNotes}、\texttt{NiceBooktable*}、
-\texttt{OneImage}、\texttt{OneImageInline}、
-\texttt{PanelFigure}、\verb|\Panel| 等介面均保留。
-新文件優先使用 \LaTeX{} 的原生表格、圖片與子圖語法；
-\texttt{ExampleBlock} 也仍可供舊稿使用。
-
-若要還原 1.0.5 的版面參數，可在標準類別之後使用
-\verb|\UseLegacyLayout|：
-
-\begin{verbatim}
-\documentclass[lang=zh]{impebook}
-\UseLegacyLayout
-\end{verbatim}
-
-舊式的 \texttt{report} 及 \texttt{legacy\_*}
-版面識別碼仍可使用。相容性保留的是公開命令與設定；
-字體或版式更新後，分頁可能有所改變。
-
-直接安裝程式能辨識 \texttt{tex/latex/nextsystem/}
-下的 0.1.x 系列安裝，並將目前套件放到
-\texttt{tex/latex/impe/}。遷移時會保留既有的使用者檔案，
-在適當情況下轉移本機設定，並清理已識別的舊套件檔案。
-新的本機設定檔案應使用 \texttt{impe.local.tex}。
+中文書籍可使用 \verb|\documentclass[lang=zh]{impebook}|。
+版面採用類別預設值或明確指定參數。表格、圖片和索引改用原生命令。
+1.1.5 的介面對照見 \texttt{docs/migration/audit.md}。
 
 \section{套件結構與擴充點}
 
@@ -932,10 +856,12 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 
 \subsection{標準文件類別與語言選項}
 
+\begingroup\raggedright
 四個標準類別可使用 \texttt{lang=en}（預設）
 或 \texttt{lang=zh}。例如，
 \verb|\documentclass[lang=zh]{impeart}|
-即可建立中文文章。
+即可建立中文文章。\par
+\endgroup
 
 \begin{longtable}{@{}p{0.25\linewidth}p{0.33\linewidth}p{0.34\linewidth}@{}}
 \toprule
@@ -946,10 +872,10 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \textbf{類別} & \textbf{英文預設} & \textbf{\texttt{lang=zh} 時} \\
 \midrule
 \endhead
-\texttt{impeart} & \texttt{en\_doc}；A4；CMU & \texttt{zh\_doc}；A4；CMU 與尙古字體 \\
-\texttt{impereport} & \texttt{en\_report}；A4；CMU & \texttt{zh\_report}；A4；CMU 與尙古字體 \\
-\texttt{impebook} & \texttt{en\_book}；B5；CMU & \texttt{zh\_book}；B5；CMU 與尙古字體 \\
-\texttt{impebeamer} & \texttt{beamer}；Madrid 4:3；CMU & \texttt{beamer\_zh}；Madrid 4:3；CMU 與尙古字體 \\
+\texttt{impeart} & \texttt{en\_doc}；A4；Libertinus & \texttt{zh\_doc}；A4；Libertinus 與尙古字體 \\
+\texttt{impereport} & \texttt{en\_report}；A4；Libertinus & \texttt{zh\_report}；A4；Libertinus 與尙古字體 \\
+\texttt{impebook} & \texttt{en\_book}；B5；Libertinus & \texttt{zh\_book}；B5；Libertinus 與尙古字體 \\
+\texttt{impebeamer} & \texttt{beamer}；Madrid 4:3；Libertinus & \texttt{beamer\_zh}；Madrid 4:3；Libertinus 與尙古字體 \\
 \bottomrule
 \end{longtable}
 
@@ -1032,7 +958,7 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \texttt{en\_report}、\texttt{zh\_report} & 獨立的 A4 報告版面。 \\
 \texttt{en\_book}、\texttt{zh\_book} & ISO B5 書籍版面。 \\
 \texttt{beamer}、\texttt{beamer\_zh} & Madrid 4:3 簡報。 \\
-\texttt{beamer\_clean}、\texttt{beamer\_clean\_zh} & 選用的簡潔型簡報。 \\
+\texttt{beamer\_clean}、\allowbreak\texttt{beamer\_clean\_zh} & 選用的簡潔型簡報。 \\
 \texttt{\string\LayoutSetup}、\texttt{\string\LayoutSet} & 調整版面參數。 \\
 \texttt{LayoutScope} & 設定局部段落參數。 \\
 \texttt{\string\HeaderStyle}、\texttt{\string\HeaderTitle} & 選擇頁眉樣式及短題。 \\
@@ -1065,9 +991,11 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \bottomrule
 \end{longtable}
 
-埃及文和契丹小字的 XSR 排版，
+\begingroup\raggedright
+埃及文和契丹小字的 Lua 排版，
 分別使用 \verb|\UseFont{egyptian}|
-與 \verb|\UseFont{khitan_small}| 載入相應文字功能。
+與 \verb|\UseFont{khitan_small}| 載入相應文字功能。\par
+\endgroup
 
 \subsection{已註冊字體預設及局部縮寫（59 項）}
 
@@ -1121,8 +1049,8 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \texttt{syriac} & L & \texttt{\string\SY} & 敘利亞文 \\
 \texttt{syriac\_eastern} & L+R & \texttt{\string\SYE} & 東敘利亞文，支援範圍路由 \\
 \texttt{kharosthi} & L & \texttt{\string\KH} & 佉盧文 \\
-\texttt{egyptian} & L & \texttt{\string\EG} & 埃及文與 XSR 組合排版 \\
-\texttt{khitan\_small} & L & \texttt{\string\KHS} & 契丹小字與 XSR 堆疊 \\
+\texttt{egyptian} & L & \texttt{\string\EG} & 埃及文與 Lua 組合排版 \\
+\texttt{khitan\_small} & L & \texttt{\string\KHS} & 契丹小字與 Lua 堆疊 \\
 \texttt{pahlavi\_parthian} & L+R & \texttt{\string\PAR} & 碑銘安息文 \\
 \texttt{pahlavi\_inscriptional} & L+R & \texttt{\string\PAH} & 碑銘缽羅婆文 \\
 \texttt{pahlavi\_psalter} & L & \texttt{\string\PSP} & 詩篇缽羅婆文 \\
@@ -1416,72 +1344,18 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 選用的位移量預設為 \texttt{0pt}。
 埃及文另有 \verb|\EG|、
 \verb|\IMPEEgyptianText|；
-契丹小字可使用 \verb|\KHS|、
-\verb|\KHSstack|、\verb|\KHSstackblock|。
-
-\subsection{相容類別、版面與功能名稱}
-
-以下名稱保留供既有文件繼續使用；
-新文件優先採用本附錄前面所列的標準入口。
-
-\begin{longtable}{@{}p{0.44\linewidth}p{0.46\linewidth}@{}}
-\toprule
-\textbf{相容名稱} & \textbf{現行推薦寫法} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{相容名稱} & \textbf{現行推薦寫法} \\
-\midrule
-\endhead
-\texttt{impeart\_zh} & \texttt{impeart} 加 \texttt{lang=zh} \\
-\texttt{impereport\_zh} & \texttt{impereport} 加 \texttt{lang=zh} \\
-\texttt{impebook\_zh} & \texttt{impebook} 加 \texttt{lang=zh} \\
-\texttt{impebeamer\_zh} & \texttt{impebeamer} 加 \texttt{lang=zh} \\
-\texttt{nextart}、\texttt{nextreport}、\texttt{nextbook}、\texttt{nextbeamer} & 對應的標準 \texttt{impe*} 類別 \\
-\texttt{next*\_zh} & 對應的標準類別加 \texttt{lang=zh} \\
-\texttt{nextsystem.sty} & \texttt{impe.sty} \\
-\bottomrule
-\end{longtable}
-
-舊式版面識別碼 \texttt{report}、\texttt{legacy\_*}，
-還原版面的 \verb|\UseLegacyLayout|，
-以及功能別名 \texttt{bib}、\texttt{header}、
-\texttt{lists\_envs} 仍受支援。
-
-\subsection{保留的舊式功能輔助介面}
-
-下列命令仍可供既有稿件使用；
-新文件建議優先使用相應套件的原生命令：
-
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.43\linewidth}>{\raggedright\arraybackslash}p{0.50\linewidth}@{}}
-\toprule
-\textbf{舊式介面} & \textbf{用途} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{舊式介面} & \textbf{用途} \\
-\midrule
-\endhead
-\shortstack[l]{\texttt{\string\Term[options]\{display\}}\\\texttt{[description]}} & 首次出現時加粗並建立舊式術語索引。 \\
-\texttt{\string\IndexTitle} & 設定原有預設索引標題。 \\
-\texttt{TableInlineFit}、\texttt{TableLong} & 舊式表格環境。 \\
-\shortstack[l]{\texttt{TableBook*}、\\\texttt{NiceBooktable*}} & 書籍式表格與表下注記。 \\
-\shortstack[l]{\texttt{OneImage*}、\texttt{PanelFigure*}、\\\texttt{\string\Panel}} & 圖片及多圖版輔助命令。 \\
-\texttt{ExampleBlock} & 舊式範例區塊。 \\
-\bottomrule
-\end{longtable}
-
-其他舊式欄位設定與圖片參數見
-\texttt{docs/FEATURES.md}。
+契丹小字使用 \verb|\KHS|。
 
 \subsection{進階擴充介面}
 
+\begingroup\raggedright
 開發者可透過 \verb|\FontRegisterFamily|、
 \verb|\LayoutPresetRegister| 和
 \verb|\LayoutPresetDeclare| 註冊新的字體或版面。
 詳細資料見 \texttt{docs/FONTS.md}、
 \texttt{docs/LAYOUTS.md}、
-\texttt{docs/SYSTEM.md} 及 \texttt{docs/EXTENDING.md}。
+\texttt{docs/SYSTEM.md} 及 \texttt{docs/EXTENDING.md}。\par
+\endgroup
 
 \section{展示冊}\label{app:showcase}
 
@@ -1497,8 +1371,8 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \clearpage
 \pagestyle{empty}
 \IfFileExists{\IMPEShowcaseFile}
-  {\includepdf[pages=1-3]{\IMPEShowcaseFile}%
-   \includepdf[pages=4-6,landscape=true]{\IMPEShowcaseFile}%
+  {\includepdf[pages=1-2]{\IMPEShowcaseFile}%
+   \includepdf[pages=3-6,landscape=true]{\IMPEShowcaseFile}%
    \includepdf[pages=7-]{\IMPEShowcaseFile}}
   {\PackageError{impe-manual}
      {缺少必要的程式碼倉庫資源 ../showcase/impe-showcase.pdf}

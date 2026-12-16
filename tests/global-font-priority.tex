@@ -16,11 +16,11 @@
 \int_compare:nNnF {\g__font_latin_main_origin_int} = {2}
   { \PackageError{impe-test}{Class~default~was~not~overridden~by~user}{} }
 \ExplSyntaxOff
-% Promote the preloaded CMU explicitly; it must *not* jump ahead of A/B.
-\UseGlobalFont{cmu}
+% Promote the preloaded Libertinus explicitly; it must *not* jump ahead of A/B.
+\UseGlobalFont{libertinus}
 \ExplSyntaxOn
 \str_if_eq:eeF {\g__font_latin_main_resource_tl} {lmroman10-regular.otf}
-  { \PackageError{impe-test}{Promoted~CMU~reordered~existing~user~fonts}{} }
+  { \PackageError{impe-test}{Promoted~Libertinus~reordered~existing~user~fonts}{} }
 \ExplSyntaxOff
 
 \UseWriting{[file=FandolHei-Regular.otf]chinese}

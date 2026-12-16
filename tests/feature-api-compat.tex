@@ -1,11 +1,11 @@
 % Regression: native feature stacks and retained 1.x convenience interfaces.
 \documentclass{impeart}
-\UseFeatures{math,tables,image,lists_envs,headers,hyperlinks}
+\UseFeatures{math,tables,image,headers,hyperlinks}
 \title{Feature API Compatibility}
 \SetInlineMathStyle{text}
 \begin{document}
 \maketitle
-\section{Native and legacy interfaces}\label{sec:compat}
+\section{Native interfaces}\label{sec:compat}
 Native inline math: $a+b=c$. \SetInlineMathStyle{display}
 Display-style inline math: $\frac12$. \SetInlineMathStyle{text}
 
@@ -20,21 +20,10 @@ native & package syntax remains usable\\
 \end{tabularx}
 \caption{Native table}\label{tab:native}
 \end{table}
-\begin{TableBook}{ll}{Legacy table}{tab:legacy}
-A & B\\
-\midrule
-C & D\\
-\end{TableBook}
-\begin{ExampleBlock}
-Legacy italic example block remains available.
-\end{ExampleBlock}
-\begin{OneImage}[htbp][0.25\linewidth][0.25\textheight]
-  {manual/showcase/impe-showcase.pdf}[Legacy image][fig:legacy]
-\end{OneImage}
-\begin{PanelFigure}[2][height=0.12\textheight]{Legacy panels}[fig:panels]
-  \Panel{manual/showcase/impe-showcase.pdf}[Panel 1][fig:p1]
-  \Panel[height=0.08\textheight]{manual/showcase/impe-showcase.pdf}[Panel 2][fig:p2]
-\end{PanelFigure}
+\begin{figure}
+\includegraphics[width=.25\linewidth]{manual/showcase/impe-showcase.pdf}
+\caption{Native image}\label{fig:native}
+\end{figure}
 \makeatletter
 % Preserve even explicit dotted target names supplied by the document.
 \MakeLinkTarget*{manual.custom.target}
@@ -57,6 +46,6 @@ Legacy italic example block remains available.
 }
 \makeatother
 Cross references: \autoref{sec:compat}, \autoref{tab:native},
-\autoref{fig:legacy}. Normal footnote.\footnote{Bidirectional paper footnote.}
+\autoref{fig:native}. Normal footnote.\footnote{Bidirectional paper footnote.}
 \typeout{IMPE-TEST-FEATURE-API-COMPAT-PASS}
 \end{document}

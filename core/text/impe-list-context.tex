@@ -1,6 +1,7 @@
 \RequirePackage{etoolbox}
 \makeatletter
 \ExplSyntaxOn
+\bool_new:N \l__bidi_label_bool
 \bool_new:N \l__impe_list_active_bool
 \bool_new:N \l__impe_list_rtl_bool
 \cs_new_protected:Npn \__impe_list_capture:
@@ -9,25 +10,23 @@
     \if@RTL\bool_set_true:N \l__impe_list_rtl_bool
     \else:\bool_set_false:N \l__impe_list_rtl_bool\fi:
   }
+\cs_new_protected:Npn \IMPELabelBox
+  { \bool_if:NTF \l__impe_list_rtl_bool {\hbox~dir~TRT~}{\hbox~dir~TLT~} }
 \cs_new_protected:Npn \__impe_list_label:n #1
   {
     \bool_if:NTF \l__impe_list_active_bool
       {
-        \hbox
+        \IMPELabelBox
           {
-            \__bidi_push_paragraph:
             \bool_set_true:N \l__bidi_label_bool
             % Only this horizontal list owns the label's direction frame.
             % The token registers are local to the label's TeX group.
             \everyhbox\expandafter{\the\everyhbox\bool_set_false:N \l__bidi_label_bool}
             \everyvbox\expandafter{\the\everyvbox\bool_set_false:N \l__bidi_label_bool}
             \bool_if:NTF \l__impe_list_rtl_bool
-              {\__bidi_set_base:n {rtl}\__engine_bidi_begin_r:}
-              {\__bidi_set_base:n {ltr}}
+              {\textdir TRT~}
+              {\textdir TLT~}
             #1
-            \__bidi_end_paragraph:
-            \bool_if:NT \l__impe_list_rtl_bool {\__engine_bidi_end_r:}
-            \__bidi_pop_paragraph:
           }
       }
       {#1}
@@ -57,8 +56,8 @@
     \hbox to 0pt
       {
         \str_if_eq:nnTF {#1}{rtl}
-          {\__engine_bidi_begin_r:\box\@labels\__engine_bidi_end_r:}
-          {\__engine_bidi_begin_l:\box\@labels\__engine_bidi_end_l:}
+          {\textdir TRT~\box\@labels}
+          {\textdir TLT~\box\@labels}
         \hss
       }
     \kern-\linewidth
@@ -86,17 +85,8 @@
         \parshape 1~\l__impe_list_direction_left_dim \l__impe_list_direction_width_dim
       }
   }
-\sys_if_engine_xetex:T
-  {
     \clist_map_inline:nn {enumerate,itemize,description}
       {\AddToHook{env/#1/begin}[impe/list-context]{\__impe_list_capture:}}
-    % A forced line break has trailing stretch glue. Keep that glue in
-    % the paragraph base so an opposite-direction run cannot absorb it.
-    \AddToHook{cmd/@gnewline/before}[impe/list-context]
-      {
-        \mode_if_horizontal:T
-          {\mode_if_inner:F {\bool_if:NT \g__bidi_auto_paragraph_bool {\__bidi_end_run:}}}
-      }
     \clist_map_inline:nn {RTL,LTR}
       {
         \AddToHook{cmd/#1/before}[impe/list-context]{\__impe_list_save_line_shape:}
@@ -104,6 +94,11 @@
       }
     \AddToHook{begindocument/end}[impe/list-context]
       {
+        % The negative label skips and the body must use the same
+        % logical start edge, even when the surrounding box is LTR.
+        \patchcmd{\@item}{\setbox\@labels\hbox}
+          {\setbox\@labels\IMPELabelBox}
+          {}{\PackageWarningNoLine{impe}{Cannot~adapt~the~label~direction}}
         \patchcmd{\@item}{\makelabel}{\IMPEInternalListLabel}{}
           {\PackageWarningNoLine{impe}{Cannot~adapt~the~LaTeX~list~label~box}}
         \patchcmd{\@item}{\box\@labels}{\IMPEInternalPlaceListLabel}{}
@@ -113,7 +108,6 @@
             \patchcmd{\enit@boxitem}{\makelabel}{\IMPEInternalListLabel}{}
               {\PackageWarningNoLine{impe}{Cannot~adapt~the~enumitem~inline~label~box}}
           }
-      }
   }
 \cs_new_protected:Npn \IMPEInternalDeferNumberFormat
   { \cs_set_protected:Npn \__impe_format_number:nn { } }

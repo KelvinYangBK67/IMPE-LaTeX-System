@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = "Stop"
 $TestRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $TestRoot
-$BuildRoot = Join-Path $TestRoot "build"
+$BuildRoot = Join-Path $TestRoot "build-lua"
 $VersionFile = Join-Path $RepoRoot "VERSION"
 $Version = (Get-Content -LiteralPath $VersionFile -Raw -Encoding UTF8).Trim()
 if ($Version -notmatch '^\d+\.\d+\.\d+$') {
@@ -53,18 +53,18 @@ if ($RunFormalReleaseChecks) {
 }
 
 if (Test-Path $BuildRoot) {
-    if ([IO.Path]::GetFullPath($BuildRoot) -ne [IO.Path]::GetFullPath((Join-Path $RepoRoot 'tests/build'))) {
+    if ([IO.Path]::GetFullPath($BuildRoot) -ne [IO.Path]::GetFullPath((Join-Path $RepoRoot 'tests/build-lua'))) {
         throw "Unsafe regression build directory: $BuildRoot"
     }
     Remove-Item -Recurse -Force $BuildRoot
 }
 New-Item -ItemType Directory -Force -Path $BuildRoot | Out-Null
 
-$xelatex = Get-Command xelatex -ErrorAction Stop
+$lualatex = Get-Command lualatex -ErrorAction Stop
 $oldTexInputs = $env:TEXINPUTS
 $texInputSeparator = [IO.Path]::PathSeparator
 $portableRepoRoot = $RepoRoot.Replace([char]92, [char]47)
-$testTexInputs = "$portableRepoRoot/package//$texInputSeparator$portableRepoRoot//$texInputSeparator"
+$testTexInputs = "$portableRepoRoot/package//$texInputSeparator$portableRepoRoot/$texInputSeparator"
 
 if ($PublicFonts) {
     Write-Host "Preparing a CI-safe font fixture from TeX Live's Latin Modern font..."
@@ -93,7 +93,7 @@ if ($PublicFonts) {
     New-Item -ItemType Directory -Force -Path $publicFontRoot, $publicInputRoot | Out-Null
 
     $publicFontFamilies = @(
-        "cmu", "shanggu", "korean", "sanskrit", "hindi", "armenian",
+        "cmu", "shanggu", "mongolian", "korean", "sanskrit", "hindi", "armenian",
         "tamil", "georgian", "tibetan", "arabic", "aramaic", "hebrew",
         "syriac", "avestan", "phoenician", "samaritan", "sogdian", "thai",
         "coptic", "glagolitic", "runic", "cuneiform"
@@ -123,6 +123,7 @@ if ($PublicFonts) {
             $body,
             '(?m)^\s*(?:regular|bold|italic|bolditalic|sans|sansbold|sansitalic|sansbolditalic|mono|monobold)\s*=\s*(?<name>[^,\r\n]+?)\s*,?\s*$'
         ) | ForEach-Object { $_.Groups["name"].Value.Trim() } | Sort-Object -Unique)
+        if ($familyId -eq "shanggu") { $fontNames += "ZhuqueFangsong-Regular.ttf" }
         if ($fontNames.Count -eq 0) {
             throw "Public-font fixture found no font files for catalog family: $familyId"
         }
@@ -136,12 +137,21 @@ if ($PublicFonts) {
             }
             New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
             $familyFontSource = if ($familyId -eq "thai") { $publicThaiFontSource } else { $publicFontSource }
+            if ($familyId -eq "shanggu") {
+                $familyFontSource = Join-Path $RepoRoot "tests/build/NotoSerifCJKtc-Regular.otf"
+                if (!(Test-Path $familyFontSource)) {
+                    $familyFontSource = Join-Path $RepoRoot "assets/fonts/shanggu/ShangguSerif-Regular.ttf"
+                }
+            }
             foreach ($fontName in $fontNames) {
+                if ($familyId -eq "cmu") { $familyFontSource = (& $kpsewhich.Source $fontName).Trim() }
                 Copy-Item -LiteralPath $familyFontSource -Destination (Join-Path $targetDir $fontName) -Force
             }
         }
     }
 
+    # Real script coverage for verbatim examples in the manuals. Keep the
+    # regression fonts above unchanged until after the ordinary PDF checks.
     $portablePublicFontRoot = $publicFontRoot.Replace([char]92, [char]47)
     Set-Content -LiteralPath (Join-Path $publicInputRoot "impe.local.tex") `
         -Encoding UTF8 `
@@ -177,7 +187,6 @@ Copy-Item -LiteralPath ((& kpsewhich lmsans10-regular.otf).Trim()) `
 try {
     $tests = @(
         "canonical-entry",
-        "legacy-entry",
         "font-mode-aliases",
         "rtl-writing-model",
         "rtl-auto-runs",
@@ -191,10 +200,8 @@ try {
         "usewriting-api",
         "global-font-priority",
         "usewriting-local-first-use",
+        "chinese-isolation",
         "fallback-native",
-        "xecjk-adapter-early",
-        "xecjk-adapter-late",
-        "xecjk-pozhehao",
         "fallback-tangut-system",
         "fallback-precedence",
         "style-matrix",
@@ -214,10 +221,10 @@ try {
         "font-bundled-priority",
         "drawing",
         "libertinus-math",
+        "longtable-links",
         "feature-api-compat",
         "layout-config",
         "lang-option-zh",
-        "lang-legacy-zh",
         "layout-geometry-switch",
         "layout-publication-book-en",
         "layout-publication-book-zh",
@@ -245,35 +252,25 @@ try {
         "layout-publication-typography-article-en-12",
         "layout-publication-typography-book-en-12",
         "layout-publication-typography-report-en-11",
-        "layout-publication-typography-legacy-zh",
-        "layout-legacy-book-en",
-        "layout-legacy-book-zh",
-        "layout-legacy-article-en",
-        "layout-legacy-article-zh",
-        "layout-legacy-report-en",
-        "layout-legacy-report-zh",
-        "layout-legacy-beamer",
-        "layout-legacy-beamer-explicit",
-        "layout-legacy-native-override",
-        "layout-legacy-alias-zh",
         "citations-preloaded",
         "beamer-hyperlinks",
         "hyperlink-footnote-compat"
     )
 
+    if (!$PublicFonts) { $tests += @("chinese-emphasis", "chinese-scale", "chinese-missing", "chinese-core") }
     foreach ($name in $tests) {
-        $passes = if ($name -like "zh-contents-*" -or $name -in @("hyperlink-anchors", "index-native-preloaded", "index-native-multiple")) { 3 } elseif ($name -in @("feature-api-compat", "declared-bidi-audit")) { 2 } else { 1 }
+        $passes = if ($name -like "zh-contents-*" -or $name -in @("hyperlink-anchors", "index-native-preloaded", "index-native-multiple")) { 3 } elseif ($name -in @("feature-api-compat", "declared-bidi-audit", "longtable-links")) { 2 } else { 1 }
         foreach ($pass in 1..$passes) {
             Write-Host "Running $name (pass $pass of $passes)..."
             $texInput = "tests/$name.tex"
-            $texOutput = "tests/build"
-            & $xelatex.Source `
+            $texOutput = "tests/build-lua"
+            & $lualatex.Source `
                 -interaction=nonstopmode `
                 -halt-on-error `
                 "-output-directory=$texOutput" `
                 $texInput | Out-Host
             if ($LASTEXITCODE -ne 0) {
-                throw "XeLaTeX regression failed: $name (pass $pass)"
+                throw "LuaLaTeX regression failed: $name (pass $pass)"
             }
             if ($name -eq 'hyperlink-anchors' -and $pass -eq 1) {
                 Push-Location $BuildRoot
@@ -304,8 +301,8 @@ try {
     & python (Join-Path $TestRoot 'test_bounded_command.py')
     if ($LASTEXITCODE -ne 0) { throw 'Build timeout/cancellation cleanup regression failed.' }
     # Verify actual MLModern faces, including the former sans/mono recursion.
-    # Keep the full XeLaTeX-to-PDF pipeline inside a bounded subprocess.
-    & python (Join-Path $RepoRoot 'scripts/run_bounded_command.py') --timeout 40 --log (Join-Path $BuildRoot 'mlmodern-styles-command.log') -- $xelatex.Source -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" 'tests/mlmodern-styles.tex'
+    # Keep the full LuaLaTeX-to-PDF pipeline inside a bounded subprocess.
+    & python (Join-Path $RepoRoot 'scripts/run_bounded_command.py') --timeout 40 --log (Join-Path $BuildRoot 'mlmodern-styles-command.log') -- $lualatex.Source -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" 'tests/mlmodern-styles.tex'
     if ($LASTEXITCODE -ne 0) { throw 'MLModern end-to-end PDF build failed or timed out.' }
     & python (Join-Path $TestRoot 'check_mlmodern_styles.py') (Join-Path $BuildRoot 'mlmodern-styles.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'MLModern PDF used incorrect faces.' }
@@ -320,7 +317,7 @@ try {
         $templateFile = "templates/$template/main.tex"
         $templateJob = "template-$template"
         Write-Host "Running starter-template smoke test: $template"
-        & $xelatex.Source -interaction=nonstopmode -halt-on-error "-jobname=$templateJob" "-output-directory=$BuildRoot" $templateFile | Out-Host
+        & $lualatex.Source -interaction=nonstopmode -halt-on-error "-jobname=$templateJob" "-output-directory=$BuildRoot" $templateFile | Out-Host
         if ($LASTEXITCODE -ne 0) {
             throw "Starter template did not compile: $template"
         }
@@ -331,7 +328,7 @@ try {
             & biber "--input-directory=$BuildRoot" "--output-directory=$BuildRoot" $templateJob | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "Starter template Biber failed: $template" }
             foreach ($pass in 1..2) {
-                & $xelatex.Source -interaction=nonstopmode -halt-on-error "-jobname=$templateJob" "-output-directory=$BuildRoot" $templateFile | Out-Host
+                & $lualatex.Source -interaction=nonstopmode -halt-on-error "-jobname=$templateJob" "-output-directory=$BuildRoot" $templateFile | Out-Host
                 if ($LASTEXITCODE -ne 0) { throw "Starter template post-Biber pass $pass failed: $template" }
             }
         }
@@ -353,7 +350,7 @@ try {
         'enumitem-list-width-negative' = 'No default \value for ''auditcustomi'''
     }
     foreach ($name in @($layoutNegativeTests.Keys | Sort-Object)) {
-        & $xelatex.Source -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" "tests/$name.tex" | Out-Null
+        & $lualatex.Source -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" "tests/$name.tex" | Out-Null
         $negativeLog = Get-Content -LiteralPath (Join-Path $BuildRoot "$name.log") -Raw
         if ($LASTEXITCODE -eq 0 -or $negativeLog -notmatch [regex]::Escape($layoutNegativeTests[$name])) {
             Write-Host (($negativeLog -split "`n" | Select-Object -Last 40) -join "`n")
@@ -372,19 +369,9 @@ try {
     $zhContentsPdfs = @("article", "book", "report") | ForEach-Object { Join-Path $BuildRoot "zh-contents-$_.pdf" }
     & python (Join-Path $TestRoot "check_zh_contents.py") @zhContentsPdfs
     if ($LASTEXITCODE -ne 0) { throw "Chinese contents geometry, links or bookmarks failed PDF regression." }
-    $pozhehaoLog = Get-Content -LiteralPath (Join-Path $BuildRoot "xecjk-pozhehao.log") -Raw -Encoding UTF8
-    if ($pozhehaoLog -notmatch 'IMPE-TEST-POZHEHAO(?:-LEGACY)?-PASS' -or
-        $pozhehaoLog -match '\\endL or \\endR problem' -or
-        $pozhehaoLog -notmatch "Glyph fallback for '\u3002' to FandolSong-Regular\.otf") {
-        throw "PoZheHao regression did not verify direction events, balanced nodes and CJK fallback."
-    }
-    foreach ($name in @("xecjk-adapter-early", "xecjk-adapter-late")) {
-        & python (Join-Path $TestRoot "check_xecjk_adapter.py") (Join-Path $BuildRoot "$name.pdf")
-        if ($LASTEXITCODE -ne 0) { throw "xeCJK adapter PDF check failed for $name." }
-    }
     & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-native.pdf')
-    if ($LASTEXITCODE -ne 0) { throw 'Native xeCJK fallback PDF regression failed.' }
-    & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-tangut-system.pdf')
+    if ($LASTEXITCODE -ne 0) { throw 'Native CJK fallback PDF regression failed.' }
+    & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-tangut-system.pdf') HaranoAjiMincho
     if ($LASTEXITCODE -ne 0) { throw 'Tangut punctuation system fallback PDF regression failed.' }
     & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-late-registration.pdf') FandolHei
     if ($LASTEXITCODE -ne 0) { throw 'Late global font must enter existing CJK fallback chain.' }
@@ -400,11 +387,15 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Same-profile fallback precedence PDF regression failed.' }
     # Verify that actual glyph substitution emits an actionable warning,
     # and repeated occurrences of the same substitution are deduplicated.
+    $isolation = Get-Content (Join-Path $BuildRoot 'chinese-isolation.log') -Raw
+    if ($isolation -notmatch 'Missing character:.*U\+6F22' -or $isolation -match 'Glyph fallback for') {
+        throw 'Chinese text silently crossed into a Japanese or Korean fallback.'
+    }
     $nativeFallbackLog = Get-Content -LiteralPath (Join-Path $BuildRoot 'fallback-native.log') -Raw
     $nativeFallbackWarnings = [regex]::Matches($nativeFallbackLog, 'Glyph fallback for').Count
     if ($nativeFallbackWarnings -ne 4 -or
         $nativeFallbackLog -notmatch 'FandolSong-Regular\.otf') {
-        throw "Native xeCJK fallback warning regression: expected 4 distinct-source deduplicated Fandol warnings, got $nativeFallbackWarnings."
+        throw "Native CJK fallback warning regression: expected 4 distinct-source deduplicated Fandol warnings, got $nativeFallbackWarnings."
     }
     $precedenceFallbackLog = Get-Content -LiteralPath (Join-Path $BuildRoot 'fallback-precedence.log') -Raw
     if ($precedenceFallbackLog -notmatch 'Glyph fallback for' -or
@@ -413,11 +404,13 @@ try {
     }
     $tangutFallbackLog = Get-Content -LiteralPath (Join-Path $BuildRoot 'fallback-tangut-system.log') -Raw
     if ([regex]::Matches($tangutFallbackLog, 'Glyph fallback for').Count -ne 1 -or
-        $tangutFallbackLog -notmatch 'FandolSong-Regular\.otf') {
+        ($tangutFallbackLog -replace '\r?\n', '') -notmatch 'HaranoAjiMincho-Regular\.otf') {
         throw 'Tangut system punctuation fallback must warn exactly once with its actual replacement font.'
     }
     & python (Join-Path $TestRoot 'check_native_index.py') (Join-Path $BuildRoot 'index-native-preloaded.pdf') (Join-Path $BuildRoot 'index-native-multiple.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'Native index interoperability PDF regression failed.' }
+    & python (Join-Path $TestRoot 'check_longtable_links.py') (Join-Path $BuildRoot 'longtable-links.pdf')
+    if ($LASTEXITCODE) { throw 'Longtable caption links have incorrect destinations.' }
     & python (Join-Path $TestRoot 'check_index_links.py') (Join-Path $BuildRoot 'hyperlink-anchors.pdf')
     if ($LASTEXITCODE -ne 0) {
         foreach ($suffix in @('idx', 'ind')) {
@@ -431,7 +424,7 @@ try {
     }
     & python (Join-Path $TestRoot 'audit_pdf_links.py')  (Join-Path $BuildRoot 'hyperlink-anchors.pdf')  (Join-Path $BuildRoot 'feature-api-compat.pdf')  (Join-Path $BuildRoot 'beamer-hyperlinks.pdf')  (Join-Path $BuildRoot 'hyperlink-footnote-compat.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'PDF internal link integrity audit failed.' }
-    & $xelatex.Source -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" tests/font-unknown.tex | Out-Null
+    & $lualatex.Source -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" tests/font-unknown.tex | Out-Null
     if ($LASTEXITCODE -eq 0 -or
         (Get-Content (Join-Path $BuildRoot 'font-unknown.log') -Raw) -notmatch 'Unknown font family mode') {
         throw 'Unknown generic family did not report the registry error.'
@@ -453,7 +446,7 @@ finally {
     $env:TEXINPUTS = $oldTexInputs
 }
 
-foreach ($name in @("feature-api-compat", "citations-preloaded", "beamer-hyperlinks", "layout-config", "lang-option-zh", "lang-legacy-zh", "layout-geometry-switch", "layout-publication-book-en", "layout-publication-book-zh", "layout-publication-article-en", "layout-publication-article-zh", "layout-publication-report-en", "layout-publication-report-zh", "layout-publication-beamer", "layout-publication-beamer-43", "layout-publication-beamer-169", "layout-publication-beamer-zh", "layout-publication-native-geometry", "layout-publication-explicit-fontsize", "layout-legacy-book-en", "layout-legacy-book-zh", "layout-legacy-article-en", "layout-legacy-article-zh", "layout-legacy-report-en", "layout-legacy-report-zh", "layout-legacy-beamer", "layout-legacy-beamer-explicit", "layout-legacy-native-override", "layout-legacy-alias-zh")) {
+foreach ($name in @("feature-api-compat", "citations-preloaded", "beamer-hyperlinks", "layout-config", "lang-option-zh", "layout-geometry-switch", "layout-publication-book-en", "layout-publication-book-zh", "layout-publication-article-en", "layout-publication-article-zh", "layout-publication-report-en", "layout-publication-report-zh", "layout-publication-beamer", "layout-publication-beamer-43", "layout-publication-beamer-169", "layout-publication-beamer-zh", "layout-publication-native-geometry", "layout-publication-explicit-fontsize")) {
     $log = Get-Content -LiteralPath (Join-Path $BuildRoot "$name.log") -Raw
     $marker = "IMPE-TEST-$($name.ToUpperInvariant())-PASS"
     if ($log -notmatch [regex]::Escape($marker)) {
@@ -520,22 +513,9 @@ foreach ($marker in @(
 $packageEntryFiles = @(
     "impe.sty",
     "impeart.cls",
-    "impeart_zh.cls",
     "impebook.cls",
-    "impebook_zh.cls",
     "impereport.cls",
-    "impereport_zh.cls",
-    "impebeamer.cls",
-    "impebeamer_zh.cls",
-    "nextsystem.sty",
-    "nextart.cls",
-    "nextart_zh.cls",
-    "nextbook.cls",
-    "nextbook_zh.cls",
-    "nextreport.cls",
-    "nextreport_zh.cls",
-    "nextbeamer.cls",
-    "nextbeamer_zh.cls"
+    "impebeamer.cls"
 )
 foreach ($entryFile in $packageEntryFiles) {
     $entryName = [IO.Path]::GetFileNameWithoutExtension($entryFile)
@@ -559,10 +539,12 @@ if ($genericRuntime) {
 # Canonical sources may not acquire legacy entry points. The compatibility
 # regression fixture is the only current .tex document allowed to use next*.
 $legacyTexWhitelist = @("tests/legacy-entry.tex")
-$legacyEntryPattern = '\\(?:documentclass|usepackage)(?:\[[^\]]*\])?\{next(?:system|art(?:_zh)?|book(?:_zh)?|report(?:_zh)?|beamer(?:_zh)?)\}'
+$legacyEntryPattern = '\\(?:documentclass|usepackage)(?:\[[^\]]*\])?\{(?:next(?:system|art(?:_zh)?|book(?:_zh)?|report(?:_zh)?|beamer(?:_zh)?)|impe(?:art|book|report|beamer)_zh)\}'
 $legacyTexUses = foreach ($file in Get-ChildItem -LiteralPath $RepoRoot -Recurse -File -Filter "*.tex") {
     $relativePath = $file.FullName.Substring($RepoRoot.Length).TrimStart([char[]](92, 47)).Replace([char]92, [char]47)
-    if ($relativePath.StartsWith("papers/", [StringComparison]::OrdinalIgnoreCase) -or
+    if ($relativePath.StartsWith("tmp/", [StringComparison]::OrdinalIgnoreCase) -or
+        $relativePath.StartsWith("tests/build-lua/", [StringComparison]::OrdinalIgnoreCase) -or
+        $relativePath.StartsWith("papers/", [StringComparison]::OrdinalIgnoreCase) -or
         $relativePath.StartsWith("examples/", [StringComparison]::OrdinalIgnoreCase) -or
         $relativePath.StartsWith("tests/build/", [StringComparison]::OrdinalIgnoreCase) -or
         $relativePath.StartsWith("dist/", [StringComparison]::OrdinalIgnoreCase) -or
@@ -574,12 +556,54 @@ $legacyTexUses = foreach ($file in Get-ChildItem -LiteralPath $RepoRoot -Recurse
     }
 }
 if ($legacyTexUses) {
-    throw "Legacy next* entry points are used outside the compatibility whitelist:$([Environment]::NewLine)$($legacyTexUses -join [Environment]::NewLine)"
+    throw "Legacy class or package entry points are used outside the compatibility whitelist:$([Environment]::NewLine)$($legacyTexUses -join [Environment]::NewLine)"
 }
 
 $manualPreviousTexInputs = $env:TEXINPUTS
 if ($PublicFonts) {
+    $examples = @{
+        "shanggu" = (Join-Path $RepoRoot "tests/build/NotoSerifCJKtc-Regular.otf")
+        "arabic" = (& $kpsewhich.Source "Amiri-Regular.ttf").Trim()
+        "sanskrit" = (Join-Path $RepoRoot "tests/build/NotoSerifDevanagari.ttf")
+        "mongolian" = (Join-Path $RepoRoot "tests/build/NotoSansMongolian.ttf")
+    }
+    foreach ($family in $examples.Keys) {
+        $face = $examples[$family]
+        if (-not (Test-Path -LiteralPath $face)) {
+            $face = if ($family -eq "sanskrit") {
+                Join-Path $RepoRoot "assets/fonts/hindi/NotoSerifDevanagari-Regular.ttf"
+            } elseif ($family -eq "shanggu") {
+                Join-Path $RepoRoot "assets/fonts/shanggu/ShangguSerif-Regular.ttf"
+            } elseif ($family -eq "mongolian") {
+                Join-Path $RepoRoot "assets/fonts/mongolian/NotoSansMongolian-Regular.ttf"
+            } else { throw "Missing manual font for $family" }
+        }
+        foreach ($target in (Get-ChildItem (Join-Path $publicFontRoot $family) -File)) {
+            Copy-Item -LiteralPath $face -Destination $target.FullName -Force
+        }
+    }
     $env:TEXINPUTS = "$portablePublicInputRoot//$texInputSeparator"
+}
+
+# Probe actual text with the public CJK face, after replacing dummy fonts.
+$env:TEXINPUTS = $testTexInputs
+try {
+    foreach ($case in @("default-fonts", "default-override")) {
+        & $lualatex.Source -no-shell-escape -recorder -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" "tests/$case.tex" | Out-Host
+        if ($LASTEXITCODE) { throw "Default face probe failed for $case" }
+    }
+    if (!$PublicFonts) {
+        & python (Join-Path $TestRoot "check_chinese_emphasis.py") $BuildRoot
+        if ($LASTEXITCODE) { throw "Chinese emphasis geometry failed" }
+    }
+    $probeArgs = @($BuildRoot)
+    if ($PublicFonts) { $probeArgs += "--public" }
+    & python (Join-Path $TestRoot "check_defaults.py") @probeArgs
+    if ($LASTEXITCODE) { throw "Default fonts or override loading failed" }
+}
+finally {
+    if ($PublicFonts) { $env:TEXINPUTS = "$portablePublicInputRoot//$texInputSeparator" }
+    else { $env:TEXINPUTS = $manualPreviousTexInputs }
 }
 
 $manuals = [ordered]@{}
@@ -708,7 +732,7 @@ foreach ($manualSpec in $directManualSpecs) {
         try {
             $ErrorActionPreference = "Continue"
             $directArgs = @(
-                "-g", "-xelatex", "-interaction=nonstopmode", "-halt-on-error", "-recorder",
+                "-g", "-lualatex", "-interaction=nonstopmode", "-halt-on-error", "-recorder",
                 "-outdir=$directOutputDirectory", "-auxdir=$directOutputDirectory",
                 "-jobname=$jobName", $manualSpec.Source
             )
@@ -760,7 +784,7 @@ foreach ($languageId in $manualLanguages) {
     foreach ($requiredText in @(
         "\appendix",
         "\label{app:showcase}",
-        "\includepdf[pages=4-6,landscape=true]"
+        "\includepdf[pages=3-6,landscape=true]"
     )) {
         if (-not $manualSourceText.Contains($requiredText)) {
             throw "$languageId manual source is missing required appendix marker: $requiredText"
@@ -832,108 +856,37 @@ if ($RunFormalReleaseChecks) {
 
     $coreInspect = Join-Path $BuildRoot "core-inspect"
     Expand-Archive -LiteralPath $coreZip -DestinationPath $coreInspect -Force
-    foreach ($xsrFile in @("vendor/xsr/VERSION", "vendor/xsr/pyproject.toml", "vendor/xsr/tex/xsr-core.sty", "vendor/xsr/src/xsr/renderer.py")) {
-        if (-not (Test-Path (Join-Path $coreInspect $xsrFile))) { throw "Core archive missing XSR: $xsrFile" }
+    foreach ($file in @("core/lua/impe-router.lua","core/lua/impe-render.lua","core/lua/impe-assets.lua","core/lua/impe-svg.lua")) {
+        if (-not (Test-Path (Join-Path $coreInspect $file))) { throw "Core archive missing $file" }
     }
     if (Test-Path -LiteralPath (Join-Path $coreInspect "examples")) {
         throw "Core release must not contain examples/."
     }
     $installTexmf = Join-Path $BuildRoot "install-texmf"
-    $legacyRoot = Join-Path $installTexmf "tex/latex/nextsystem"
-    $legacyManagedFixture = @(
-        "core/fonts/writing.tex",
-        "core/fonts/interface.tex",
-        "core/layout/class.tex",
-        "core/system/system.tex",
-        "catalog/fonts.tex",
-        "modules/features/math.tex",
-        "modules/fonts/pahlavi.tex",
-        "system.tex",
-        "nextsystem.sty",
-        "nextsystem-externalized-render.ps1"
-    )
-    foreach ($relativePath in $legacyManagedFixture) {
-        $fixturePath = Join-Path $legacyRoot $relativePath
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $fixturePath) | Out-Null
-        if ($relativePath -eq "nextsystem.sty") {
-            Copy-Item -LiteralPath (Join-Path $coreInspect "nextsystem.sty") -Destination $fixturePath
-        }
-        else {
-            Set-Content -LiteralPath $fixturePath -Value "% Representative IMPE v0.1.3 managed runtime file."
-        }
-    }
-    New-Item -ItemType Directory -Force -Path (Join-Path $legacyRoot "core/fonts/user") | Out-Null
-    Set-Content -LiteralPath (Join-Path $legacyRoot "nextsystem.local.tex") `
-        -Value "% User-managed legacy override regression."
-    Set-Content -LiteralPath (Join-Path $legacyRoot "user-notes.txt") `
-        -Value "This unmanaged file must be preserved."
-    Set-Content -LiteralPath (Join-Path $legacyRoot "core/fonts/user/custom-extension.tex") `
-        -Value "% Nested user content must be preserved."
-
-    # Emulate canonical 1.0.2 files that must disappear on update.
-    New-Item -ItemType Directory -Force -Path (Join-Path $installTexmf "tex/latex/impe/core/fonts") | Out-Null
-    Set-Content -LiteralPath (Join-Path $installTexmf "tex/latex/impe/impe-externalized-render.lua") -Value "-- retired IMPE helper"
-    Set-Content -LiteralPath (Join-Path $installTexmf "tex/latex/impe/core/fonts/impe-fonts-externalized.tex") -Value "% retired IMPE renderer"
-
-    & (Join-Path $coreInspect "install.ps1") -TexmfRoot $installTexmf -NoRefresh -SkipXsrPython
+    & (Join-Path $coreInspect "install.ps1") -TexmfRoot $installTexmf -NoRefresh -SkipVSCodePrompt
     if ($LASTEXITCODE -ne 0) {
         throw "Core installer regression failed."
     }
     $canonicalInstall = Join-Path $installTexmf "tex/latex/impe"
     foreach ($required in @(
-        "impe-system.tex", "impe.sty", "impeart.cls", "impeart_zh.cls",
-        "impebook.cls", "impebook_zh.cls", "impereport.cls", "impereport_zh.cls",
-        "impebeamer.cls", "impebeamer_zh.cls", "nextsystem.sty", "nextart.cls",
-        "nextart_zh.cls", "nextbook.cls", "nextbook_zh.cls", "nextreport.cls",
-        "nextreport_zh.cls", "nextbeamer.cls", "nextbeamer_zh.cls",
+        "impe-system.tex", "impe-class-options.tex", "impe.sty", "impeart.cls",
+        "impebook.cls", "impereport.cls", "impebeamer.cls",
         "core/system/impe-system-core.tex",
         "catalog/impe-fonts-catalog.tex", "modules/features/impe-feature-math.tex",
-        "xsr/xsr-core.sty", "xsr/xsr-egyptian.sty", "xsr/xsr-khitan.sty", "xsr/xsr-inline.sty"
+        "core/lua/impe-router.lua"
     )) {
         if (-not (Test-Path (Join-Path $canonicalInstall $required))) {
             throw "Canonical install is missing $required."
         }
     }
-    foreach ($retired in @("impe-externalized-render.lua", "core/fonts/impe-fonts-externalized.tex")) {
-        if (Test-Path (Join-Path $canonicalInstall $retired)) {
-            throw "Retired external renderer survived installer upgrade: $retired"
-        }
-    }
-    foreach ($relativePath in $legacyManagedFixture) {
-        if (Test-Path (Join-Path $legacyRoot $relativePath)) {
-            throw "Managed v0.1.3 runtime file was not removed: $relativePath"
-        }
-    }
-    $obsoleteLegacyNames = @($legacyManagedFixture |
-        Where-Object { $_ -ne "nextsystem.sty" } |
-        ForEach-Object { Split-Path -Leaf $_ } |
-        Sort-Object -Unique)
-    foreach ($legacyName in $obsoleteLegacyNames) {
-        $staleMatches = @(Get-ChildItem -LiteralPath $installTexmf -Recurse -File |
-            Where-Object { $_.Name -eq $legacyName })
-        if ($staleMatches) {
-            $names = ($staleMatches.FullName -join [Environment]::NewLine)
-            throw "Obsolete v0.1.3 generic filename remains in the user TEXMF tree:$([Environment]::NewLine)$names"
-        }
-    }
-    if (-not (Test-Path (Join-Path $legacyRoot "user-notes.txt"))) {
-        throw "Installer removed an unmanaged legacy file."
-    }
-    if (-not (Test-Path (Join-Path $legacyRoot "core/fonts/user/custom-extension.tex"))) {
-        throw "Installer removed nested unmanaged legacy content."
-    }
-    if (-not (Test-Path (Join-Path $canonicalInstall "nextsystem.local.tex"))) {
-        throw "Legacy local override was not migrated to the canonical install."
-    }
-
     $oldInstalledTexInputs = $env:TEXINPUTS
     $portableCanonicalInstall = $canonicalInstall.Replace([char]92, [char]47)
     $env:TEXINPUTS = "$portableCanonicalInstall//$texInputSeparator"
     try {
-        foreach ($name in @("canonical-entry", "legacy-entry")) {
+        foreach ($name in @("canonical-entry")) {
             $installOutput = Join-Path $BuildRoot "installed-$name"
             New-Item -ItemType Directory -Force -Path $installOutput | Out-Null
-            & $xelatex.Source `
+            & $lualatex.Source `
                 -interaction=nonstopmode `
                 -halt-on-error `
                 "-output-directory=$installOutput" `

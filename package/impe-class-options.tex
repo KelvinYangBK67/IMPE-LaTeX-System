@@ -53,7 +53,7 @@
 \edef\NextSystemUiTag{\IMPEClassLang}
 \ifx\IMPEClassLang\IMPEZhTag
   \edef\NextDefaultLayout{\IMPEClassLayoutZh}
-  \def\NextDefaultGlobalFonts{cmu,shanggu}
+  \def\NextDefaultGlobalFonts{libertinus,shanggu}
   \ifx\IMPEClassBase\IMPEClassBeamerTag
     \providecommand{\NextBeamerAuthorShape}{\itshape}
   \else
@@ -61,6 +61,6 @@
   \fi
 \else
   \edef\NextDefaultLayout{\IMPEClassLayoutEn}
-  \def\NextDefaultGlobalFonts{cmu}
+  \def\NextDefaultGlobalFonts{libertinus}
 \fi
 \makeatother

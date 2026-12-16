@@ -1,0 +1,14 @@
+\documentclass[lang=zh]{impeart}
+\begin{document}
+\parindent=0pt
+\makeatletter\edef\basesize{\f@size}\makeatother
+\newcommand{\sample}{風骨國學，臺灣龍門。}
+Shanggu\quad \sample\par
+Regular\quad \textit{\sample}\par
+Medium\quad \textbf{\textit{\sample}}\par
+\newcommand{\compareline}[1]{#1\quad 春風
+  {\fontsize{\fpeval{#1*\basesize}}{\baselineskip}\selectfont 風骨國學，臺灣龍門乊𠀀。}秋月 Latin\par}
+\compareline{0.90}
+\compareline{0.95}
+Actual\quad 春風\textit{風骨國學，臺灣龍門乊𠀀。}秋月 Latin\par
+\end{document}

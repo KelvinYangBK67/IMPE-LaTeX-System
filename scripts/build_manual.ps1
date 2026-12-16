@@ -127,7 +127,7 @@ if (-not $Version) {
     throw "VERSION file is empty."
 }
 
-$xelatex = Get-Command xelatex -ErrorAction Stop
+$lualatex = Get-Command lualatex -ErrorAction Stop
 
 if (-not $OutputRoot) {
     $OutputRoot = Join-Path $RepoRoot "dist/manual"
@@ -218,7 +218,7 @@ foreach ($languageId in $SelectedLanguages) {
 #
 # 1. If the caller's TEXINPUTS exposes an impe.local.tex, inherit it.
 # 2. Otherwise, if this checkout has assets/fonts, point the staged build there.
-# 3. Otherwise, do not hard-code language-specific behavior here; XeLaTeX will
+# 3. Otherwise, do not hard-code language-specific behavior here; LuaLaTeX will
 #    report any genuinely missing font required by the selected manual.
 #
 # This keeps the build script language-agnostic.
@@ -310,7 +310,7 @@ try {
 
         try {
             foreach ($pass in 1..2) {
-                $passOutput = & $xelatex.Source `
+                $passOutput = & $lualatex.Source `
                     -interaction=nonstopmode `
                     -halt-on-error `
                     "-output-directory=$stagedManualRoot" `
@@ -318,7 +318,7 @@ try {
 
                 if ($LASTEXITCODE -ne 0) {
                     $passOutput | Out-Host
-                    throw "Failed to build $($manual.PdfName) with XeLaTeX on pass $pass."
+                    throw "Failed to build $($manual.PdfName) with LuaLaTeX on pass $pass."
                 }
             }
         }
@@ -330,6 +330,11 @@ try {
             throw "Manual PDF was not produced: $stagedPdf"
         }
 
+        $log = [IO.Path]::ChangeExtension($stagedPdf, ".log")
+        Copy-Item -LiteralPath $log -Destination $OutputRoot -Force
+        if (Select-String -LiteralPath $log -Pattern '^Missing character:' -Quiet) {
+            throw "Missing glyphs in $($manual.PdfName). Review the build log in $OutputRoot."
+        }
         $publicPdf = Join-Path $OutputRoot $manual.PdfName
         Copy-Item -LiteralPath $stagedPdf `
             -Destination $publicPdf `

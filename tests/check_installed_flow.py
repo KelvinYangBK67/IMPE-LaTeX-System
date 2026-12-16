@@ -1,23 +1,28 @@
-"""Exercise the installed IMPE builder in an external Unicode project."""
+"""Exercise the installed LuaLaTeX installation in an external Unicode project."""
 from pathlib import Path
 import subprocess
+import os
 import sys
+import shutil
 from tempfile import TemporaryDirectory
 
 import pymupdf
 
 
-def check(python, builder, project):
+def check(project, engine):
     stem = "main 書"
     output = project / "輸出 files"
     chapters = project / "chapters"
+    (output / "chapters").mkdir(parents=True)
     chapters.mkdir()
+    font = subprocess.check_output(["kpsewhich", "FandolSong-Regular.otf"], text=True).strip()
+    shutil.copyfile(font, project / "\u5b57\u9ad4 1.otf")
     image = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 16, 16), False)
     image.clear_with(0)
     image.save(str(project / "tile.png"))
     (project / (stem + ".tex")).write_text(r"""
 \documentclass{impeart}
-\UseWriting{[file=FandolSong-Regular.otf]chinese}
+\UseWriting{[file={字體 1.otf}]chinese}
 \UseFeature{glyphs}
 \IMPEGlyphRegister{tile}{tile.png}
 \IMPEGlyphSetup{breakable=true}
@@ -41,11 +46,26 @@ A「\IMPEGlyph[圖 例.svg]{一}」、「\IMPEGlyph[圖 例.svg]{八}」。\par
     for inset in (10, 20):
         (project / "圖 例.svg").write_text(fixture.replace("M10 10", f"M{inset} 10")
                                       .replace("L10 90", f"L{inset} 90"), encoding="utf-8")
-        subprocess.run([python, builder, "--output-dir", output, stem + ".tex"],
-                       cwd=project, check=True)
+        cmd = ([engine, "-lualatex", "-g", "-outdir=" + output.name] if engine == "latexmk" else
+               [engine, "-no-shell-escape", "-output-directory=" + output.name])
+        command = cmd + ["-interaction=nonstopmode", "-halt-on-error", stem + ".tex"]
+        result = subprocess.run(command, cwd=project, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT)
+        output_bytes = result.stdout
+        sys.stdout.buffer.write(output_bytes)
+        # Windows runscript.tlu passes ANSI arguments to Perl. Only classify
+        # the known 4.90 failure before TeX starts, with direct proof above.
+        if (engine == "latexmk" and os.name == "nt" and result.returncode == 10
+                and inset == 10 and not (output / (stem + ".log")).exists()
+                and all(part in output_bytes for part in (
+                    b"CP1252", b"Version 4.90", b"Wildcards in file names",
+                    b"latexmk.pl", b"-outdir=?? files", b"main ?.tex"))
+                and b"This is LuaHBTeX" not in output_bytes):
+            print("::warning::Windows CP1252 corrupted Unicode arguments before "
+                  "latexmk 4.90 launched TeX. Use direct LuaLaTeX.")
+            return False
+        result.check_returncode()
         assert (output / "chapters/page.aux").exists()
-        bundle = (output / ".xsr" / (stem + ".responses.tex")).read_bytes()
-        assert bundle.count(rb"\xsrDeclareResponse") == 2
         with pymupdf.open(output / (stem + ".pdf")) as pdf:
             page = pdf[0]
             text = page.get_text()
@@ -67,24 +87,32 @@ A「\IMPEGlyph[圖 例.svg]{一}」、「\IMPEGlyph[圖 例.svg]{八}」。\par
                 for a, b in zip(row, row[1:]):
                     assert abs(b.x0-a.x0-em) < .05, (a, b, em)
             if previous:
-                assert bundle != previous[0] and boxes[0].width < previous[1]
-            previous = bundle, boxes[0].width
+                assert boxes[0].width < previous
+            previous = boxes[0].width
+    return True
 
 
-def check_missing_fonts(python, builder, project):
+def check_missing_fonts(project):
     for name in ("egyptian", "khitan-small"):
         source = project / (name + ".tex")
         source.write_text(r"\documentclass{impeart}"
                           + r"\UseWriting{[file=IMPE-absent-font-115.ttf]" + name + r"}\begin{document}Test\end{document}",
                           encoding="utf-8")
-        result = subprocess.run([python, builder, source.name], cwd=project,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        assert result.returncode and b"IMPE-XSR-FONT-MISSING" in b"".join(result.stdout.split()), result.stdout
+        result = subprocess.run(["lualatex", "-interaction=nonstopmode", "-halt-on-error", source.name],
+                                cwd=project, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        assert result.returncode and b"IMPE-absent-font-115.ttf" in b"".join(result.stdout.split()), result.stdout
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory(prefix="IMPE 測試 ") as folder:
-        python, builder = (Path(arg).resolve() for arg in sys.argv[1:3])
-        check(python, builder, Path(folder))
-        check_missing_fonts(python, builder, Path(folder))
-    print("Installed IMPE flow and asset refresh passed.")
+    failures = []
+    for engine in ("lualatex", "latexmk"):
+        with TemporaryDirectory(prefix="IMPE \u6e2c\u8a66 ") as folder:
+            try:
+                if check(Path(folder), engine):
+                    print(engine, "Unicode paths and asset refresh passed")
+            except (subprocess.CalledProcessError, AssertionError, OSError) as exc:
+                failures.append((engine, exc))
+    with TemporaryDirectory() as folder:
+        check_missing_fonts(Path(folder))
+    if failures:
+        raise RuntimeError(failures)
