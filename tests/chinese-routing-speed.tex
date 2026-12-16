@@ -1,0 +1,29 @@
+\documentclass[lang=zh]{impeart}
+\begin{document}
+\directlua{
+  local timed=impe.route
+  local style=luatexbase.attributes.IMPEStyle
+  for s=0,1 do
+    local h,t
+    for i=1,1000 do
+      for _,c in utf8.codes("春風明月國學臺灣龍門") do
+        local n=node.new("glyph")
+        n.font=font.current()
+        n.char=c
+        node.set_attribute(n,style,s)
+        if t then t.next=n n.prev=t else h=n end
+        t=n
+      end
+    end
+    for trial=0,5 do
+      local copy=node.copy_list(h)
+      local start=os.clock()
+      copy=timed(copy)
+      texio.write_nl("term and log","IMPE-PROBE "..s.." "..trial.." "..(os.clock()-start))
+      node.flush_list(copy)
+    end
+    node.flush_list(h)
+  end
+}
+Done.
+\end{document}

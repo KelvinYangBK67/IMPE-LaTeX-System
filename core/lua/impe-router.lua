@@ -16,9 +16,9 @@ local ranks={[0]={0},{1,0},{2,0},{3,2,1,0},{4,0},{5,4,1,0},{6,4,2,0},{7,6,5,3,4,
 local tags={Arabic="arab",Hebrew="hebr",Devanagari="deva",Mongolian="mong",
   Tibetan="tibt",Thai="thai",Syriac="syrc",Hangul="hang",Bengali="beng",
   Tamil="taml",Greek="grek",Cyrillic="cyrl",Latin="latn",Khmer="khmr"}
-function M.register(name,profile,script,class,special,scope,priority,planes)
+function M.register(name,profile,script,class,special,scope,priority,planes,wenjin)
   M.revision=M.revision+1
-  current={name=name,profile=profile,script=tags[script],cjk=class=="cjk",
+  current={wenjin=wenjin,name=name,profile=profile,script=tags[script],cjk=class=="cjk",
            global=scope=="global",priority=priority,faces={},planes={}}
   for path,file in planes:gmatch("Path%s*=%s*{([^}]+)}%s*%]%s*{([^}]+)}") do
     current.planes[#current.planes+1]=path..file
@@ -33,7 +33,17 @@ function M.register(name,profile,script,class,special,scope,priority,planes)
     M[special]=M[special] or current
   end
 end
-function M.face(index,path) current.faces[index]=path:gsub("^__impe_none__","") end
+function M.face(index,path)
+  current.faces[index]=path:gsub("^__impe_none__","")
+  if index==1 or index==3 then
+    current.kai=current.kai or {}
+    current.kai[index]=path:find("LXGWWenKaiTC-",1,true)~=nil
+  end
+  if index==0 and path:match("ShangguSerif%-Regular%.ttf$") and
+      (current.profile=="chinese" or current.profile=="han") then
+    current.shanggu=true
+  end
+end
 function M.range(lo,hi,name,priority)
   ranges[#ranges+1]={lo=lo,hi=hi,name=name,priority=priority}
   intervals=nil
@@ -121,17 +131,27 @@ luatexbase.add_to_callback("finish_pdffile",function()
   end
 end,"impe.cjk.aliases")
 local warned,warningCount={},0
-local system_fallbacks
-local function available_fallbacks()
-  if not system_fallbacks then
-    system_fallbacks={}
-    for _,path in ipairs({"HaranoAjiMincho-Regular.otf","NotoSerifCJKtc-Regular.otf"}) do
-      if kpse.find_file(path,"opentype fonts") then
-        system_fallbacks[#system_fallbacks+1]=path
-      end
+-- Only explicit declarations may cross a regional boundary via their
+-- own planes. Shared Han code points are not a fallback relationship.
+local function region(profile)
+  if profile=="han" then return "chinese" end
+  if profile=="chinese" or profile=="japanese" or profile=="korean" then return profile end
+end
+local function wenjin_path(r,c)
+  local plane=c//65536
+  if plane~=0 and plane~=2 and plane~=3 then return end
+  r.wj=r.wj or {}
+  if r.wj[plane]==nil then
+    local name="WenJinMinchoP"..plane.."-Regular.ttf"
+    local path=r.wenjin..name
+    local f=io.open(path,"rb")
+    if f then f:close() else path=kpse.find_file(name,"truetype fonts") end
+    r.wj[plane]=path or false
+    if not path then
+      texio.write_nl("term and log","IMPE Warning: install "..name.." in wenjin/ or use Full")
     end
   end
-  return system_fallbacks
+  return r.wj[plane]
 end
 local function choose(r,size,s,c,allow)
   -- Direct hit for a previously selected face at the same size.
@@ -183,6 +203,7 @@ local function choose(r,size,s,c,allow)
         for _,name in ipairs(order) do
           local f=resources[name]
           if f~=r and f.global and f.cjk and f.priority==priority and
+             (not region(r.profile) or region(f.profile)==region(r.profile)) and
              (f.profile==r.profile)==(same==1) then
             id=candidate(f)
             if id then return id end
@@ -191,11 +212,20 @@ local function choose(r,size,s,c,allow)
       end
     end
   end
-  if allow then
-    for _,path in ipairs(available_fallbacks()) do
-      id=try(path)
-      if id then return id end
+  if allow and r.shanggu then
+    local path=wenjin_path(r,c)
+    if path then id=try(path) end
+    if id then return id end
+    if not r.misses then r.misses={} end
+    if not r.misses[c] then
+      r.misses[c]=true
+      texio.write_nl("term and log",string.format(
+        "IMPE Warning: missing U+%04X in Shanggu and WenJin. Configure a Chinese font.",c))
     end
+  elseif allow and r.profile=="tangut" and c>=0x3000 and c<=0x303f then
+    -- Tangut punctuation has its own existing TeX Live fallback.
+    local path=kpse.find_file("HaranoAjiMincho-Regular.otf","opentype fonts")
+    if path then id=try(path); if id then return id end end
   end
   return first
 end
@@ -295,11 +325,59 @@ end
 local manual=luatexbase.attributes.IMPEDirection
 local linkStart,linkEnd=node.subtype("pdf_start_link"),node.subtype("pdf_end_link")
 local paired={[40]=41,[91]=93,[123]=125}
+local emphasis=luatexbase.attributes.IMPEEmphasis
+local reduced_scale=0.95
+local function kai_style(r,s)
+  if not r or not r.shanggu or (s~=1 and s~=3) then return false end
+  return not r.faces[s] or r.kai[s]
+end
+
+-- Construct this map only when the first Kai run is encountered. One
+-- pass per unshaped list. Group by binding, NFSS style and TeX scope.
+-- Math and forced script runs neither join the coverage set nor change
+-- their fonts. Nested boxes and separate paragraphs are separate lists.
+local function check_runs(n)
+  local runs={}
+  while n do
+    if n.id==mathnode and n.subtype==0 then
+      n=node.end_of_math(n) or n
+    elseif n.id==glyph and cjk(n.char) and not node.has_attribute(n,forced) then
+      local s=node.has_attribute(n,style)
+      local r=lookup(n.char) or resources[M.primary]
+      if kai_style(r,s) then
+        local k=node.has_attribute(n,emphasis) or 0
+        local byface=runs[r] or {}
+        runs[r]=byface
+        local scopes=byface[s] or {}
+        byface[s]=scopes
+        local run=scopes[k]
+        if not run then
+          local path=r.faces[s]
+          run={missing=not path}
+          scopes[k]=run
+          if path then
+            local id=instance(path,font.getfont(n.font).size,r.script)
+            run.coverage=font.getfont(id).characters
+          end
+        end
+        if not run.missing then
+          local nextcp=n.next and n.next.id==glyph and n.next.char
+          -- A base alone is not proof of support for its IVS.
+          run.missing=not run.coverage[n.char] or
+            (nextcp and (nextcp>=0xe0100 and nextcp<=0xe01ef or nextcp>=0xfe00 and nextcp<=0xfe0f))
+        end
+      end
+    end
+    n=n.next
+  end
+  return runs
+end
+
 local function route(head,group,direction)
   local baseRTL=direction==1 or direction=="TRT"
   local opposite=baseRTL and "TLT" or "TRT"
   local n,prev,last,breaks=head
-  local fontid,size,closeBracket
+  local fontid,size,closeBracket,runs
   local function finish()
     if last then
       local d=node.new("dir")
@@ -335,7 +413,16 @@ local function route(head,group,direction)
         if face then
           local coordinate=node.has_attribute(n,style) or 0
           if lock and node.has_attribute(n,sans)==1 then coordinate=coordinate|4 end
-          n.font=choose(face,size,coordinate,cp,cjk(cp) and face.cjk)
+          local actual=size
+          if (coordinate==1 or coordinate==3) and not lock and kai_style(face,coordinate) and cjk(cp) then
+            runs=runs or check_runs(n)
+            local run=runs[face][coordinate][node.has_attribute(n,emphasis) or 0]
+            if run.missing then
+              actual=math.floor(size*reduced_scale+0.5)
+              coordinate=coordinate-1
+            end
+          end
+          n.font=choose(face,actual,coordinate,cp,cjk(cp) and face.cjk)
         end
         if cjk(cp) then remember_alias(n.font,cp) end
         if thai(cp) then

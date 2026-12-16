@@ -10,15 +10,28 @@
 \newenvironment{LTR}{\setLTR}{\par}
 \newattribute\IMPEForced
 \newattribute\IMPEStyle
+\newattribute\IMPEEmphasis
+\newcount\IMPEEmphasisSerial
 \newattribute\IMPESans
 \directlua{impe=dofile(kpse.find_file("core/lua/impe-router.lua","tex"))}
 \ExplSyntaxOn
 \AddToHook{selectfont}{
+  % Adjacent groups can have identical NFSS coordinates. A local
+  % attribute restores the outer scope after nested emphasis.
+  \edef\IMPEPreviousStyle{\the\IMPEStyle}
   \IMPEStyle=\int_eval:n{
     \str_if_eq:eeTF{\use:c{f@family}}{\sfdefault}{4}{0}
     +\str_if_eq:eeTF{\use:c{f@series}}{\mddefault}{0}{2}
     +\str_case_e:nnF{\use:c{f@shape}}{{it}{1}{sl}{1}}{0}
   }\scan_stop:
+  \int_if_odd:nT {\IMPEStyle}
+    {
+      \int_compare:nNnF {\IMPEPreviousStyle} = {\IMPEStyle}
+        {
+          \global\advance\IMPEEmphasisSerial by 1\scan_stop:
+          \IMPEEmphasis=\IMPEEmphasisSerial
+        }
+    }
 }
 \ExplSyntaxOff
 \ifNextSystemInstalled

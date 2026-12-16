@@ -10,7 +10,7 @@ for name, expected in [
                        "LibertinusSerif-Italic", "LibertinusSans-Regular",
                        "LibertinusMono-Regular"] + (
         ["NotoSerifCJKtc"] if public else [
-            "ShangguSerif-Regular", "ShangguSerif-Bold", "ShangguSans-Regular", "ZhuqueFangsong"])),
+            "ShangguSerif-Regular", "ShangguSerif-Bold", "ShangguSans-Regular", "LXGWWenKaiTC-Regular"])),
     ("default-override", ["CMUSerif", "CMUSansSerif", "CMUTypewriter"]),
 ]:
     with pymupdf.open(root / (name + ".pdf")) as doc:

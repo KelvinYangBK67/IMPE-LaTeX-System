@@ -123,6 +123,7 @@ if ($PublicFonts) {
             $body,
             '(?m)^\s*(?:regular|bold|italic|bolditalic|sans|sansbold|sansitalic|sansbolditalic|mono|monobold)\s*=\s*(?<name>[^,\r\n]+?)\s*,?\s*$'
         ) | ForEach-Object { $_.Groups["name"].Value.Trim() } | Sort-Object -Unique)
+        if ($familyId -eq "shanggu") { $fontNames += "ZhuqueFangsong-Regular.ttf" }
         if ($fontNames.Count -eq 0) {
             throw "Public-font fixture found no font files for catalog family: $familyId"
         }
@@ -136,6 +137,12 @@ if ($PublicFonts) {
             }
             New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
             $familyFontSource = if ($familyId -eq "thai") { $publicThaiFontSource } else { $publicFontSource }
+            if ($familyId -eq "shanggu") {
+                $familyFontSource = Join-Path $RepoRoot "tests/build/NotoSerifCJKtc-Regular.otf"
+                if (!(Test-Path $familyFontSource)) {
+                    $familyFontSource = Join-Path $RepoRoot "assets/fonts/shanggu/ShangguSerif-Regular.ttf"
+                }
+            }
             foreach ($fontName in $fontNames) {
                 if ($familyId -eq "cmu") { $familyFontSource = (& $kpsewhich.Source $fontName).Trim() }
                 Copy-Item -LiteralPath $familyFontSource -Destination (Join-Path $targetDir $fontName) -Force
@@ -193,6 +200,7 @@ try {
         "usewriting-api",
         "global-font-priority",
         "usewriting-local-first-use",
+        "chinese-isolation",
         "fallback-native",
         "fallback-tangut-system",
         "fallback-precedence",
@@ -249,6 +257,7 @@ try {
         "hyperlink-footnote-compat"
     )
 
+    if (!$PublicFonts) { $tests += @("chinese-emphasis", "chinese-scale", "chinese-missing", "chinese-core") }
     foreach ($name in $tests) {
         $passes = if ($name -like "zh-contents-*" -or $name -in @("hyperlink-anchors", "index-native-preloaded", "index-native-multiple")) { 3 } elseif ($name -in @("feature-api-compat", "declared-bidi-audit", "longtable-links")) { 2 } else { 1 }
         foreach ($pass in 1..$passes) {
@@ -378,6 +387,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Same-profile fallback precedence PDF regression failed.' }
     # Verify that actual glyph substitution emits an actionable warning,
     # and repeated occurrences of the same substitution are deduplicated.
+    $isolation = Get-Content (Join-Path $BuildRoot 'chinese-isolation.log') -Raw
+    if ($isolation -notmatch 'Missing character:.*U\+6F22' -or $isolation -match 'Glyph fallback for') {
+        throw 'Chinese text silently crossed into a Japanese or Korean fallback.'
+    }
     $nativeFallbackLog = Get-Content -LiteralPath (Join-Path $BuildRoot 'fallback-native.log') -Raw
     $nativeFallbackWarnings = [regex]::Matches($nativeFallbackLog, 'Glyph fallback for').Count
     if ($nativeFallbackWarnings -ne 4 -or
@@ -578,6 +591,10 @@ try {
     foreach ($case in @("default-fonts", "default-override")) {
         & $lualatex.Source -no-shell-escape -recorder -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" "tests/$case.tex" | Out-Host
         if ($LASTEXITCODE) { throw "Default face probe failed for $case" }
+    }
+    if (!$PublicFonts) {
+        & python (Join-Path $TestRoot "check_chinese_emphasis.py") $BuildRoot
+        if ($LASTEXITCODE) { throw "Chinese emphasis geometry failed" }
     }
     $probeArgs = @($BuildRoot)
     if ($PublicFonts) { $probeArgs += "--public" }

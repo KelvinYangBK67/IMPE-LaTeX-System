@@ -546,7 +546,7 @@ if (-not $SkipCore) {
     New-ReleasePackage `
         -Flavor "core" `
         -RuntimeDirs @("core","catalog","modules") `
-        -Note "Core release without font files. For text install TeX Live libertinus-fonts. Chinese documents also need the Shanggu preset including Zhuque Fangsong or an explicit CJK family. Install by running install.bat. Registered faces resolve from TeX Live or system fonts when no bundled file exists; configure impe.local.tex only for a separate font library."
+        -Note "Core release without font files. For text install TeX Live libertinus-fonts. Chinese documents also need the Shanggu and LXGW WenKai TC Regular/Medium in shanggu/ plus WenJin Mincho P0/P2/P3 in wenjin/ or an explicit CJK family. Install by running install.bat. Registered faces resolve from TeX Live or system fonts when no bundled file exists; configure impe.local.tex only for a separate font library."
 }
 
 $GeneratedManualAssets = @()
@@ -559,6 +559,13 @@ foreach ($languageId in $ManualLanguages) {
 }
 Copy-Item -LiteralPath $ShowcasePdf `
     -Destination (Join-Path $OutputRoot "impe-showcase-$Version.pdf") -Force
+
+if ($KeepStage) {
+    $auditRoot = Join-Path $OutputRoot ".validation"
+    New-Item -ItemType Directory -Force -Path $auditRoot | Out-Null
+    Get-ChildItem -Path $ManualBuildPrimary, $ShowcaseBuildRoot -Filter "*.log" -File -Recurse |
+        Copy-Item -Destination $auditRoot -Force
+}
 
 foreach ($manualBuildRoot in @($ManualBuildPrimary, $ManualBuildSecondary)) {
     if (Test-Path -LiteralPath $manualBuildRoot) {

@@ -331,6 +331,23 @@
 \msg_new:nnn { font-defaults } { missing-renderer-font }
   { [IMPE-FONT-MISSING]~Cannot~render~#1.~Check~the~catalog~font~root~and~file~#2. }
 
+% Optional Kai files must not disable the entire upright Core preset.
+\cs_new_protected:Npn \__font_optional_kai:N #1
+  {
+    \exp_args:NnV \clist_if_in:nnT
+      {LXGWWenKaiTC-Regular.ttf,LXGWWenKaiTC-Medium.ttf} #1
+      {
+        \file_if_exist:nF {\l__font_path_tl #1}
+          {
+            \exp_args:NV \__font_installed_face:nTF #1 {}
+              {
+                \PackageWarning{impe}{Install~\tl_use:N #1~in~shanggu/~or~use~Full.\space
+                  Using~reduced~upright~Chinese~text}
+                \tl_clear:N #1
+              }
+          }
+      }
+  }
 \cs_new_protected:Npn \__font_warn_soft_fallback:
   {
     \PackageWarning{font-defaults}
@@ -997,6 +1014,11 @@
     \__font_apply_script_hooks:
     \__font_apply_behavior_defaults:
     \__font_validate_behavior_state:
+    \str_if_eq:VnT \l__font_regular_tl {ShangguSerif-Regular.ttf}
+      {
+        \__font_optional_kai:N \l__font_italic_tl
+        \__font_optional_kai:N \l__font_bolditalic_tl
+      }
     \__font_resolve_style_fallbacks:
     \bool_set_false:N \l__font_use_latex_fallback_bool
     % MLModern is an NFSS Type1 package, not an OpenType fontspec resource.
@@ -1012,6 +1034,9 @@
                 \msg_fatal:nnxx {font-defaults}{missing-renderer-font}
                   {\l__font_special_module_tl}{\l__font_missing_face_tl}
               }
+            \str_if_eq:VnT \l__font_decl_family_id_tl {shanggu}
+              { \PackageWarning{impe}{Install~Full~or~configure~Shanggu,~LXGW~WenKai~TC~
+                  and~WenJin~under~the~catalog~font~root~or~select~another~Chinese~family} }
             \str_if_eq:VnTF \l__font_fallback_mode_tl { soft }
               {
                 \tl_if_blank:VTF \l__font_name_tl
