@@ -72,7 +72,7 @@
 \seq_new:N \g__font_loaded_special_modules_seq
 \seq_new:N \g__font_range_global_blocks_seq
 \prop_new:N \g__font_range_global_name_prop
-\prop_new:N \g__font_unicode_block_range_prop
+\prop_new_linked:N \g__font_unicode_block_range_prop
 \prop_new:N \g__font_cjk_fallback_applied_prop
 \tl_new:N \g__font_devanagari_akshara_name_tl
 \int_new:N \g__font_nfss_family_int
@@ -113,6 +113,7 @@
 
 \cs_new_protected:Npn \__font_reset_state:
   {
+    \tl_clear:N \l__font_fallback_mode_tl
     \tl_clear:N \l__font_name_tl
     \tl_clear:N \l__font_path_tl
     \tl_clear:N \l__font_bold_path_tl
@@ -285,7 +286,22 @@
 
 % Resolve in place before constructing any fontspec options. Bundled paths are
 % folded into file identifiers; installed faces leave a pathless identifier.
+% Cache successful resolutions only. A late declaration may change the root.
+\prop_new_linked:N \g__font_source_prop
+\tl_new:N \l__font_source_key_tl
+\tl_new:N \l__font_source_tl
 \cs_new_protected:Npn \__font_check_face:nnVV #1#2#3#4
+  {
+    \tl_set:Nx \l__font_source_key_tl { {#4}{#3} }
+    \prop_get:NVNTF \g__font_source_prop \l__font_source_key_tl \l__font_source_tl
+      { \tl_set_eq:NN #3 \l__font_source_tl \tl_clear:N #4 }
+      {
+        \__font_find_face:nnVV {#1}{#2} #3 #4
+        \tl_if_blank:VT \l__font_missing_face_tl
+          { \prop_gput:NVV \g__font_source_prop \l__font_source_key_tl #3 }
+      }
+  }
+\cs_new_protected:Npn \__font_find_face:nnVV #1#2#3#4
   {
     \tl_if_blank:VTF #4
       {
@@ -310,22 +326,29 @@
       }
   }
 
-\prg_new_conditional:Npnn \__font_all_faces_exist: { TF }
+\cs_new_protected:Npn \__font_check_main_faces:
   {
-    \tl_clear:N \l__font_missing_face_tl
     \__font_check_face:nnVV {regular} { \l__font_regular_tl } \l__font_regular_tl \l__font_path_tl
     \__font_check_face:nnVV {bold} { \l__font_resolved_bold_tl } \l__font_resolved_bold_tl \l__font_resolved_bold_path_tl
     \__font_check_face:nnVV {italic} { \l__font_resolved_italic_tl } \l__font_resolved_italic_tl \l__font_resolved_italic_path_tl
     \__font_check_face:nnVV {bolditalic} { \l__font_resolved_bolditalic_tl } \l__font_resolved_bolditalic_tl \l__font_resolved_bolditalic_path_tl
+  }
+\cs_new_protected:Npn \__font_check_sans_faces:
+  {
     \__font_check_face:nnVV {sans} { \l__font_resolved_sans_tl } \l__font_resolved_sans_tl \l__font_resolved_sans_path_tl
     \__font_check_face:nnVV {sansbold} { \l__font_resolved_sans_bold_tl } \l__font_resolved_sans_bold_tl \l__font_resolved_sans_bold_path_tl
     \__font_check_face:nnVV {sansitalic} { \l__font_resolved_sans_italic_tl } \l__font_resolved_sans_italic_tl \l__font_resolved_sans_italic_path_tl
     \__font_check_face:nnVV {sansbolditalic} { \l__font_resolved_sans_bolditalic_tl } \l__font_resolved_sans_bolditalic_tl \l__font_resolved_sans_bolditalic_path_tl
+  }
+\cs_new_protected:Npn \__font_check_mono_faces:
+  {
     \__font_check_face:nnVV {mono} { \l__font_resolved_mono_tl } \l__font_resolved_mono_tl \l__font_resolved_mono_path_tl
     \__font_check_face:nnVV {monobold} { \l__font_resolved_mono_bold_tl } \l__font_resolved_mono_bold_tl \l__font_resolved_mono_bold_path_tl
-    \tl_if_blank:VTF \l__font_missing_face_tl
-      { \prg_return_true: }
-      { \prg_return_false: }
+    \str_if_eq:VnT \l__font_scope_tl {local}
+      {
+        \__font_check_face:nnVV {italic} { \l__font_resolved_italic_tl } \l__font_resolved_italic_tl \l__font_resolved_italic_path_tl
+        \__font_check_face:nnVV {bolditalic} { \l__font_resolved_bolditalic_tl } \l__font_resolved_bolditalic_tl \l__font_resolved_bolditalic_path_tl
+      }
   }
 
 \msg_new:nnn { font-defaults } { missing-renderer-font }
@@ -361,15 +384,16 @@
       {Check~the~font~name~or~font~file~path,~or~set~fallbackmode=soft.}
   }
 
-\cs_new_protected:Npn \__font_define_local_families_fallback:
+\cs_new_protected:Npn \__font_missing_resource:
   {
-    \cs_set_protected:cpn { __fontrm_\l__font_name_tl } { \rmfamily }
-    \cs_set_protected:cpn { __fontsf_\l__font_name_tl } { \sffamily }
-    \cs_set_protected:cpn { __fonttt_\l__font_name_tl } { \ttfamily }
-    \exp_args:NV \__font_define_behavior_hooks:n \l__font_name_tl
-    \exp_args:NVV \__font_define_public_command:nn
-      \l__font_command_tl
-      \l__font_name_tl
+    \exp_args:NnV \clist_if_in:nnT {egyptian,khitan_small} \l__font_special_module_tl
+      {
+        \msg_fatal:nnxx {font-defaults}{missing-renderer-font}
+          {\l__font_special_module_tl}{\l__font_missing_face_tl}
+      }
+    \str_if_eq:VnTF \l__font_fallback_mode_tl {soft}
+      { \__font_warn_soft_fallback: \bool_set_true:N \l__font_use_latex_fallback_bool }
+      { \__font_error_missing_faces: }
   }
 
 \cs_new_protected:Npn \__font_define_special_local:
@@ -419,9 +443,6 @@
     \tl_clear:N \l__font_main_options_tl
     % Full file identifiers can contain slashes, which are not valid NFSS
     % family-name components. Keep generated NFSS names opaque and unique.
-    \int_gincr:N \g__font_nfss_family_int
-    \tl_put_right:Nx \l__font_main_options_tl
-      { NFSSFamily = impe-face-\int_use:N \g__font_nfss_family_int, }
     \__font_append_backend_options:N \l__font_main_options_tl
     \__font_append_path_option:NV \l__font_main_options_tl \l__font_path_tl
     \tl_put_right:Nx \l__font_main_options_tl
@@ -445,9 +466,6 @@
 \cs_new_protected:Npn \__font_build_sans_options:
   {
     \tl_clear:N \l__font_sans_options_tl
-    \int_gincr:N \g__font_nfss_family_int
-    \tl_put_right:Nx \l__font_sans_options_tl
-      { NFSSFamily = impe-face-\int_use:N \g__font_nfss_family_int, }
     \__font_append_backend_options:N \l__font_sans_options_tl
     \__font_append_path_option:NV \l__font_sans_options_tl \l__font_resolved_sans_path_tl
     \tl_put_right:Nx \l__font_sans_options_tl
@@ -471,9 +489,6 @@
 \cs_new_protected:Npn \__font_build_mono_options:
   {
     \tl_clear:N \l__font_mono_options_tl
-    \int_gincr:N \g__font_nfss_family_int
-    \tl_put_right:Nx \l__font_mono_options_tl
-      { NFSSFamily = impe-face-\int_use:N \g__font_nfss_family_int, }
     \__font_append_backend_options:N \l__font_mono_options_tl
     \__font_append_path_option:NV \l__font_mono_options_tl \l__font_resolved_mono_path_tl
     \tl_put_right:Nx \l__font_mono_options_tl
@@ -832,32 +847,91 @@
       }
   }
 
+% Freeze the declaration, including the root, before later declarations
+% reuse the scratch variables. Each selector builds only its own NFSS family.
+\prop_new_linked:N \g__font_local_family_prop
+\tl_new:N \l__font_local_key_tl
+\tl_new:N \l__font_selected_family_tl
+\tl_new:N \l__font_snapshot_tl
+\cs_new_protected:Npn \__font_capture_local:
+  {
+    \int_gincr:N \g__font_local_selector_int
+    \tl_clear:N \l__font_snapshot_tl
+    \clist_map_inline:nn
+      {name,scope,script,language,effective_features,fallback_mode,special_module,
+       regular,path,resolved_bold,resolved_bold_path,resolved_italic,resolved_italic_path,
+       resolved_bolditalic,resolved_bolditalic_path,resolved_sans,resolved_sans_path,
+       resolved_sans_bold,resolved_sans_bold_path,resolved_sans_italic,resolved_sans_italic_path,
+       resolved_sans_bolditalic,resolved_sans_bolditalic_path,resolved_mono,resolved_mono_path,
+       resolved_mono_bold,resolved_mono_bold_path}
+      {
+        \tl_put_right:Nx \l__font_snapshot_tl
+          { \exp_not:N \tl_set:Nn \exp_not:c {l__font_##1_tl} { \use:c {l__font_##1_tl} } }
+      }
+    \cs_set_eq:cN { __font_restore_\int_use:N \g__font_local_selector_int : }
+      \l__font_snapshot_tl
+  }
+\cs_new_protected:Npn \__font_bind_local:nnn #1#2#3
+  {
+    \cs_set_protected:cpx { __font#1_\l__font_name_tl }
+      { \exp_not:N \__font_local_select:nnnn { \int_use:N \g__font_local_selector_int }
+        {#1}{#2}{#3} }
+  }
+\int_new:N \g__font_local_selector_int
+\cs_new_protected:Npn \__font_local_select:nnnn #1#2#3#4
+  {
+    \cs_if_exist:cF { __font_selected_#1_#2: }
+      {
+        \group_begin:
+        \use:c { __font_restore_#1: }
+        \tl_clear:N \l__font_missing_face_tl
+        \bool_lazy_and:nnT
+          { \str_if_eq_p:Vn \l__font_regular_tl {ShangguSerif-Regular.ttf} }
+          { ! \str_if_eq_p:nn {#3}{sans} }
+          {
+            \__font_optional_kai:N \l__font_resolved_italic_tl
+            \__font_optional_kai:N \l__font_resolved_bolditalic_tl
+            \tl_if_blank:VT \l__font_resolved_italic_tl
+              { \tl_set_eq:NN \l__font_resolved_italic_tl \l__font_regular_tl }
+            \tl_if_blank:VT \l__font_resolved_bolditalic_tl
+              { \tl_set_eq:NN \l__font_resolved_bolditalic_tl \l__font_resolved_bold_tl }
+          }
+        \use:c { __font_check_#3_faces: }
+        \tl_if_blank:VTF \l__font_missing_face_tl
+          {
+            \use:c { __font_build_#3_options: }
+            \__font_local_cache:vv
+              {l__font_#3_options_tl} {l__font_#4_tl}
+            \cs_gset_protected:cpx { __font_selected_#1_#2: }
+              { \exp_not:N \fontfamily {\l__font_selected_family_tl}
+                \exp_not:N \fontencoding {TU} \exp_not:N \selectfont }
+          }
+          {
+            \__font_missing_resource:
+            \cs_gset_protected:cpx { __font_selected_#1_#2: } { \exp_not:N \fontfamily { \use:c {#2default} } \exp_not:N \selectfont }
+          }
+        \group_end:
+      }
+    \use:c { __font_selected_#1_#2: }
+  }
+\cs_new_protected:Npn \__font_local_cache:nn #1#2
+  {
+    \tl_set:Nn \l__font_local_key_tl { {#1}{#2} }
+    \prop_get:NVNTF \g__font_local_family_prop \l__font_local_key_tl \l__font_selected_family_tl {}
+      {
+        \int_gincr:N \g__font_nfss_family_int
+        \fontspec_set_family:Nnn \l__font_selected_family_tl
+          { NFSSFamily=impe-face-\int_use:N \g__font_nfss_family_int, #1 } {#2}
+        \prop_gput:NVV \g__font_local_family_prop \l__font_local_key_tl \l__font_selected_family_tl
+      }
+  }
+\cs_generate_variant:Nn \__font_local_cache:nn {vv}
 \cs_new_protected:Npn \__font_define_local_families_generic:
   {
-    \__font_build_main_options:
-    \__font_build_sans_options:
-    \__font_build_mono_options:
-        \use:x
-          {
-            \exp_not:N \newfontfamily
-            \exp_not:c { __fontrm_\l__font_name_tl }
-            [ \tl_use:N \l__font_main_options_tl ]
-            { \l__font_regular_tl }
-          }
-        \use:x
-          {
-            \exp_not:N \newfontfamily
-            \exp_not:c { __fontsf_\l__font_name_tl }
-            [ \tl_use:N \l__font_sans_options_tl ]
-            { \l__font_resolved_sans_tl }
-          }
-        \use:x
-          {
-            \exp_not:N \newfontfamily
-            \exp_not:c { __fonttt_\l__font_name_tl }
-            [ \tl_use:N \l__font_mono_options_tl ]
-            { \l__font_resolved_mono_tl }
-          }
+    \__font_capture_local:
+    \__font_bind_local:nnn {rm}{main}{regular}
+    \__font_bind_local:nnn {sf}{sans}{resolved_sans}
+    \__font_bind_local:nnn {tt}{mono}{resolved_mono}
     \exp_args:NV \__font_define_behavior_hooks:n \l__font_name_tl
     \exp_args:NVV \__font_define_public_command:nn
       \l__font_command_tl
@@ -880,16 +954,44 @@
 \tl_new:N \g__font_pending_defaults_tl
 \cs_new_protected:Npn \__font_select_face:NNVV #1#2#3#4
   {
+    \int_gincr:N \g__font_nfss_family_int
+    \tl_put_left:Nx #3 { NFSSFamily = impe-face-\int_use:N \g__font_nfss_family_int, }
     \bool_if:NTF \g__font_registering_defaults_bool
       {
         \tl_gput_right:Nx \g__font_pending_defaults_tl
           {
             \exp_not:N \str_if_eq:eeT { \exp_not:N #2 } { #2 }
-              { \exp_not:N #1 [ \tl_use:N #3 ] { \tl_use:N #4 } }
+              { \exp_not:N \__font_default:NNnnn \exp_not:N #1 \exp_not:N #2
+                {impe-face-\int_use:N \g__font_nfss_family_int}
+                { \tl_use:N #3 } { \tl_use:N #4 } }
           }
       }
       { \use:x { \exp_not:N #1 [ \tl_use:N #3 ] { \tl_use:N #4 } } }
   }
+% Install secondary class defaults at NFSS's family loading boundary.
+% This also covers direct \fontfamily{\sfdefault} and nested selections.
+% Retain fontspec's package hooks when unicode-math owns the math alphabets.
+\cs_new_protected:Npn \__font_default:NNnnn #1#2#3#4#5
+  {
+    \bool_lazy_or:nnTF { \token_if_eq_meaning_p:NN #1 \setmainfont }
+      { \cs_if_exist_p:c {ver@unicode-math.sty} }
+      { #1 [#4] {#5} }
+      {
+        \token_if_eq_meaning:NNTF #2 \sfdefault
+          { \DeclareFontSeriesDefault[sf]{bf}{\bfdefault} }
+          { \DeclareFontSeriesDefault[tt]{bf}{\bfdefault} }
+        \tl_set:Nn #2 {#3}
+        \cs_gset_protected:cpn { __font_pending_TU_#3: }
+          {
+            \cs_undefine:c { __font_pending_TU_#3: }
+            \group_begin:
+            \fontspec_set_family:Nnn \l__font_selected_family_tl {#4}{#5}
+            \group_end:
+          }
+      }
+  }
+\AddToHook{cmd/try@load@fontshape/before}[impe/families]
+  { \cs_if_exist_use:c { __font_pending_\use:c{f@encoding}_\use:c{f@family}: } }
 \AddToHook{begindocument/before}[impe/defaults]
   {
     \tl_use:N \g__font_pending_defaults_tl
@@ -898,9 +1000,6 @@
 
 \cs_new_protected:Npn \__font_define_global_binding:
   {
-    \__font_build_main_options:
-    \__font_build_sans_options:
-    \__font_build_mono_options:
     \__font_global_candidate_origin:
     \bool_set_false:N \l__font_global_select_primary_bool
     \str_if_eq:VnTF \l__font_script_class_tl { cjk }
@@ -956,6 +1055,9 @@
             \int_gset_eq:NN \g__font_latin_main_origin_int
               \l__font_global_candidate_origin_int
             \tl_gset:NV \g__font_latin_main_resource_tl \l__font_regular_tl
+            \__font_build_main_options:
+            \__font_build_sans_options:
+            \__font_build_mono_options:
             \tl_gclear:N \g__font_pending_defaults_tl
             \__font_select_face:NNVV \setmainfont \rmdefault
               \l__font_main_options_tl \l__font_regular_tl
@@ -1014,49 +1116,26 @@
     \__font_apply_script_hooks:
     \__font_apply_behavior_defaults:
     \__font_validate_behavior_state:
-    \str_if_eq:VnT \l__font_regular_tl {ShangguSerif-Regular.ttf}
-      {
-        \__font_optional_kai:N \l__font_italic_tl
-        \__font_optional_kai:N \l__font_bolditalic_tl
-      }
+    % Matrix entries here are logical identifiers. Keep them available for
+    % Writing introspection, without looking up any files for routed text.
     \__font_resolve_style_fallbacks:
     \bool_set_false:N \l__font_use_latex_fallback_bool
-    % MLModern is an NFSS Type1 package, not an OpenType fontspec resource.
-    % Its named catalog faces are descriptive; their availability is checked
-    % by the package's NFSS declarations, not the OpenType face resolver.
-    \str_if_eq:VnF \l__font_special_module_tl { mlmodern }
+    \str_if_eq:VnT \l__font_scope_tl {global}
       {
-        \__font_all_faces_exist:TF
-          { }
+        \clist_if_empty:NT \l__font_unicode_blocks_clist
           {
-            \exp_args:NnV \clist_if_in:nnT {egyptian,khitan_small} \l__font_special_module_tl
+            \str_if_eq:VnF \l__font_script_class_tl {cjk}
               {
-                \msg_fatal:nnxx {font-defaults}{missing-renderer-font}
-                  {\l__font_special_module_tl}{\l__font_missing_face_tl}
-              }
-            \str_if_eq:VnT \l__font_decl_family_id_tl {shanggu}
-              { \PackageWarning{impe}{Install~Full~or~configure~Shanggu,~LXGW~WenKai~TC~
-                  and~WenJin~under~the~catalog~font~root~or~select~another~Chinese~family} }
-            \str_if_eq:VnTF \l__font_fallback_mode_tl { soft }
-              {
-                \tl_if_blank:VTF \l__font_name_tl
-                  { \tl_set_eq:NN \l__font_name_tl \l__font_command_tl }
-                  { }
-                \str_if_eq:VnTF \l__font_scope_tl { global }
+                \__font_global_candidate_origin:
+                \int_compare:nNnT {\l__font_global_candidate_origin_int} >
+                  {\g__font_latin_main_origin_int}
                   {
-                    \__font_warn_soft_fallback:
-                    \bool_set_true:N \l__font_use_latex_fallback_bool
-                  }
-                  {
-                    \tl_if_blank:VTF \l__font_command_tl
-                      { \PackageError{font-defaults}{Missing~command~field}{Set~command~=...~for~local~scope.} }
-                      { }
-                    \__font_warn_soft_fallback:
-                    \__font_define_local_families_fallback:
-                    \bool_set_true:N \l__font_use_latex_fallback_bool
+                    \__font_check_main_faces:
+                    \__font_check_sans_faces:
+                    \__font_check_mono_faces:
+                    \tl_if_blank:VF \l__font_missing_face_tl { \__font_missing_resource: }
                   }
               }
-              { \__font_error_missing_faces: }
           }
       }
 

@@ -1,5 +1,6 @@
 param(
     [switch]$SkipRelease,
+    [switch]$SkipManualBuilds,
     [switch]$PublicFonts
 )
 
@@ -218,6 +219,7 @@ try {
         "index-native-preloaded",
         "index-native-multiple",
         "font-sources-api",
+        "lazy-fonts",
         "font-bundled-priority",
         "drawing",
         "libertinus-math",
@@ -644,6 +646,7 @@ if (Test-Path -LiteralPath (Join-Path $RepoRoot "archive")) {
     throw "A repository-local archive directory must not be introduced."
 }
 
+if (-not $SkipManualBuilds) {
 $singleManualBuildRoots = [ordered]@{}
 $manualInvocations = @()
 foreach ($languageId in $manualLanguages) {
@@ -778,6 +781,8 @@ foreach ($manualSpec in $directManualSpecs) {
         Pop-Location
     }
 }
+
+} # end manual builds
 
 foreach ($languageId in $manualLanguages) {
     $manualSourceText = Get-Content -LiteralPath $manuals[$languageId].Source -Raw -Encoding UTF8

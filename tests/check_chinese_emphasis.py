@@ -33,5 +33,16 @@ assert [s["font"] for s in rows[8][:4]] == [kai, bold, kai, "WenJinMinchoP0-Regu
 assert any(s["font"].startswith("CMMI") for s in rows[8])
 assert "missing U+3347F in Shanggu and WenJin" in (root/"chinese-missing.log").read_text(encoding="utf8")
 core = (root/"chinese-core.log").read_text(encoding="utf8")
-assert "Install Full or configure Shanggu" in core and "Missing character:" in core
+# An empty catalog can still resolve an installed OS face. A missing Kai
+# alone must retain that face at the reduced size, even without bundled bold.
+if "Install Full or configure Shanggu" in core:
+    assert "Missing character:" in core
+else:
+    with fitz.open(root/"chinese-core.pdf") as probe:
+        spans = probe[0].get_text("dict")["blocks"][0]["lines"][0]["spans"]
+        assert "".join(s["text"] for s in spans) == "\u6625\u98a8"
+        assert all(s["font"] in (reg, kai) for s in spans)
+        if "Using reduced upright Chinese text" in core:
+            assert all(s["font"] == reg and abs(s["size"] - 10 * 72 / 72.27 * .95) < .02
+                       for s in spans)
 print("IMPE-TEST-CHINESE-EMPHASIS-PASS")
