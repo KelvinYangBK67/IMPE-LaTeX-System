@@ -8,10 +8,14 @@ multilingual typesetting, and optional document features.
 **2.0.0 development draft.** See the [migration ledger](docs/migration/audit.md) for limitations.
 
 The four classes use Libertinus for Latin text. Chinese mode adds Shanggu
-and Zhuque Fangsong. Math settings are unchanged. Put `\UseFont{cmu}[global]`
+with LXGW WenKai TC emphasis and WenJin fallback. Math settings are unchanged. Put `\UseFont{cmu}[global]`
 before other global choices to restore 1.1.5 Latin text. Full bundles the
 defaults. For Core install TeX Live libertinus-fonts and, for Chinese,
-place the Shanggu preset files under shanggu/ in the font root or select
+put Shanggu and [WenKai TC Regular and Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530)
+in shanggu/ and [WenJin Mincho TTF P0/P2/P3](https://github.com/takushun-wu/WenJinMincho/releases/tag/v2.010)
+in wenjin/ under the font root. Missing Han characters are reported after
+Shanggu and WenJin. A gap in Kai coverage switches the Chinese italic span
+to 95% upright, preserving Shanggu bold. Alternatively select
 another Chinese family. Use LuaLaTeX or latexmk -lualatex in the editor.
 
 [ADR 001](docs/migration/ADR-001-default-fonts.md)

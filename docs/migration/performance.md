@@ -145,3 +145,30 @@ bytes of shared font data to each non-asset tree gives 445,334,241 and
 387,849,412 bytes respectively (using Core for the new tree). This is
 a normalized estimate, excluding new Full notices and extra fonts.
 No matching 1.1.5 ZIP was measured.
+
+## 2026-12-16 supplement • Chinese emphasis
+
+The 60 builds above retain the previous defaults and package inventory.
+The following microbenchmark compares 20872e9 to de6ca48, same Windows
+machine, TeX Live 2025, isolated TEXMFHOME and catalog root. Compile
+tests/chinese-routing-speed.tex with each source snapshot. It routes a
+fresh copy of 10,000 synthetic glyph nodes, discards the first call for
+each style and measures five calls with Lua os.clock. The median measures
+routing CPU only, excluding shaping, line breaking, PDF and startup.
+
+| Style | 20872e9 ms | de6ca48 ms |
+|---|---|---|
+| Upright | 33, 33, 34, 47, 36 (34) | 32, 38, 63, 41, 44 (41) |
+| Italic | 36, 35, 31, 33, 34 (34) | 70, 74, 75, 78, 63 (74) |
+
+Upright skips the coverage scan. An all-italic list now costs about
+40 ms more per 10,000 characters in this sample, roughly double the old
+routing time. One scan is shared by the affected scopes in each list.
+These short samples vary with host activity and cannot predict whole
+document time. The ordinary document regressions and higher Chinese
+memory use above remain open. The new Full package includes five extra
+faces and must be measured separately from the table above.
+
+After the font revision Core measures 118,329 ZIP bytes and 441,235
+installed bytes. Full measures 269,998,881 ZIP bytes and 476,963,471
+installed bytes in a fresh tree with 144 approved faces.

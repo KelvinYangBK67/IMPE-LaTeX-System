@@ -2,7 +2,7 @@
 
 ## 2.0.0 (Draft)
 
-Class text defaults are Libertinus and, for Chinese, Shanggu. Full includes the reviewed faces. Core accepts an external font root. Automatic CJK fallback uses HaranoAji or Noto. Explicit Fandol selections remain available.
+Class text defaults are Libertinus and, for Chinese, Shanggu. Full includes the reviewed faces. Core accepts an external font root. Chinese fallback uses WenJin only. LXGW WenKai TC Regular and Medium replace Zhuque in the default italic styles. Explicit Fandol selections remain available.
 
 LuaLaTeX-only development draft. Native routing and stack composition, inline image resources and class cleanup. See [migration status](docs/migration/audit.md) before testing.
 

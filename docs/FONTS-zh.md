@@ -2,10 +2,12 @@
 
 [English](FONTS.md)
 
-四個類別的西文文字預設使用 Libertinus，中文模式另用尙古與朱雀仿宋。
+四個類別的西文文字預設使用 Libertinus，中文模式另用尙古，斜體使用霞鶩文楷 TC。
 數學字體配置不變。要恢復 1.1.5 的西文字體，請先宣告 `\UseFont{cmu}[global]`。
 Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文文件另需
-在字體根目錄的 shanggu/ 安裝上述中文字體，或選用其他中文字體。
+在字體根目錄的 shanggu/ 安裝尙古與[文楷 TC Regular 和 Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530)，
+在 wenjin/ 安裝[文津 TTF P0、P2、P3](https://github.com/takushun-wu/WenJinMincho/releases/tag/v2.010)，或選用其他中文字體。
+尙古和文津都無法覆蓋時會提示缺字。文楷缺字時，同段同一斜體範圍的中文改用 95% 正體，保留尙古粗體。
 請在編輯器選擇 LuaLaTeX 或 latexmk -lualatex。
 
 [ADR 001](migration/ADR-001-default-fonts.md)
@@ -37,7 +39,7 @@ Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文�
 **自動缺字備援只限 CJK。** IMPE 以 Serif/Sans × Regular/Bold ×
 Upright/Italic 的 2×2×2 矩陣按逐字字形覆蓋選擇：
 先找目前字體資源中實際存在的其他字體樣式，再找相同書寫系統設定檔，
-最後才找其他 CJK 書寫系統設定檔 的候選字體。字體樣式存在但缺少該字時繼續尋找；
+中文、日文與韓文分別備援。字體樣式存在但缺少該字時繼續尋找；
 正文中途註冊新字體亦會更新候選鏈及快取。
 非 CJK 文字不提供通用缺字自動備援，重疊 Unicode 書寫系統設定檔的全域仲裁亦未實作。
 

@@ -546,12 +546,26 @@ the registered names.
 
 Libertinus and Shanggu use SIL OFL 1.1, allowing cross-platform
 distribution and document embedding under the license terms.
-Shanggu supplies traditional forms and uses Zhuque Fangsong for italics.
+Shanggu supplies traditional forms and uses LXGW WenKai TC for italics.
 The math configuration is unchanged. Full includes these faces.
 For Core, install TeX Live's \texttt{libertinus-fonts} and place Shanggu
-and Zhuque Fangsong in \texttt{shanggu/} under your font root or select
+and WenKai TC in \texttt{shanggu/} and WenJin P0, P2 and P3 in
+\texttt{wenjin/} under your font root or select
 another Chinese family. To restore the Latin text face from 1.1.5,
 use \verb|\UseFont{cmu}[global]| before other global choices.
+
+
+Chinese text falls back only from Shanggu to WenJin, then reports
+missing characters. WenKai TC supplies Regular and Medium. A missing
+character switches the Chinese part of that italic span to 95\% upright
+text, keeping Shanggu bold when requested. WenJin has only Regular.
+Paragraphs, boxes, adjacent commands and nested weight changes are
+assessed separately. Latin italics and math are unchanged.
+Direction and alignment are independent. With Arabic loaded, right-align
+a short example as follows.
+\begin{verbatim}
+{\raggedleft \AR{...}\par}
+\end{verbatim}
 
 A wrapper's implicit Libertinus (and, for \texttt{lang=zh}, Shanggu) setup supplies
 the default font pool, but \emph{explicit user declarations take priority}
@@ -579,7 +593,8 @@ every requested font becomes the document's main face.
 The IMPE backend searches the active resource's declared faces using the
 Serif/Sans $\times$ Regular/Bold $\times$ Upright/Italic
 (2$\times$2$\times$2) style matrix. It then considers available registered
-resources of the same Writing Profile, followed by other CJK profiles.
+resources of the same Writing Profile. Chinese, Japanese and Korean
+keep separate fallback pools.
 The global fallback resource pool places explicit user resources before
 implicit class defaults and maintains first-registration order within a tier.
 Candidates with a valid face but a missing glyph can be skipped; late

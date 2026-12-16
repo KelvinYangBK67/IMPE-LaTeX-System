@@ -2,7 +2,7 @@
 
 ## 2.0.0 (Draft)
 
-Libertinus 與尙古為新預設文字字體。Full 收錄核准的預設字體，Core 保留外部字庫設定。自動 CJK 備援改用 HaranoAji 或 Noto，明確指定 Fandol 的用法不變。
+Libertinus 與尙古為新預設文字字體。Full 收錄核准的預設字體，Core 保留外部字庫設定。中文預設備援限定為文津，斜體與粗斜體採用霞鶩文楷 TC Regular 和 Medium，明確指定 Fandol 的用法不變。
 
 僅支援 LuaLaTeX 的開發草稿。遷移字體路由、堆疊排版與行內字形，移除舊類別。驗收狀態見[遷移記錄](docs/migration/audit.md)。
 

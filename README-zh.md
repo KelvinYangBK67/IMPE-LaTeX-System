@@ -8,10 +8,12 @@ IMPE 是一套模組化 LuaLaTeX 框架，提供可重用的版面、字體路�
 
 **2.0.0 開發草稿**。已知限制見[遷移記錄](docs/migration/audit.md)。
 
-四個類別的西文文字預設使用 Libertinus，中文模式另用尙古與朱雀仿宋。
+四個類別的西文文字預設使用 Libertinus，中文模式另用尙古，斜體使用霞鶩文楷 TC。
 數學字體配置不變。要恢復 1.1.5 的西文字體，請先宣告 `\UseFont{cmu}[global]`。
 Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文文件另需
-在字體根目錄的 shanggu/ 安裝上述中文字體，或選用其他中文字體。
+在字體根目錄的 shanggu/ 安裝尙古與[文楷 TC Regular 和 Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530)，
+在 wenjin/ 安裝[文津 TTF P0、P2、P3](https://github.com/takushun-wu/WenJinMincho/releases/tag/v2.010)，或選用其他中文字體。
+尙古和文津都無法覆蓋時會提示缺字。文楷缺字時，同段同一斜體範圍的中文改用 95% 正體，保留尙古粗體。
 請在編輯器選擇 LuaLaTeX 或 latexmk -lualatex。
 
 [ADR 001](docs/migration/ADR-001-default-fonts.md)

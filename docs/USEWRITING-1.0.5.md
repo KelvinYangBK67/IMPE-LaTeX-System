@@ -250,9 +250,9 @@ scopes and script-specific renderers use the shared preset dispatcher.
   its **explicit Writing Profile**, not under a profile inferred from its font
   resource. Legacy `\UseFont` declarations preserve their old profile mapping.
 - For CJK text, the Lua router checks the selected face for each scalar.
-  Candidates of the same Writing Profile precede candidates from other CJK
-  profiles. Tangut punctuation can use a loaded Chinese resource or an
-  available TeX-provided Fandol font.
+  In 2.0 Chinese, Japanese and Korean use distinct fallback pools.
+  Chinese defaults use Shanggu and then WenJin. Tangut punctuation retains
+  its own fallback to registered resources or TeX Live HaranoAji Mincho.
 - When a font is globally registered after `\begin{document}`, the CJK
   resource pool and previously installed IMPE fallback families are refreshed.
   A generation-based cache check prevents IMPE from continuing to use stale
@@ -268,7 +268,7 @@ scopes and script-specific renderers use the shared preset dispatcher.
   lacks the character is skipped by IMPE's native glyph-coverage test.
 - Within the CJK fallback chain, candidate faces from the active font resource
   come first, followed by globally registered resources of the same Writing
-  Profile, and then other CJK Profiles. Only **explicitly declared** face
+  Profile. Chinese, Japanese and Korean fallback pools are separate. Only **explicitly declared** face
   resources participate in the matrix walk; declaration-time substitutions
   must not masquerade as additional font faces.
 - IMPE's family chain is rebuilt when the requested serif/sans, weight or

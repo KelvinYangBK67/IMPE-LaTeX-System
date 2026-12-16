@@ -576,12 +576,26 @@ die vollständigen Kennungen enthält der Anhang.
 
 Libertinus und Shanggu stehen unter der SIL OFL 1.1. Sie lassen sich
 plattformübergreifend mitliefern und in Dokumente einbetten. Shanggu
-verwendet traditionelle Zeichenformen, für die Kursive dient Zhuque Fangsong.
+verwendet traditionelle Zeichenformen, für die Kursive dient LXGW WenKai TC.
 Die Mathematik bleibt unverändert. Full enthält diese Schriften. Für Core
 installiert man \texttt{libertinus-fonts} aus TeX Live und legt Shanggu
-und Zhuque Fangsong unter \texttt{shanggu/} im Schriftverzeichnis ab
+und WenKai TC unter \texttt{shanggu/} sowie WenJin P0, P2 und P3
+unter \texttt{wenjin/} im Schriftverzeichnis ab
 oder wählt eine andere chinesische Schrift. Für die lateinische Schrift
 aus 1.1.5 setzt man \verb|\UseFont{cmu}[global]| vor weitere globale Auswahlen.
+
+
+Für Chinesisch folgt auf Shanggu nur WenJin, dann eine Warnung.
+WenKai TC bietet Regular und Medium. Fehlt ein Zeichen, wechselt der
+chinesische Teil des kursiven Abschnitts zur aufrechten Schrift mit
+95\% der Größe. Shanggu behält Fettdruck bei. WenJin hat nur Regular.
+Absätze, Boxen, getrennte Befehle und verschachtelte Schriftstärken
+werden einzeln geprüft. Lateinische Kursive und Mathematik bleiben gleich.
+Schreibrichtung und Ausrichtung sind unabhängig. Nach dem Laden von
+Arabisch setzt man ein kurzes Beispiel rechtsbündig wie folgt.
+\begin{verbatim}
+{\raggedleft \AR{...}\par}
+\end{verbatim}
 
 Die Klassen stellen Libertinus und bei \texttt{lang=zh}
 zusätzlich Shanggu als vorgegebene Schriften bereit.
@@ -609,7 +623,8 @@ Serifen/serifenlos $\times$ normal/fett
 $\times$ aufrecht/kursiv (2$\times$2$\times$2)
 nach verfügbaren Schnitten geprüft. Danach kommen
 weitere registrierte Ressourcen desselben
-Schreibprofils und schließlich andere CJK-Profile
+Schreibprofils ohne automatischen Wechsel zwischen
+Chinesisch, Japanisch und Koreanisch
 in Betracht. Ausdrückliche Autorenauswahlen stehen
 vor Klassenstandards, und neu angemeldete Ressourcen
 aktualisieren die entsprechenden Ersatzketten.

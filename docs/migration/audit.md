@@ -206,3 +206,43 @@ external Windows latexmk code-page failure. Direct compilation is mandatory.
 
 Remaining review covers visual typography, viewer-dependent text order
 and the ordinary-document slowdowns. Keep PR 70 in draft.
+
+## 2026-12-16 • Chinese typography and RTL candidate
+
+The previous review baseline 20872e9 passed Linux and Windows run
+49513980727. That run remains evidence for the baseline only. This entry
+supersedes the previous text fallback policy and distribution counts.
+323d0d9 records five upstream font hashes and both tagged licenses.
+de6ca48 changes the catalog, pre-shaping router, Core warnings and tests.
+See [ADR 001](ADR-001-default-fonts.md), [timing supplement](performance.md)
+and [font audit](../../font_licenses/AUDIT-2.0.0.md).
+
+Local checks passed for regular and medium Kai, 95% fallback across line
+breaks, mixed scripts, adjacent and nested styles, explicit WenJin, plane
+selection, isolated region diagnostics, missing Core fonts and late
+registration. The two missing-glyph probes and the Core absence probe
+deliberately produce diagnostics. Compare tests/chinese-scale.tex with
+tests/chinese-emphasis.tex. A forced local face, separate box or paragraph
+is outside the surrounding scope. WenJin has no bold. See the ADR for IVS.
+
+In the Showcase the standalone passages use explicit TRT paragraphs with
+zero side skips and final stretch on the physical left. The engine is
+unchanged. Check pages 7–8, the horizontal Old Uyghur column on 9 and
+Kharoshthi on 11. The checker uses painted right edges, including each
+Syriac column. All three manuals passed the body, glyph and 19-page
+appendix checks. The final logs reported no overfull boxes or missing
+characters. Core and Full installed separately. Full loaded the bundled
+Kai faces and WenJin planes. Direct LuaLaTeX and latexmk passed the local
+Unicode path and refresh check. Public CI uses pinned substitute faces.
+Full local repro builds and final CI are separate acceptance checks.
+
+### Local candidate SHA-256
+
+~~~text
+1f2cb14bf4006199a2a76225e190b76dc282d95448079dd92a250742af69fb2d  IMPE-LaTeX-System-v2.0.0-core.zip
+88e6d95c86be794818532b0bd762c0b915ff1fa015888f316a1edbf5419c21b9  IMPE-LaTeX-System-v2.0.0-full.zip
+26d911e1fd92154eb2693a0fc45bd6a8b666dd245ecf3b10b9f9a955cf83c47a  impe-manual-de-2.0.0.pdf
+524623bb129d2c26c7b239c747ed4037ca9c2966df5254b94d2b5e81e28df214  impe-manual-en-2.0.0.pdf
+96d7badd7d992ec77334f50a756eaea48e3ec5fde2924abd067f5aeaee5367fb  impe-manual-zh-2.0.0.pdf
+c029595f383344bb94dc334b4c8ce397f280031fb6aeacf1486c3a7a7d771aed  impe-showcase-2.0.0.pdf
+~~~
