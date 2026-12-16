@@ -142,3 +142,8 @@ assets/fonts/vietnamese_hannom/Minh Nguyen Regular.ttf
 assets/fonts/vietnamese_hannom/NomNaTong-Regular.ttf
 assets/fonts/vietnamese_quocngu/Minh Nguyen Bold.ttf
 assets/fonts/vietnamese_quocngu/Minh Nguyen Regular.ttf
+assets/fonts/wenjin/WenJinMinchoP0-Regular.ttf
+assets/fonts/wenjin/WenJinMinchoP2-Regular.ttf
+assets/fonts/wenjin/WenJinMinchoP3-Regular.ttf
+assets/fonts/shanggu/LXGWWenKaiTC-Medium.ttf
+assets/fonts/shanggu/LXGWWenKaiTC-Regular.ttf

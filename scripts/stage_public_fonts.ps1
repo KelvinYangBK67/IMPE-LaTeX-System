@@ -12,7 +12,7 @@ foreach ($line in (Get-Content -LiteralPath (Join-Path $RepoRoot 'font_licenses/
         $records[$Matches[1]] = $Matches[2]
     }
 }
-foreach ($license in @('OFL-1.1.txt','IPA-Font-License-v1.0.md','NomNaTong-MIT-LICENSE.md','SyrCOM-Meltho-LICENSE.txt','NotoSansEgyptianHieroglyphs-OFL.txt')) {
+foreach ($license in @('WenJinMincho-LICENSE.md','LXGWWenKaiTC-OFL.txt','OFL-1.1.txt','IPA-Font-License-v1.0.md','NomNaTong-MIT-LICENSE.md','SyrCOM-Meltho-LICENSE.txt','NotoSansEgyptianHieroglyphs-OFL.txt')) {
     if (!(Test-Path -LiteralPath (Join-Path $RepoRoot "font_licenses/$license") -PathType Leaf)) {
         throw "Missing license file $license"
     }

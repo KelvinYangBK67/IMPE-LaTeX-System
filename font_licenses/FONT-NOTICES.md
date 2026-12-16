@@ -1138,3 +1138,23 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1. Thi
 ```
 
 [Upstream Libertinus](https://github.com/alerque/libertinus) • [OFL 1.1](OFL-1.1.txt)
+
+## 63. WenJinMincho • SIL OFL 1.1
+
+[Original release](https://github.com/takushun-wu/WenJinMincho/releases/tag/v2.010) • [Copyright and reserved names](WenJinMincho-LICENSE.md)
+
+| File | SHA-256 |
+| --- | --- |
+| `assets/fonts/wenjin/WenJinMinchoP0-Regular.ttf` | `dbdc7f91489ce203bdc347388dc43e2fc70ad80eeadcf6157c22219132b4a256` |
+| `assets/fonts/wenjin/WenJinMinchoP2-Regular.ttf` | `d75960aed133a7da59a08fa04189dd800c4955187f01c94d7f03cc7d24212326` |
+| `assets/fonts/wenjin/WenJinMinchoP3-Regular.ttf` | `d4a19ac8453e1e5240765d05184ee159020b97c70e7c8c0d7de037933e7a2afb` |
+
+
+## 64. LxgwWenkaiTC • SIL OFL 1.1
+
+[Original release](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530) • [Copyright and reserved names](LXGWWenKaiTC-OFL.txt)
+
+| File | SHA-256 |
+| --- | --- |
+| `assets/fonts/shanggu/LXGWWenKaiTC-Medium.ttf` | `649efd8516f42d36eacc05480d5dbd2713fb28fbd2bbee8ea76fc40875045c49` |
+| `assets/fonts/shanggu/LXGWWenKaiTC-Regular.ttf` | `6662480a3f95b4a90c80b189c679617a48adce3a505118a6af63ce5a482b83fa` |

@@ -9,8 +9,8 @@ Git 倉庫追蹤原始碼；字體二進位檔案另存於本地的 `assets/font
 ## 公開 Full 字體清單（2.0.0 稽覈）
 
 Full 封裝依[逐檔核准清單](approved-public-fonts.txt)收錄字體。
-已核對 **139 個可收錄檔案**（129 個 SIL OFL 1.1、8 個 Meltho、
-IPA 與 MIT 各 1 個），另有 **17 個排除檔案**。發行腳本核對每個核准檔案的 SHA-256，
+已核對 **144 個可收錄檔案**（134 個 SIL OFL 1.1、8 個 Meltho、
+IPA 與 MIT 各 1 個），另有 **14 個排除檔案**。發行腳本核對每個核准檔案的 SHA-256，
 並收錄授權附件。八個 Libertinus 字體亦可從 TeX Live 取得。
 逐檔證據、雜湊值及排除理由見 [AUDIT-2.0.0.md](AUDIT-2.0.0.md)。
 更換字體二進位檔案後須重新核對授權與聲明。
@@ -41,7 +41,7 @@ I.Ming 專案另提供 [IPA 授權中文參考譯文](https://github.com/ichiten
 
 目前排除兩款番文（西夏文）字體、四款 `mngl*.ttf` 蒙古文字體、
 Microsoft Mongolian Baiti 與 Segoe UI Historic、兩款滿文字體、
-兩款藏文字體、兩份 Gothic Nguyen 及三款文津字體。
+兩款藏文字體及兩份 Gothic Nguyen。
 相關檔案的公開再分發授權證據不足或存在限制；
 稽覈報告逐項記錄了檔案路徑及理由。這些排除規則針對公開封裝，
 不妨礙使用者以本地字體私人排版。
