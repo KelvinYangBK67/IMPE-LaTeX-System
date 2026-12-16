@@ -80,26 +80,17 @@
           "\luaescapestring{\l__font_scope_tl}",
           \int_use:N\l__font_global_candidate_origin_int,
           "\luaescapestring{\l__font_cjk_fallback_tl}",
-          "\luaescapestring{\CatalogFontRoot/wenjin/}")}
+          "\luaescapestring{\CatalogFontRoot/wenjin/}",
+          "\luaescapestring{\l__font_fallback_mode_tl}")}
+        % Send only declared coordinates. Lua applies the rank order when a
+        % glyph arrives. Preserve direct sources and independent face roots.
         \prop_map_inline:Nn \l__font_matrix_face_prop
           {
-            % The validator resolves the directory or system fallback
-            % independently for each explicit face.
-            \tl_set:Nx \l_tmpa_tl
-              {
-                \int_case:nn {##1}
-                  {
-                    {0}{\l__font_path_tl \l__font_regular_tl}
-                    {1}{\l__font_resolved_italic_path_tl \l__font_resolved_italic_tl}
-                    {2}{\l__font_resolved_bold_path_tl \l__font_resolved_bold_tl}
-                    {3}{\l__font_resolved_bolditalic_path_tl \l__font_resolved_bolditalic_tl}
-                    {4}{\l__font_resolved_sans_path_tl \l__font_resolved_sans_tl}
-                    {5}{\l__font_resolved_sans_italic_path_tl \l__font_resolved_sans_italic_tl}
-                    {6}{\l__font_resolved_sans_bold_path_tl \l__font_resolved_sans_bold_tl}
-                    {7}{\l__font_resolved_sans_bolditalic_path_tl \l__font_resolved_sans_bolditalic_tl}
-                  }
-              }
-            \directlua{impe.face(##1,"\luaescapestring{\l_tmpa_tl}")}
+            \prop_get:NnN \l__font_matrix_path_prop {##1} \l_tmpa_tl
+            \tl_if_blank:VT \l_tmpa_tl
+              { \prop_get:NnN \l__font_matrix_path_prop {0} \l_tmpa_tl }
+            \str_if_eq:VnT \l_tmpa_tl {__impe_none__} { \tl_clear:N \l_tmpa_tl }
+            \directlua{impe.face(##1,"\luaescapestring{\l_tmpa_tl}","\luaescapestring{##2}")}
           }
         \str_if_eq:VnT \l__font_scope_tl {global}
           { \exp_args:NV \__writing_pool_register_active:n \l__writing_effective_profile_tl }

@@ -1,0 +1,32 @@
+\documentclass{impeart}
+\ExplSyntaxOn
+\int_new:N \g__test_before_int
+\int_gset_eq:NN \g__test_before_int \g__font_nfss_family_int
+\ExplSyntaxOff
+% Neither the unused route nor unused local mono may be looked up.
+\DeclareUnicodeBlock{LazyProbe}{"E000}{"E001}
+\FontDeclare{scope=global,name=lazyroute,regular=impe-never-present.otf,
+  unicodeblocks=LazyProbe,fallbackmode=strict}
+\FontRegisterFamily{id=firstprobe,name=firstprobe,command=FirstProbe,
+  regular=lmroman10-regular.otf,bold=lmroman10-bold.otf,
+  sans=lmsans10-regular.otf,mono=impe-never-present.otf,fallbackmode=strict}
+\UseFont{firstprobe}[local]
+\UseFonts{arabic,hebrew,egyptian,khitan_small}
+\ExplSyntaxOn
+\int_compare:nNnF {\g__test_before_int} = {\g__font_nfss_family_int}
+  { \errmessage{Unused~local~font~created~a~family} }
+\ExplSyntaxOff
+\begin{document}
+\directlua{assert(not impe.renderer)}
+{\FirstProbe{A \textbf{B}}}
+\Font{firstprobe}{C \textsf{D}}
+\FontDeclareLocalDefault{name=lateprobe,command=LateProbe,
+  regular=lmroman10-regular.otf,bold=lmroman10-bold.otf}
+\LateProbe{E}
+\ExplSyntaxOn
+\int_compare:nNnF {\g__font_nfss_family_int} = {\g__test_before_int+2}
+  { \errmessage{Expected~two~distinct~local~families} }
+\ExplSyntaxOff
+{\fontfamily{\sfdefault}\selectfont
+  \directlua{assert(font.getfont(font.current()).filename:lower():find("libertinussans"))}F}
+\end{document}

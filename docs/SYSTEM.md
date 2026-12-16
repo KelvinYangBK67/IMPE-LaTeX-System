@@ -27,6 +27,13 @@ tools are under `scripts/`.
 - `core/system/`: unified setup, wrapper defaults, title handling, and Chinese
   UI behavior
 
+### Lua typesetting
+
+`core/lua/impe-router.lua` reads scope and style attributes before shaping,
+selects ranges, handles direction and checks CJK coverage. Stack runs load
+`impe-render.lua` on demand. `impe-assets.lua` reads inline images on first
+use and reuses PDF resources. Ordinary compilation runs inside LuaLaTeX.
+
 ### `catalog/`
 
 - `catalog/impe-fonts-catalog.tex`
@@ -48,7 +55,7 @@ font modules use namespaced filenames, including:
 
 `assets/fonts/` is the optional local font root. Git tracks source files; full
 distributions can bundle permitted fonts. Core packages carry the
-runtime and documentation. See
+runtime and installers. Manuals are separate assets. See
 `assets/FONT-LIBRARY.md`.
 
 ## Public Entries
@@ -133,9 +140,8 @@ an explicit `\UseTemplateSet` to select every component manually.
 ## Layout defaults
 
 The canonical layout defaults are book: ISO B5; article/report: distinct A4
-geometries; and Beamer: Madrid 4:3. Each class selects the appropriate
-Typography follows the language option. For custom paper layouts use
-`\geometry{...}` and native page-style overrides use `fancyhdr`; both
+geometries, and Madrid 4:3 for Beamer. Typography follows the language option.
+For paper layouts, use `\geometry{...}` for the text block and `fancyhdr` for headers. Both
 are already loaded by canonical paper layouts. See [Layouts](LAYOUTS.md).
 
 ## Title and Header State
@@ -185,4 +191,3 @@ generic mechanisms belong in `core/`. See
 The `\ProvidesPackage{impe}` identifier, class names, runtime file prefixes,
 and the `tex/latex/impe/` installation namespace retain the canonical IMPE names. The version comes
 from the repository `VERSION` file.
-

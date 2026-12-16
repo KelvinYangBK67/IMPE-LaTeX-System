@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-六份起稿模板使用 IMPE 1.1.0 的標準類別及預設字號、版面：
+六份起稿模板使用 IMPE 2.0.0 的標準類別及預設字號、版面：
 
 | 目錄 | 類別 | 預設版面 |
 | --- | --- | --- |
@@ -20,11 +20,13 @@
 可自行指定 `12pt` 等 Class 選項。詳細版面、字體調整可參閱
 [版面說明](../docs/LAYOUTS-zh.md)及[字體與 Writing](../docs/FONTS-zh.md)。
 
-論文模板請在各自目錄中依次執行 XeLaTeX、Biber 和兩次 XeLaTeX，
+論文模板請在各自目錄中依次執行 LuaLaTeX、Biber 和兩次 LuaLaTeX，
 以生成引文與參考書目：
 
-`xelatex main.tex` → `biber main` → `xelatex main.tex` → `xelatex main.tex`
+`lualatex main.tex` → `biber main` → `lualatex main.tex` → `lualatex main.tex`
 
-書稿或 Beamer 模板可直接執行 `xelatex main.tex`；包含目錄或交叉引用時，
+書稿或 Beamer 模板可直接執行 `lualatex main.tex`；包含目錄或交叉引用時，
 再編譯一次。`tests/run_regressions.ps1` 會使用 CI 公開字體測試
 六份模板，並驗證論文模板的書目處理。起稿時替換示例正文與書目資料即可。
+
+也可在模板目錄執行 `latexmk -lualatex main.tex`。使用 VS Code 時，請選擇 LaTeX Workshop 的 **IMPE LuaLaTeX** 建製設定。

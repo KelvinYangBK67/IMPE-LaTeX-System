@@ -1,3 +1,5 @@
+> **Archive · Migration engineering log.** Commands, pending work and hashes below describe the recorded revision. For IMPE 2.0.0 use the [migration guide](../MIGRATING.md) and [build instructions](../RELEASE.md).
+
 # IMPE 2 migration ledger
 
 ## Reference and scope
@@ -35,7 +37,7 @@ Apply docs/STABILITY.md to the declarations and usage sites in
   details. Review third-party providers, custom layout component IDs,
   Graphite settings and direct low-level font declarations before removal.
 
-## Implementation and verification plan
+## Original verification plan (historical)
 
 Keep the registry and NFSS selectors. Route before luaotfload shaping with
 group-scoped attributes, per-font-size bindings and interval lookup.
@@ -94,8 +96,7 @@ origin distance). Sharing their blank bearings restored 7 pages locally.
 The Lua PDF embeds a large TrueType cmap. A small single-use SVG now goes
 straight into the page stream with clipping. Reuse promotes it to a form.
 
-Next verify native outline geometry, isolated measurements, latest manuals,
-packages and both CI jobs. Historical implementation commits ad3ec66,
+Historical implementation commits ad3ec66,
 9c7fc1e, a9aaca5, b58e869, 5a0674f, bc6ef2f and e8deb89 cover inventory,
 grammar, class cleanup, native rendering, bidi, installation and documentation.
 
@@ -128,8 +129,7 @@ manual fixture now uses pinned Noto TC. Fandol missed 32 distinct characters.
 The previous local suite passed PDF links through 48/5/34/10 GoTo checks,
 then stopped on two untracked Biber recovery files preserved in tmp/recovery217.
 The previous release216 built all manuals twice and the Showcase IVS now
-selects Minh Nguyen GID 49432. Pending new defaults, license audit, final
-measurements, complete regression, rebuild and CI. The ordinary math probe
+selects Minh Nguyen GID 49432. The ordinary math probe
 and the Showcase probe (which also loads the existing MLModern atlas entry)
 each match 161 glyphs, sizes and families across the two engines.
 
@@ -139,8 +139,7 @@ each match 161 glyphs, sizes and families across the two engines.
 Local override and Chinese style probes passed including .fls absence of
 Libertinus cache input under CMU override. HaranoAji to explicit Hei late
 registration, both RTL geometry checks and 13 outline cases passed.
-Paired measurements are in tmp/{base217,next217}. Next verify the Full
-font manifest, sync manuals, rebuild documents and validate installation.
+Paired measurements are in tmp/{base217,next217}. The packaging checkpoint below records the follow-up.
 
 ## Packaging checkpoint
 
@@ -180,32 +179,16 @@ PDFs match their versioned copies byte for byte. The ZIP checks compare
 text after applying the writer's LF normalization to source only.
 See [distribution measurements](performance.md#distribution-footprint).
 
-Run from a configured Windows checkout with the full audited font root.
-Use a fresh output directory for each build.
+The original Windows build used the audited font root and separate installation trees. Current commands are in the [build guide](../RELEASE.md).
 
-~~~powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/run_regressions.ps1 -SkipRelease
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_release.ps1 -OutputRoot tmp/candidate -KeepStage
-python tests/check_release_assets.py tmp/candidate
-foreach ($lang in 'de','en','zh') {
-    python tests/check_manual_pdf.py "manual/$lang/impe-manual-$lang.pdf" manual/showcase/impe-showcase.pdf
-}
-~~~
-
-Extract each ZIP separately and run its install.ps1 with -TexmfRoot
-pointing to a new TEXMFHOME, -NoRefresh and -SkipVSCodePrompt.
-Set TEXINPUTS to .;$env:TEXMFHOME/tex/latex/impe; on Windows.
-In external directories compile a minimal impeart and a copy of
-tests/default-fonts.tex (Full) or tests/default-override.tex (Core)
-with lualatex -no-shell-escape -recorder. Both installations passed.
+Both installations passed.
 Checked the installed class path in the recorder and the bundled
 Libertinus face in the Full log. With Core selected, python
 tests/check_installed_flow.py passed both direct LuaLaTeX and latexmk
 Unicode paths and asset refresh locally. CI still checks for the specific
 external Windows latexmk code-page failure. Direct compilation is mandatory.
 
-Remaining review covers visual typography, viewer-dependent text order
-and the ordinary-document slowdowns. Keep PR 70 in draft.
+This review identified viewer-dependent text order and ordinary-document startup cost. See the [subsequent lazy-loading measurements](lazy-loading.md).
 
 ## 2026-12-16 • Chinese typography and RTL candidate
 
@@ -236,7 +219,7 @@ Kai faces and WenJin planes. Direct LuaLaTeX and latexmk passed the local
 Unicode path and refresh check. Public CI uses pinned substitute faces.
 Full local repro builds and final CI are separate acceptance checks.
 
-### Local candidate SHA-256
+### Historical candidate SHA-256 (before lazy loading)
 
 ~~~text
 1f2cb14bf4006199a2a76225e190b76dc282d95448079dd92a250742af69fb2d  IMPE-LaTeX-System-v2.0.0-core.zip

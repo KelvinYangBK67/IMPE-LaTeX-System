@@ -2,7 +2,7 @@
 
 [繁體中文](README-zh.md)
 
-The six starter documents use IMPE 1.1.0's canonical classes and their
+The six starter documents use IMPE 2.0.0's canonical classes and their
 default typography and page layouts:
 
 | Directory | Class | Default layout |
@@ -25,13 +25,15 @@ language-specific defaults. Use native LaTeX packages and commands for
 further customization; see [Layouts](../docs/LAYOUTS.md) and
 [Fonts and Writing](../docs/FONTS.md).
 
-Compile the article templates from their own directories with XeLaTeX and
+Compile the article templates from their own directories with LuaLaTeX and
 Biber, including the supplied sample bibliography:
 
-`xelatex main.tex` → `biber main` → `xelatex main.tex` → `xelatex main.tex`
+`lualatex main.tex` → `biber main` → `lualatex main.tex` → `lualatex main.tex`
 
-For book or Beamer, run `xelatex main.tex` (run it again to settle the table
+For book or Beamer, run `lualatex main.tex` (run it again to settle the table
 of contents and references, if present). The repository's
 `tests/run_regressions.ps1` compiles all six templates, including the article
 bibliographies, using CI-safe fonts. Replace sample titles, prose and
 bibliography entries with your own content.
+
+Alternatively, run `latexmk -lualatex main.tex` in the template directory or select **IMPE LuaLaTeX** in LaTeX Workshop.

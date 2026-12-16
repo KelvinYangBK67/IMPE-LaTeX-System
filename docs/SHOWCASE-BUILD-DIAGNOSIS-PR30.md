@@ -1,3 +1,5 @@
+> **Archive · Showcase investigation.** Commands, pending work and hashes below describe the recorded revision. For IMPE 2.0.0 use the [migration guide](MIGRATING.md) and [build instructions](RELEASE.md).
+
 # PR #30 Showcase interruption diagnosis
 
 2026-10-13, Windows / TeX Live 2025; baseline branch commit `8cdefed`.

@@ -1,19 +1,31 @@
 # 變更日誌
 
-## 2.0.0 (Draft)
+[English](CHANGELOG.md) · [後續變更](CHANGELOG.unreleased.md)
 
-Libertinus 與尙古為新預設文字字體。Full 收錄核准的預設字體，Core 保留外部字庫設定。中文預設備援限定為文津，斜體與粗斜體採用霞鶩文楷 TC Regular 和 Medium，明確指定 Fandol 的用法不變。
+## [2.0.0] - 發佈日期待定
 
-僅支援 LuaLaTeX 的開發草稿。遷移字體路由、堆疊排版與行內字形，移除舊類別。驗收狀態見[遷移記錄](docs/migration/audit.md)。
+### 編譯與排版
 
+- 文件改以 LuaLaTeX 編譯。原 XSR 的文字解析、聖書文和契丹小字堆疊、圖像處理已整合至 IMPE。一般文件可直接用 `lualatex` 或 `latexmk -lualatex`，無須 Python 啟動器、外部渲染服務或 unrestricted shell escape。
+- 聖書文每個完整序列可選 EHFC 或前綴記法。契丹小字可在正文或 `\KHS` 內組排。堆疊文字以 ActualText 保留原序列，普通文字使用 ToUnicode。改善異體字選擇符、左右混排、數字與標點處理，保留蒙古文、滿文和回鶻文的局部豎排。
+- `glyphs` 可直接繪製支援的 SVG 路徑，亦可插入 PNG、JPEG 和 PDF。`\IMPEGlyph` 可登記、縮放、裁切和升降字形，`\IMPEGlyphSetup` 可控制相鄰字形之間的換行。
 
-[English Version](./CHANGELOG.md)
+### 字體與效能
 
-IMPE LaTeX System 的版本化變更記錄於此。
+- 在塑形前依 Unicode 範圍和作用域選字。保留 59 個字體預設、69 個書寫系統設定檔及 85 個資源別名。CJK 缺字依字族、字重與字形構成的八個位置查找，中文、日文與韓文各自備援。
+- 四個類別的西文預設改為 Libertinus。中文模式使用尙古，文津補字。斜體和粗斜體分別使用霞鶩文楷 TC Regular 和 Medium。同一強調範圍內若文楷缺字，該範圍的中文改用 95% 正體，保留粗體。
+- 全域路由在需要字形時解析字體面，局部字族按需建立。未使用的堆疊字體可留在共用導言區，首次實際使用時才診斷缺失資源。
+- Windows 短西文測量中，啟用 57 個相容預設後，引擎字體數從 335 降至 26，峰值記憶體約從 2223 降至 180 MiB。另一次啟用 30 個預設的 latexmk 建製從 11.285 秒降至 6.064 秒。系統負載及快取狀態有變，耗時差異包含環境因素。見[測量方法及原始資料](docs/migration/lazy-loading.md)。
 
-最新版本化倉庫狀態之後的變更請見 [CHANGELOG.unreleased.md](./CHANGELOG.unreleased.md)。
+### 安裝、遷移與限制
 
-## 1.1.5（開發中，尚未發佈）
+- Full 依清單核對 144 個字體檔案，Core 使用外部字庫。兩者均提供 Windows 和 POSIX 安裝工具。Windows 可選用 Python 設定 LaTeX Workshop。
+- 移除舊類別、舊版面快照、部分表格、圖片和術語便利命令及外部 XSR 流程。替代寫法見[1.x 遷移指南](docs/MIGRATING-zh.md)。
+- 通用逐字備援限於 CJK，豎排以行內詞盒為單位，SVG 僅支援部分語法。複製雙向文字的順序也受 PDF 閱讀器影響。
+
+# 歷史版本與開發記錄
+
+## 1.1.5（歷史開發記錄）
 
 * 內附 XSR 1.6。聖書文以首個符號選定整段文法，支援波蘭記法並保留 PDF 原始文字。
 * 新增 `\IMPEGlyphSetup{breakable=true}` 和單次斷行選項，支援裁剪後的字形與含無障礙描述的 SVG。

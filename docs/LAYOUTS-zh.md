@@ -8,8 +8,8 @@ IMPE 負責提供完整、成熟的**默認排版**，只保留少量便捷設�
 詳細自訂直接使用 **LaTeX 原生套件**（geometry、fancyhdr、setspace、
 Beamer 等），不為每個原生參數再包裝一層 IMPE 專用 API。
 
-標準類別提供經校準的出版排版預設。既有 `\UseLayout`、
-正文可用版面設定覆寫預設參數。
+先用類別選擇版面，再以 `\UseLayout` 套用相容的預設。個別參數可用
+`\LayoutSetup` 覆寫，段落內的調整則放在 `LayoutScope` 中。
 
 ## 各類別的默認頁面
 
@@ -93,4 +93,3 @@ Report 章題 18pt。
 - `modules/features/impe-feature-headers.tex`：頁眉管理
 - `core/layout/impe-layout-config.tex`：便捷版面參數
 - `tests/layout-publication-*.tex`：版面、字號與覆寫測試
-

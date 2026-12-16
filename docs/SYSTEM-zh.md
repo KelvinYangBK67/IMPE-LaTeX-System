@@ -17,12 +17,16 @@ assets/     本地執行資源
 
 ### `core/`
 
-- `core/fonts/`：宣告、回退 解析、writing model、路由、shaping 選項、
+- `core/fonts/`：宣告、備援解析、writing model、路由、shaping 選項、
   registry 行為；按文字需要載入 Lua 字體後端
 - `core/layout/`：class 偵測、preset 解析、component 套用與 layout registry
 - `core/features/impe-features-system.tex`：feature catalog 載入、
   `\UseFeature` 與 `\UseFeatures`
 - `core/system/`：統一設定、wrapper 預設值、標題處理與中文 UI 行為
+
+### Lua 排版流程
+
+`core/lua/impe-router.lua` 在塑形前讀取節點上的樣式和作用域，套用區段路由、方向和 CJK 備援。遇到堆疊文字時才載入 `impe-render.lua`。`impe-assets.lua` 在首次繪製時讀取圖像，重複使用時共用 PDF 資源。一般編譯直接使用 LuaLaTeX。
 
 ### `catalog/`
 
@@ -44,7 +48,7 @@ assets/     本地執行資源
 ### `assets/`
 
 `assets/fonts/` 是選用的本地字體根目錄。Git 追蹤原始碼；full 封裝可收入
-允許再分發的字體。Core 封裝提供執行環境與文件。詳見 `assets/FONT-LIBRARY-zh.md`。
+允許再分發的字體。Core 提供執行環境和安裝工具，手冊另行提供。詳見 `assets/FONT-LIBRARY-zh.md`。
 
 ## 公開入口
 
@@ -125,7 +129,7 @@ checkout 內的文件可載入 package 層原始碼：
 Wrapper 載入 `impe` 時會套用這些預設值。若要手動選擇每個 component，請使用標準
 class 加上明確的 `\UseTemplateSet`。
 
-## Layout 與舊版快照（1.0.6）
+## 版面預設
 
 標準 Layout 預設：Book 採 ISO B5；Article／Report 各有獨立 A4
 版式；Beamer 預設恢復 Madrid／4:3。兩種語言的正文參數不同。
@@ -172,4 +176,3 @@ Unicode 區段資料、人工維護的書寫系統設定檔、字體資源包及
   TeX Live 或系統環境解析
 `\ProvidesPackage{impe}`、class 名稱、執行檔前綴與
 `tex/latex/impe/` 安裝 namespace 沿用 IMPE 標準名稱。版本號取自倉庫根目錄的 `VERSION`。
-
