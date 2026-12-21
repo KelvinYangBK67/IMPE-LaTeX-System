@@ -42,7 +42,7 @@ target 進行測試。
 將實作放在帶 namespace 的 `modules/features/impe-feature-<id>.tex`，並於
 `catalog/impe-features-catalog.tex` 使用 `\FeatureCatalogEntry{id}{file}`
 映射公開 id。若 alias 是刻意提供的公開名稱，可映射到同一 module。兩種語言的功能
-參考文件都要記錄介面，並測試透過 `\UseFeature` 或 `\UseFeatures` 載入。
+參考文件都要記錄介面，並測試透過 `\UseFeature` 載入。
 
 ## 何時適合修改 Core
 

@@ -1,7 +1,6 @@
 % !TeX program = lualatex
-% Madrid and 4:3 are IMPE's restored global Beamer defaults.
 \documentclass{impebeamer}
-\UseTemplateSet{features={tables,image}}
+\UseTemplateSet{features={tables,image,math}}
 \title{Comparing Manuscript Witnesses}
 \subtitle{From Transcription to Editorial Choice}
 \author{Author Name}
@@ -76,6 +75,27 @@
   \medskip
   C's missing middle cannot provide positive support
   for the shorter text transmitted by A.
+\end{frame}
+
+\begin{frame}{Counting Comparable Lines}
+  \begin{theorem}
+    If $d$ of $n$ lines are damaged, the number of intact lines is
+    \[ m=n-d. \]
+  \end{theorem}
+  \begin{itemize}
+    \item Witness C
+      \begin{itemize}
+        \item<2-> Two damaged lines out of ten leave eight intact.
+      \end{itemize}
+  \end{itemize}
+  \centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(80,12)
+  \put(0,7){\framebox(80,5){A}}
+  \put(0,0){\framebox(32,5){C}}
+  \put(48,0){\framebox(32,5){C}}
+  \put(32,2.5){\makebox(16,0){\ldots}}
+\end{picture}
 \end{frame}
 
 \section{Interpretation}

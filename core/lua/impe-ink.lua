@@ -1,18 +1,17 @@
 -- Ink measurements for rotated signs and Egyptian insertions. The grid
 -- is used for collision checks only. PDF output keeps the original font.
 -- Adapted from XSR 1.6 ink.py (MIT, see XSR-LICENSE.txt).
+local access=dofile(kpse.find_file("core/lua/impe-font-access.lua","tex"))
 local M={}
 local cached=setmetatable({},{__mode="v"})
 local function contours(f,b)
   local path=f.filename:gsub("^harfloaded:","")
   local data=cached[path]
   if not data then
-    data=assert(fonts.handlers.otf.readers.loadshapes(path,f.subfont and f.subfont>0 and f.subfont or nil),
-                "Cannot read Egyptian outlines")
+    data=access.shapes(f,path)
     cached[path]=data
   end
-  local gid=f.characters[b.cp].index or f.hb.shared.font:get_nominal_glyph(b.cp)
-  local segments=assert(data.glyphs[gid] and data.glyphs[gid].segments,"Missing Egyptian outline")
+  local segments=access.segments(f,data,b.cp)
   local theta=math.rad(b.angle or 0)
   local co,si=math.cos(theta)/data.units,math.sin(theta)/data.units
   local mirror=b.mirror and -1 or 1

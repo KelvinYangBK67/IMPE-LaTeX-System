@@ -1,23 +1,31 @@
 \documentclass{article}
 \usepackage{impe}
-
-% Intercept the public loaders after IMPE has initialized so this regression
-% checks exactly which mode each public alias and template key forwards.
-\RenewDocumentCommand{\UseFont}{m O{}}
-  {\typeout{IMPE-TEST-MODE-SINGLE:#1:#2}}
-\RenewDocumentCommand{\UseFonts}{m O{}}
-  {\typeout{IMPE-TEST-MODE-MULTI:#1:#2}}
-
+\ExplSyntaxOn
+\clist_map_inline:nn
+  { UseFonts, UseGlobalFont, UseGlobalFonts, UseMainFont, UseMainFonts,
+    UseLocalFont, UseLocalFonts, UseFeatures, UseLayouts }
+  { \cs_if_exist:cT {#1} { \errmessage{Removed~command~#1~still~defined} } }
+% Observe the actual ordered dispatch, including template forwarding.
+\seq_new:N \l__test_modes_seq
+\cs_set_protected:Npn \__font_use_one:nn #1#2
+  { \seq_put_right:Nn \l__test_modes_seq {#1/#2} }
+\ExplSyntaxOff
+\newcommand{\TestPresets}{ auto-a , {auto-b} }
 \UseFont{auto-single}
-\UseLocalFont{local-single}
-\UseLocalFonts{local-a,local-b}
-\UseGlobalFont{global-single}
-\UseGlobalFonts{global-a,global-b}
-\UseTemplateSet{fonts={template-auto}}
-\UseTemplateSet{globalfonts={template-global}}
-\UseTemplateSet{mainfonts={template-main}}
-
+\UseFont{\TestPresets}
+\UseFont{local-single}[local]
+\UseFont{ local-a, local-b }[local]
+\UseFont{global-single}[global]
+\UseFont{global-a,global-b}[global]
+\UseTemplateSet{fonts={template-a, template-b}}
+\ExplSyntaxOn
+\seq_set_from_clist:Nn \l_tmpa_seq
+  { auto-single/,auto-a/,auto-b/,local-single/local,local-a/local,local-b/local,
+    global-single/global,global-a/global,global-b/global,template-a/,template-b/ }
+\tl_if_eq:NNTF \l_tmpa_seq \l__test_modes_seq
+  { \typeout{IMPE-TEST-FONT-MODE-ALIASES-PASS} }
+  { \errmessage{Incorrect~font~dispatch~order~or~mode} }
+\ExplSyntaxOff
 \begin{document}
-\typeout{IMPE-TEST-FONT-MODE-ALIASES-PASS}
-Font mode alias regression.
+Font mode dispatch.
 \end{document}

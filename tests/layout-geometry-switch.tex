@@ -1,6 +1,7 @@
 % Regression: switching distinct page presets must not reload geometry options.
 \documentclass{impebook}
-\UseLayout{zh_book}
+\UseLayout{en_book}
+\UseLayout{ en_book, {zh_book}, zh_book }
 \begin{document}
 \chapter{Geometry}
 Preset selection succeeded without option clash.

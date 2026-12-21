@@ -16,15 +16,15 @@ def workloads(out):
     scripts = "arabic hebrew sanskrit tibetan mongolian egyptian khitan_small cuneiform thai armenian".split()
     local = ["noto", "times", "gentium", "charis", "libertinus", "mlmodern"]
     scripts += [x for x in ids if x not in scripts + local + ["cmu", "sim"]]
-    all_fonts = (r"\UseFonts{%s}\UseFonts{%s}[local]" %
+    all_fonts = (r"\UseFont{%s}\UseFont{%s}[local]" %
                  (",".join(scripts), ",".join(local)))
-    features = r"\UseFeatures{math,tables,image,drawing,glyphs,headers,index,citations,hyperlinks}"
+    features = r"\UseFeature{math,tables,image,drawing,glyphs,headers,index,citations,hyperlinks}"
     setups = [
         "", r"\usepackage{fontspec}", "",
         "\n".join(r"\DeclareWriting{probe%d}{[file=lmroman10-regular.otf]latin}" % i
                   for i in range(50)),
-        r"\UseFonts{%s}" % ",".join(scripts[:10]),
-        r"\UseFonts{%s}" % ",".join(scripts[:30]),
+        r"\UseFont{%s}" % ",".join(scripts[:10]),
+        r"\UseFont{%s}" % ",".join(scripts[:30]),
         all_fonts, features, all_fonts + features, "",
     ]
     for name, setup in zip("ABCDEFGHIJ", setups):

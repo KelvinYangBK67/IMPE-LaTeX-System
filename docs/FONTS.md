@@ -18,7 +18,7 @@ another Chinese family. Use LuaLaTeX or latexmk -lualatex in the editor.
 ## When fonts load
 
 `\DeclareWriting` stores a configuration. A shared preamble can activate
-`\UseFonts{egyptian,khitan_small}` without loading either font for a Latin
+`\UseFont{egyptian,khitan_small}` without loading either font for a Latin
 chapter. On a matching character the router resolves the file and reuses
 instances by source, shaping request and size. Local commands build each
 requested family on first selection. fontspec may inspect all shapes of that
@@ -332,7 +332,7 @@ This means:
 ## Registered Families
 
 The current catalog registers the following families. `fonts = {...}` follows
-each family's registered automatic behavior; `globalfonts = {...}` is an
+each family's registered automatic behavior; `\UseFont{...}[global]` is an
 explicit request for global bindings; a family lacking a global definition
 reports an error.
 
@@ -422,7 +422,7 @@ This section lists families with specialized internal mapping. Simple families u
 - `urdu`
   Keeps Nastaliq as the dedicated local Urdu family; `arabic` uses its separate Naskh/Ruqaa mapping.
 - `egyptian`
-  `\UseFonts{egyptian}` selects the catalog font. Each contiguous run or entire
+  `\UseFont{egyptian}` selects the catalog font. Each contiguous run or entire
   `\IMPEEgyptianText{...}` argument selects one grammar. Initial U+13430,
   13431, 13436, 13432–13435 or 13439–1343B selects binary prefix vertical,
   horizontal, overlay or insertion respectively. Signs and opening delimiters
@@ -433,7 +433,7 @@ This section lists families with specialized internal mapping. Simple families u
 - `khitan_small`
   `\KHS{...}` renders native stacked clusters through Lua by default, including
   Type B clusters using U+16FE4 KHITAN SMALL SCRIPT FILLER. The existing
-  Load `\UseFonts{egyptian,khitan_small}` with a Khitan font file available;
+  Load `\UseFont{egyptian,khitan_small}` with a Khitan font file available;
   \Font{khitan_small}{...} selects the same renderer.
 
 ## Local Font Library and Distribution

@@ -158,14 +158,14 @@ the source repository and, where applicable, the full distribution.
 
 ## Egyptian, Khitan and inline image glyphs
 
-Use `\UseFonts{egyptian,khitan_small}` to activate the Lua stack renderers
+Use `\UseFont{egyptian,khitan_small}` to activate the Lua stack renderers
 and `\UseFeature{glyphs}` to enable SVG, PNG, JPEG and PDF assets.
 Keep fonts available in the catalog or configure a local font root.
 
 ```tex
 \documentclass{impeart}
 \UseFeature{glyphs}
-\UseFonts{egyptian}
+\UseFont{egyptian}
 \IMPEGlyphSetup{breakable=true}
 \begin{document}
 \IMPEGlyph[images/a.svg]{a}\IMPEGlyph[file=images/b.png,scale=1.1]{b}%

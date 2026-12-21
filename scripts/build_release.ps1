@@ -438,6 +438,18 @@ function New-ReleasePackage {
         }
     }
 
+    # Stage only starter sources, never local PDF or auxiliary files.
+    foreach ($kind in @('article', 'book', 'report', 'beamer')) {
+        foreach ($lang in @('en', 'zh')) {
+            $folder = "templates/${kind}_$lang"
+            $target = Join-Path $StageRoot $folder
+            New-Item -ItemType Directory -Force -Path $target | Out-Null
+            Copy-Item -LiteralPath (Join-Path $RepoRoot "$folder/main.tex") -Destination $target
+            if ($kind -eq 'article') {
+                Copy-Item -LiteralPath (Join-Path $RepoRoot "$folder/references.bib") -Destination $target
+            }
+        }
+    }
     Remove-RuntimeBuildArtifacts -StageRoot $StageRoot
 
     if ($Flavor -eq "full") {

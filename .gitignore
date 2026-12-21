@@ -33,5 +33,31 @@ dist/
 assets/fonts/
 !assets/.gitkeep
 !manual/showcase/impe-showcase.pdf
+!manual/showcase/figures/feature-specimen.pdf
 papers/
 /examples/
+
+# Local font configuration
+impe.local.tex
+!/manual/common/impe.local.tex
+!/tests/xsr-fixtures/impe.local.tex
+
+# Local development environment
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local databases and backups
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.bak
+
+# Local credentials
+.env
+.env.local

@@ -5,14 +5,14 @@
 % sollten normalerweise das registrierte automatische Verhalten von \UseFont oder den Template-Schlüssel `fonts` verwenden.
 \UseFont{libertinus}[global]
 \UseWriting{[shanggu]chinese}
-\UseFonts{sanskrit,arabic}
+\UseFont{sanskrit,arabic}
 
 \setmonofont[
   BoldFont=lmmonolt10-bold.otf,
   ItalicFont=lmmono10-italic.otf,
   BoldItalicFont=lmmonolt10-boldoblique.otf
 ]{lmmono10-regular.otf}
-\UseFeatures{hyperlinks,tables}
+\UseFeature{hyperlinks,tables}
 
 \usepackage{catchfile}
 \usepackage{metalogo}
@@ -192,7 +192,7 @@ Ein kleiner Artikel kann daher beispielsweise so aussehen:
 \documentclass[11pt]{impeart}
 
 \UseFont{libertinus}
-\UseFeatures{math,hyperlinks}
+\UseFeature{math,hyperlinks}
 
 \title{Ein Beispieldokument}
 \subtitle{Gesetzt mit IMPE}
@@ -213,7 +213,7 @@ Der Aufruf \verb|\UseFont{libertinus}| registriert die lokale Auswahl
 \verb|\LIB| und zugleich eine ausdrücklich gewählte globale
 lateinische Schrift. Sie hat Vorrang vor der von der Klasse
 vorgegebenen Libertinus-Schrift,
-während \verb|\UseFeatures| zwei optionale Funktionsmodule aktiviert. Der Rest
+während \verb|\UseFeature| zwei optionale Funktionsmodule aktiviert. Der Rest
 ist gewöhnliches \LaTeX{}.
 
 Für ein Dokument, dessen Einrichtung sich besser als einzelne Deklaration
@@ -353,7 +353,7 @@ gefolgt von \verb|\maketitle| im Dokumentkörper.
 
 \section{Das Konfigurationsmodell}
 
-\subsection{Vier Konfigurationsschlüssel}
+\subsection{Drei Konfigurationsschlüssel}
 
 Der wichtigste einheitliche Befehl ist \verb|\UseTemplateSet|. Sein
 öffentliches Konfigurationsmodell ist bewusst klein gehalten:
@@ -362,12 +362,11 @@ Der wichtigste einheitliche Befehl ist \verb|\UseTemplateSet|. Sein
 \UseTemplateSet{
   layout = <preset>,
   fonts = {<families>},
-  globalfonts = {<families>},
   features = {<features>}
 }
 \end{verbatim}
 
-Die vier Schlüssel haben unterschiedliche Aufgaben.
+Die drei Schlüssel haben unterschiedliche Aufgaben.
 
 \begin{description}
   \item[\texttt{layout}] wählt eine öffentliche Layout-Voreinstellung, die zur
@@ -376,14 +375,10 @@ Die vier Schlüssel haben unterschiedliche Aufgaben.
     Verhalten. Dies ist die normale Wahl: Eine Familie kann einen lokalen
     Befehl definieren, eine dokumentweite Schrift anwenden oder
     bereichsspezifisches Zuordnung einrichten.
-  \item[\texttt{globalfonts}] zwingt die aufgeführten Familien ausdrücklich
-    durch ihren globalen Modus oder ihren globalen Zuordnung-Pfad.
   \item[\texttt{features}] lädt optionale Funktionsmodule.
 \end{description}
 
-\texttt{mainfonts} wird als Alias von \texttt{globalfonts} akzeptiert; beide
-Schlüssel bieten explizite globale Überschreibungen; \texttt{fonts} bietet die
-automatische Schnittstelle.
+Mit \verb|\UseFont{libertinus}[global]| wählen Sie eine globale Schrift.
 
 Die Einrichtungsschnittstelle bietet einen vorhersehbaren Ort für die vollständige
 Konfiguration. IMPE-Klassen wenden bereits ihre eigenen Layout- und globalen
@@ -397,21 +392,20 @@ einzelnen Subsysteme:
 
 \begin{verbatim}
 \UseLayout{en_doc}
-\UseLayouts{...}
+\UseLayout{...}
 
 \UseFont{libertinus}
-\UseFonts{arabic,tibetan}
+\UseFont{arabic,tibetan}
 
-\UseFont{libertinus}[global]
-\UseLocalFonts{arabic,tibetan} % ausdrücklich lokal
-\UseGlobalFonts{libertinus}    % ausdrücklich global
+\UseFont{arabic,tibetan}[local] % ausdrücklich lokal
+\UseFont{libertinus}[global]    % ausdrücklich global
 
 \UseFeature{hyperlinks}
-\UseFeatures{math,hyperlinks,tables}
+\UseFeature{math,hyperlinks,tables}
 \end{verbatim}
 
 Die Schriftformen mit ausgelassenem Modus sind die empfohlenen Kurzbefehle für den normalen
-Gebrauch. Die lokalen und globalen Aliase bleiben nützlich, wenn ein Dokument
+Gebrauch. Die lokalen und globalen Modi bleiben nützlich, wenn ein Dokument
 das registrierte Verhalten einer Familie bewusst überschreibt. Die
 vereinheitlichte und die spezialisierte Schnittstelle sind zwei Ansichten
 desselben öffentlichen Modells.
@@ -468,7 +462,7 @@ anmelden oder bestimmten Unicode-Bereichen eine Schrift zuweisen.
 
 \begin{verbatim}
 \UseFont{libertinus}
-\UseFonts{sanskrit,tibetan,arabic}
+\UseFont{sanskrit,tibetan,arabic}
 \UseFont{libertinus}[local]
 \UseFont{libertinus}[global]
 \end{verbatim}
@@ -479,10 +473,7 @@ lateinische Hauptschrift an. Diese Anmeldung hat Vorrang vor den
 Vorgaben der Klasse. Mit
 \texttt{[local]} wird nur die lokale Bindung angelegt;
 \texttt{[global]} verlangt eine global verwendbare
-Voreinstellung. Für eine eindeutige Moduswahl gibt es
-\verb|\UseLocalFont| und \verb|\UseGlobalFont|
-sowie ihre Pluralformen; \verb|\UseMainFont| ist eine
-weitere Bezeichnung für die globale Auswahl.
+Voreinstellung. Der Modus gilt für alle IDs der kommagetrennten Liste.
 
 Lokale Befehle wie \verb|\SA{...}| übernehmen die
 Schriftgestaltung innerhalb ihres Textarguments.
@@ -512,7 +503,7 @@ bestimmt die verwendeten Schriftdateien. Die Profile
 Glyphenform muss deshalb gegebenenfalls ausgewählt werden.
 
 \paragraph{Eine gemeinsame Präambel.}
-Mit \verb|\UseFonts{egyptian,khitan_small}| können Sie beide Schriften
+Mit \verb|\UseFont{egyptian,khitan_small}| können Sie beide Schriften
 für mehrere Kapitel vorbereiten. Ein rein deutschsprachiges Kapitel lädt
 keine der beiden Schriftdateien. Prüfen Sie die Installation mit echten
 Zeichen in \verb|\KHS{...}|. Bei einer lokalen Schriftfamilie wird die
@@ -614,7 +605,7 @@ einer Stufe weiterhin Chinesisch vor Japanisch
 vor Koreanisch.
 
 \begin{verbatim}
-\UseGlobalFonts{cmu,libertinus}
+\UseFont{cmu,libertinus}[global]
 \end{verbatim}
 
 Hier bleibt CMU die erste ausdrücklich gewählte
@@ -664,7 +655,7 @@ bereit. Mongolisch, Mandschurisch und Altuigurisch
 besitzen lokale gedrehte senkrechte Satzformen.
 
 \subsection{Hieroglyphen, Kitan und Bildzeichen}
-Aktivieren Sie \verb|\UseFonts{egyptian,khitan_small}| für die automatische Zuordnung.
+Aktivieren Sie \verb|\UseFont{egyptian,khitan_small}| für die automatische Zuordnung.
 Verwenden Sie \verb|\EG| für linearen Satz, \verb|\IMPEEgyptianText| für
 Hieroglyphengruppen und \verb|\KHS| für Kitan. Verwenden Sie pro Folge eine einzige Notation.
 Die ursprüngliche Zeichenfolge steht im PDF-Feld ActualText.
@@ -775,7 +766,7 @@ stellen deren reguläre \LaTeX{}-Befehle bereit:
 \end{description}
 
 \begin{verbatim}
-\UseFeatures{math,hyperlinks,tables,image,drawing,glyphs}
+\UseFeature{math,hyperlinks,tables,image,drawing,glyphs}
 \end{verbatim}
 
 Mehrere Funktionen können kombiniert werden.
@@ -1070,21 +1061,16 @@ Bei einer Verlagsklasse genügt \verb|\usepackage{impe}|.
 \midrule
 \endhead
 \texttt{\string\UseTemplateSet} & Satzspiegel, Schriften und Funktionen zusammen auswählen. \\
-\texttt{\string\UseFont}, \texttt{\string\UseFonts} & Voreinstellungen automatisch oder mit \texttt{[local]} und \texttt{[global]} laden. \\
-\texttt{\string\UseLocalFont}, \texttt{\string\UseLocalFonts} & Ausschließlich lokale Schriftauswahl. \\
-\texttt{\string\UseGlobalFont}, \texttt{\string\UseGlobalFonts} & Ausdrücklich globale Schriftauswahl. \\
-\texttt{\string\UseMainFont}, \texttt{\string\UseMainFonts} & Synonyme der globalen Auswahl. \\
-\texttt{\string\UseLayout}, \texttt{\string\UseLayouts} & Eingetragene Satzspiegel wählen. \\
-\texttt{\string\UseFeature}, \texttt{\string\UseFeatures} & Zusatzfunktionen aktivieren. \\
+\texttt{\string\UseFont} & Voreinstellungen automatisch oder mit \texttt{[local]} und \texttt{[global]} laden. \\
+\texttt{\string\UseLayout} & Eingetragene Satzspiegel wählen. \\
+\texttt{\string\UseFeature} & Zusatzfunktionen aktivieren. \\
 \texttt{\string\SetCatalogFontRoot} & Verzeichnis lokaler Schriftdateien festlegen. \\
 \texttt{\string\subtitle} & Untertitel des Dokuments setzen. \\
 \bottomrule
 \end{longtable}
 
 Die Schlüssel von \verb|\UseTemplateSet| heißen
-\texttt{layout}, \texttt{fonts}, \texttt{globalfonts}
-und \texttt{features}; \texttt{mainfonts} bezeichnet
-ebenfalls die globale Schriftauswahl.
+\texttt{layout}, \texttt{fonts} und \texttt{features}.
 Ausdrückliche Benutzerwahlen stehen über
 Klassenstandards, innerhalb derselben Stufe
 ist bei lateinischen Hauptschriften die

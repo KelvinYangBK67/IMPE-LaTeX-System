@@ -1,6 +1,8 @@
 % Regression: native feature stacks and retained 1.x convenience interfaces.
 \documentclass{impeart}
-\UseFeatures{math,tables,image,headers,hyperlinks}
+\UseFeature{math}
+\newcommand{\ExtraModules}{tables, image, headers, hyperlinks}
+\UseFeature{ math, \ExtraModules }
 \title{Feature API Compatibility}
 \SetInlineMathStyle{text}
 \begin{document}

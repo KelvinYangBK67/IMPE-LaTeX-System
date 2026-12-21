@@ -14,7 +14,7 @@ Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文�
 
 ## 字體何時載入
 
-`\DeclareWriting` 保存設定。`\UseFonts{egyptian,khitan_small}` 可放在共用導言區。
+`\DeclareWriting` 保存設定。`\UseFont{egyptian,khitan_small}` 可放在共用導言區。
 純西文正文不會因此載入這兩種文字的字體。第一次排到對應字符時，Lua 路由器才查找檔案並按字號和塑形設定建立實例。
 局部命令第一次選用各字族時交給 fontspec 處理，後者可能同時檢查該族的粗斜體等樣式。
 西文主字體和需要在導言區設定的數學字體仍會提早準備。
@@ -297,7 +297,7 @@ Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使�
 ## 已註冊字族
 
 目前 catalog 中已註冊的字族如下。`fonts = {...}` 會依各字族註冊的
-自動行為載入；`globalfonts = {...}` 是明確的 global 綁定要求，字族
+自動行為載入；`\UseFont{...}[global]` 是明確的 global 綁定要求，字族
 沒有 global 定義時會直接報錯。
 
 | 字族 id | Local 命令 | 預設模式 | 提供 global | 說明 |
@@ -385,14 +385,14 @@ Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使�
 - `urdu`
   Nastaliq 作為波斯體阿拉伯文的專用字體；`arabic` 使用獨立的 Naskh/Ruqaa 映射。
 - `egyptian`
-  `\UseFonts{egyptian}` 依目錄選擇字體。每個連續聖書文片段或完整 `\IMPEEgyptianText{...}`
+  `\UseFont{egyptian}` 依目錄選擇字體。每個連續聖書文片段或完整 `\IMPEEgyptianText{...}`
   參數只選一次文法。開頭為 U+13430、13431、13436、13432–13435 或 13439–1343B 時，
   分別按垂直、水平、覆疊或插入的二元前綴運算解析。字形或開始分組符選擇 EHFC。
   普通空格及標點終止自動片段。波蘭記法不接受 EHFC 分段符，成對圍合內仍沿用原文法。
   變體、鏡像、損傷後綴保留，PDF 每格保留輸入順序。宏拼接請用顯式命令包住完整序列。
 - `khitan_small`
   `\KHS{...}` 預設由 Lua 排出原生二維 cluster；
-  請先載入 `\UseFonts{egyptian,khitan_small}` 並設定實際契丹字體檔案；
+  請先載入 `\UseFont{egyptian,khitan_small}` 並設定實際契丹字體檔案；
   Lua 處理 cluster 與 Type B 的 U+16FE4 標記；`\Font{khitan_small}{...}`
   也使用相同的堆疊排版。
 

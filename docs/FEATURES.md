@@ -30,7 +30,6 @@ core/features/impe-features-system.tex
 This layer owns:
 
 - `\UseFeature`
-- `\UseFeatures`
 - citation style selection helpers
 - load-once control
 
@@ -64,8 +63,6 @@ Current public features include:
 - `drawing`
 - `headers`
 - `glyphs`
-
-Compatibility aliases: `bib` loads `citations`, and `header` loads `headers`.
 
 Use `\documentclass[lang=zh]{impeart}` or the same option on another IMPE class for Chinese labels.
 
@@ -336,6 +333,10 @@ package interfaces. See `tests/drawing.tex` for examples.
 
 ### `glyphs`
 
+Each compilation can draw up to 4096 distinct asset path strings. Reusing the
+same path under one or more labels counts once. Different spellings of a
+path count separately even when they refer to the same file.
+
 The glyphs feature is separate from Egyptian and Khitan font families.
 Enable `\UseFeature{glyphs}` or `features={glyphs}`; it loads only Lua's
 inline/vector image components, not the script detector or font backends.
@@ -374,5 +375,5 @@ vector paths and transforms. Export complex artwork to PDF if needed.
 Use:
 
 - `\UseFeature{id}`
-- `\UseFeatures{a,b,c}`
+- `\UseFeature{a,b,c}`
 - `features = {...}` inside `\UseTemplateSet{...}`

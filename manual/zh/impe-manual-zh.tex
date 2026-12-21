@@ -3,14 +3,14 @@
 
 % 使用標準文件類別的 lang=zh 選項；中文用 Shanggu，拉丁文字用 Libertinus。
 \UseFont{libertinus}[global]
-\UseFonts{sanskrit,arabic}
+\UseFont{sanskrit,arabic}
 
 \setmonofont[
   BoldFont=lmmonolt10-bold.otf,
   ItalicFont=lmmono10-italic.otf,
   BoldItalicFont=lmmonolt10-boldoblique.otf
 ]{lmmono10-regular.otf}
-\UseFeatures{hyperlinks,tables}
+\UseFeature{hyperlinks,tables}
 
 \usepackage{catchfile}
 \usepackage{metalogo}
@@ -162,7 +162,7 @@ IMPE 已可使用。\LIB{Libertinus 局部文字。}
 \documentclass[11pt,lang=zh]{impeart}
 
 \UseFont{libertinus}
-\UseFeatures{math,hyperlinks}
+\UseFeature{math,hyperlinks}
 
 \title{一份排版示例}
 \subtitle{使用 IMPE 排版}
@@ -180,7 +180,7 @@ IMPE 已可使用。\LIB{Libertinus 局部文字。}
 
 這個類別已提供中文文章版面，以及 Libertinus、尙古字體等基礎字體。省略模式的
 \verb|\UseFont{libertinus}| 會遵循已註冊的自動行為：將 Libertinus 註冊為明確的全域拉丁字體候選，
-同時提供局部命令 \verb|\LIB|；\verb|\UseFeatures| 則啟用兩個選用功能模組。
+同時提供局部命令 \verb|\LIB|；\verb|\UseFeature| 則啟用兩個選用功能模組。
 其餘部分都是一般的 \LaTeX{}。
 
 若某份文件更適合把設定集中成單一宣告，同樣的做法也可以寫成：
@@ -301,7 +301,7 @@ IMPE 也可以作為套件載入到標準 \LaTeX{} 類別之下：
 
 \section{範本模型}
 
-\subsection{四個設定鍵}
+\subsection{三個設定鍵}
 
 主要的統一設定命令是 \verb|\UseTemplateSet|。它公開的設定模型刻意保持簡單：
 
@@ -309,23 +309,20 @@ IMPE 也可以作為套件載入到標準 \LaTeX{} 類別之下：
 \UseTemplateSet{
   layout = <preset>,
   fonts = {<families>},
-  globalfonts = {<families>},
   features = {<features>}
 }
 \end{verbatim}
 
-四個鍵各有職責。
+三個鍵各有職責。
 
 \begin{description}
   \item[\texttt{layout}] 選擇與目前文件類別相容的公開版面預設。
   \item[\texttt{fonts}] 依註冊資料啟用字族。這是一般情況下的正常
     選擇：一個字族可以建立局部命令、套用文件全域字體，或安裝指定範圍的路由。
-  \item[\texttt{globalfonts}] 明確強制列出的字族使用全域模式或全域路由。
   \item[\texttt{features}] 載入選用的功能模組。
 \end{description}
 
-\texttt{mainfonts} 可作為 \texttt{globalfonts} 的別名；兩者都表示明確的全域
-覆寫；\texttt{fonts} 則提供一般自動介面。
+以 \verb|\UseFont{libertinus}[global]| 明確指定全域字體。
 
 範本介面提供一個可預期的位置，讓完整設定集中表達。包裝類別本身已經套用各自的
 版面與全域字體預設，因此文件可以單獨指定額外功能清單。
@@ -336,20 +333,19 @@ IMPE 也可以作為套件載入到標準 \LaTeX{} 類別之下：
 
 \begin{verbatim}
 \UseLayout{en_doc}
-\UseLayouts{...}
+\UseLayout{...}
 
 \UseFont{libertinus}
-\UseFonts{arabic,tibetan}
+\UseFont{arabic,tibetan}
 
-\UseFont{libertinus}[global]
-\UseLocalFonts{arabic,tibetan} % 明確局部覆寫
-\UseGlobalFonts{libertinus}    % 明確全域覆寫
+\UseFont{arabic,tibetan}[local] % 明確局部覆寫
+\UseFont{libertinus}[global]    % 明確全域覆寫
 
 \UseFeature{hyperlinks}
-\UseFeatures{math,hyperlinks,tables}
+\UseFeature{math,hyperlinks,tables}
 \end{verbatim}
 
-對一般使用而言，省略模式的字體形式是建議的捷徑。局部與全域別名則適合在文件刻意
+對一般使用而言，省略模式的字體形式是建議的捷徑。局部與全域模式則適合在文件刻意
 覆寫某個字族的已註冊行為時使用。統一介面與單一用途介面是同一公開模型的兩種視角，
 兩者共用相同的設定語義。
 
@@ -397,7 +393,7 @@ IMPE 提供兩種公開字體選擇方式：簡單的已註冊字體預設，
 
 \begin{verbatim}
 \UseFont{libertinus}
-\UseFonts{sanskrit,tibetan,arabic}
+\UseFont{sanskrit,tibetan,arabic}
 \UseFont{libertinus}[local]
 \UseFont{libertinus}[global]
 \end{verbatim}
@@ -407,9 +403,7 @@ IMPE 提供兩種公開字體選擇方式：簡單的已註冊字體預設，
 此時 Libertinus 具有使用者指定的優先級。
 \texttt{[local]} 只建立局部設定；
 \texttt{[global]} 明確要求全域模式。
-\verb|\UseLocalFont|、\verb|\UseGlobalFont|
-及各自的複數形式，可用來明確指定模式；
-\verb|\UseMainFont| 是全域選擇的另一名稱。
+指定的模式適用於逗號分隔清單中的每個字族。
 
 像 \verb|\SA{...}| 這類既有命令，
 可在文字參數內套用相應字體及專用排版處理。
@@ -436,7 +430,7 @@ Unicode 範圍及文字處理方式，字體資源決定字形來源；
 需要時應明確指定相應的地區字形。
 
 \paragraph{共用導言區}
-若多篇文章共用 \verb|\UseFonts{egyptian,khitan_small}|，純西文的篇章
+若多篇文章共用 \verb|\UseFont{egyptian,khitan_small}|，純西文的篇章
 不會載入這兩種堆疊字體。要檢查契丹小字的字體檔案，請用
 \verb|\KHS{...}| 實際排出一組契丹小字。局部字族也會等到使用
 \verb|\textsf| 時才建立無襯線字族。缺少必要檔案時，嚴格模式會在使用時
@@ -512,7 +506,7 @@ Full 包含這些字體。Core 使用者可安裝 TeX Live 的
 共用範圍則遵循中文先於日文、日文先於朝鮮文的既有規則。
 
 \begin{verbatim}
-\UseGlobalFonts{cmu,libertinus}
+\UseFont{cmu,libertinus}[global]
 \end{verbatim}
 
 這個例子裏，CMU 是第一套明確指定的拉丁主字體，
@@ -556,7 +550,7 @@ IMPE 提供相應的文字與語言設定，以及梵語天城文的音節斷行
 與整頁書寫方向的變更不同。
 
 \subsection{埃及文、契丹小字與圖片字形}
-以 \verb|\UseFonts{egyptian,khitan_small}| 啟用自動路由。
+以 \verb|\UseFont{egyptian,khitan_small}| 啟用自動路由。
 \verb|\EG| 用於線性埃及文，\verb|\IMPEEgyptianText| 用於組合排版，
 \verb|\KHS| 用於契丹小字字簇。每段聖書文只使用一種輸入文法。
 PDF 的 ActualText 記錄原始序列，複製結果仍視閱讀器而定。
@@ -651,7 +645,7 @@ IMPE 也提供 \verb|\LayoutSetup| 和 \verb|\LayoutSet|
 \end{description}
 
 \begin{verbatim}
-\UseFeatures{math,hyperlinks,tables,image,drawing,glyphs}
+\UseFeature{math,hyperlinks,tables,image,drawing,glyphs}
 \end{verbatim}
 
 同一份文件可組合多項功能，重複載入同一功能時不會再次初始化。
@@ -903,21 +897,17 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \midrule
 \endhead
 \texttt{\string\UseTemplateSet} & 集中設定版面、字體與功能。 \\
-\texttt{\string\UseFont}、\texttt{\string\UseFonts} & 使用已註冊字體預設；可指定 \texttt{[local]} 或 \texttt{[global]}。 \\
-\texttt{\string\UseLocalFont}、\texttt{\string\UseLocalFonts} & 明確選擇局部字體。 \\
-\texttt{\string\UseGlobalFont}、\texttt{\string\UseGlobalFonts} & 明確註冊全域字體。 \\
-\texttt{\string\UseMainFont}、\texttt{\string\UseMainFonts} & 全域字體選擇的別名。 \\
-\texttt{\string\UseLayout}、\texttt{\string\UseLayouts} & 選擇已註冊版面。 \\
-\texttt{\string\UseFeature}、\texttt{\string\UseFeatures} & 載入功能模組。 \\
+\texttt{\string\UseFont} & 使用已註冊字體預設；可指定 \texttt{[local]} 或 \texttt{[global]}。 \\
+\texttt{\string\UseLayout} & 選擇已註冊版面。 \\
+\texttt{\string\UseFeature} & 載入功能模組。 \\
 \texttt{\string\SetCatalogFontRoot} & 指定本機字體根目錄。 \\
 \texttt{\string\subtitle} & 指定副標題。 \\
 \bottomrule
 \end{longtable}
 
-\verb|\UseTemplateSet| 的四個設定鍵為
+\verb|\UseTemplateSet| 的三個設定鍵為
 \texttt{layout}、\texttt{fonts}、
-\texttt{globalfonts}、\texttt{features}；
-\texttt{mainfonts} 是全域字體鍵的別名。
+\texttt{features}。
 使用者明確指定的全域字體優先於類別預設；
 同一優先級內，拉丁主字體通常按註冊先後決定。
 

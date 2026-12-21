@@ -145,13 +145,13 @@ GitHub Releases 提供預先建置的文件 PDF。`font_licenses/approved-public
 
 ## 埃及文、契丹小字與行內圖片字形
 
-以 \UseFonts{egyptian,khitan_small} 啟用 Lua 堆疊排版。
+以 \UseFont{egyptian,khitan_small} 啟用 Lua 堆疊排版。
 以 \UseFeature{glyphs} 啟用 SVG、PNG、JPEG 與 PDF 字形。請先設定字體資源路徑。
 
 ```tex
 \documentclass{impeart}
 \UseFeature{glyphs}
-\UseFonts{egyptian}
+\UseFont{egyptian}
 \IMPEGlyphSetup{breakable=true}
 \begin{document}
 \IMPEGlyph[images/a.svg]{a}\IMPEGlyph[file=images/b.png,scale=1.1]{b}%

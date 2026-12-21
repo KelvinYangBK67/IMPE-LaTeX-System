@@ -21,7 +21,7 @@ assets/     本地執行資源
   registry 行為；按文字需要載入 Lua 字體後端
 - `core/layout/`：class 偵測、preset 解析、component 套用與 layout registry
 - `core/features/impe-features-system.tex`：feature catalog 載入、
-  `\UseFeature` 與 `\UseFeatures`
+  `\UseFeature`
 - `core/system/`：統一設定、wrapper 預設值、標題處理與中文 UI 行為
 
 ### Lua 排版流程
@@ -85,7 +85,6 @@ checkout 內的文件可載入 package 層原始碼：
 \UseTemplateSet{
   layout = <preset>,
   fonts = {a,b,c},
-  globalfonts = {a,b,c},
   features = {a,b,c}
 }
 ```
@@ -94,24 +93,20 @@ checkout 內的文件可載入 package 層原始碼：
 
 - `layout`：一個公開 layout preset
 - `fonts`：每個字族使用其註冊的自動模式
-- `globalfonts`：強制使用 global 或 range-global 模式
-- `mainfonts`：`globalfonts` 的別名
 - `features`：以逗號分隔的 feature id
 
 對應的單項命令包括：
 
 ```tex
-\UseFeatures{headers,hyperlinks}
+\UseFeature{headers,hyperlinks}
 \UseFont{libertinus}
-\UseFonts{arabic,tibetan}
+\UseFont{arabic,tibetan}
+\UseFont{arabic,tibetan}[local]
 \UseFont{libertinus}[global]
-\UseLocalFonts{arabic,tibetan}
-\UseGlobalFonts{libertinus}
 ```
 
-`\UseFont`、`\UseFonts` 與 `fonts` key 的預設呼叫遵循各字族的註冊行為。
-`\UseLocalFont(s)`、`\UseGlobalFont(s)`、`globalfonts` 與 `mainfonts` 是
-明確的 mode override。
+`\UseFont` 與 `fonts` key 預設遵循各字族的註冊行為。
+以 `[local]` 或 `[global]` 明確指定模式。
 
 ## Wrapper 預設值
 

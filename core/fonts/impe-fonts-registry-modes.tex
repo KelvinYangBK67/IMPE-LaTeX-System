@@ -21,6 +21,7 @@
 \prop_new:N \g__font_range_key_owner_prop
 \prop_new:N \g__font_range_key_origin_prop
 \bool_new:N \l__font_family_range_key_take_bool
+\bool_new:N \l__font_family_has_range_bool
 \prop_new:N \g__font_range_key_chain_prop
 
 \tl_new:N \l__font_family_id_tl
@@ -224,6 +225,12 @@
   {
     \tl_if_blank:nF {#2}
       {
+        % A registered range remains valid even when a prior owner wins.
+        \prop_get:NnNT \g__font_range_key_blocks_prop {#2} \l_tmpa_tl
+          {
+            \tl_if_blank:VF \l_tmpa_tl
+              { \bool_set_true:N \l__font_family_has_range_bool }
+          }
         \__font_family_append_range_chain:nn {#1} {#2}
         \bool_set_false:N \l__font_family_range_key_take_bool
         \prop_if_in:NnTF \g__font_range_key_owner_prop {#2}
@@ -323,6 +330,7 @@
 
 \cs_new_protected:Npn \__font_family_use_auto_global:n #1
   {
+    \bool_set_false:N \l__font_family_has_range_bool
     \prop_get:NnNTF \g__font_family_global_route_prop {#1} \l_tmpa_tl
       { }
       { \tl_set:Nn \l_tmpa_tl { fontspec-range } }
@@ -432,7 +440,7 @@
                 \prop_if_in:NnTF \g__font_family_default_prop {#1}
                   {
                     \__font_family_use_auto_global:n {#1}
-                    \tl_if_blank:VT \l__font_family_owned_unicode_blocks_tl
+                    \bool_if:NF \l__font_family_has_range_bool
                       {
                         \PackageError{font-family-registry}
                           {Font~family~has~no~global~mode}
@@ -472,7 +480,7 @@
       }
   }
 
-\NewDocumentCommand{\UseFont}{m O{}}
+\cs_new_protected:Npn \__font_use_one:nn #1#2
   {
     % Legacy fallback works before the new writing engine has been loaded.
     % Thereafter both public APIs dispatch through its single preset entry.
@@ -485,8 +493,8 @@
       }
   }
 
-\NewDocumentCommand{\UseFonts}{m O{}}
-  { \clist_map_inline:nn {#1} { \UseFont{##1}[#2] } }
+\NewDocumentCommand{\UseFont}{m O{}}
+  { \exp_args:Ne \clist_map_inline:nn {#1} { \__font_use_one:nn {##1} {#2} } }
 
 % Dispatch through the registered public command, including special builders.
 % No fontspec shortcut: this is the same local override/behavior path as HI, SA,

@@ -99,9 +99,6 @@
   }
 
 \NewDocumentCommand{\UseLayout}{m}
-  { \__layout_preset_registry_use:n {#1} }
-
-\NewDocumentCommand{\UseLayouts}{m}
-  { \clist_map_inline:nn {#1} { \__layout_preset_registry_use:n {##1} } }
+  { \exp_args:Ne \clist_map_inline:nn {#1} { \__layout_preset_registry_use:n {##1} } }
 
 \ExplSyntaxOff

@@ -1,7 +1,8 @@
 % !TeX program = lualatex
 \documentclass{article}
 \usepackage{impe}
-\UseTemplateSet{globalfonts={cmu,shanggu},fonts={korean}}
+\UseFont{cmu,shanggu}[global]
+\UseTemplateSet{fonts={korean}}
 
 \ExplSyntaxOn
 \cs_new_protected:Npn \__impe_test_assert_korean_face:

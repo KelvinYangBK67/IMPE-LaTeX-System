@@ -49,7 +49,7 @@ Place the implementation in a namespaced
 `\FeatureCatalogEntry{id}{file}` in `catalog/impe-features-catalog.tex`.
 Aliases may map to the same module when they are intentional public names.
 Document the interface in both feature references and test loading through
-`\UseFeature` or `\UseFeatures`.
+`\UseFeature`.
 
 ## When a Core Change Is Appropriate
 

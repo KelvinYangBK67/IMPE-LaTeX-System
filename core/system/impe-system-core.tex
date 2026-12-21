@@ -5,9 +5,6 @@
 \RequirePackage{xparse}
 \RequirePackage{import}
 
-\hfuzz=20pt
-\hbadness=10000
-\vbadness=10000
 \emergencystretch=3em
 
 \makeatletter
@@ -40,15 +37,12 @@
   { \bool_gset_false:N \g__nextsystem_installed_bool }
 
 \tl_new:N \l__nextsystem_layout_tl
-\tl_new:N \l__nextsystem_globalfonts_tl
 \tl_new:N \l__nextsystem_fonts_tl
 \tl_new:N \l__nextsystem_features_tl
 \tl_new:N \l__nextsystem_ui_tl
 \tl_new:N \l__nextsystem_effective_layout_tl
-\tl_new:N \l__nextsystem_effective_globalfonts_tl
 \bool_new:N \g__nextsystem_class_defaults_loaded_bool
 \bool_new:N \g__nextsystem_ui_loaded_bool
-\bool_new:N \l__nextsystem_globalfonts_are_defaults_bool
 
 \providecommand{\NextHeaderTitleText}{}
 \providecommand{\HeaderTitle}[1]{\renewcommand{\NextHeaderTitleText}{#1}}
@@ -90,22 +84,11 @@
 \cs_new_protected:Npn \__nextsystem_resolve_defaults:
   {
     \tl_set_eq:NN \l__nextsystem_effective_layout_tl \l__nextsystem_layout_tl
-    \tl_set_eq:NN \l__nextsystem_effective_globalfonts_tl \l__nextsystem_globalfonts_tl
-    \bool_set_false:N \l__nextsystem_globalfonts_are_defaults_bool
 
     \tl_if_blank:VT \l__nextsystem_effective_layout_tl
       {
         \cs_if_exist:NT \NextDefaultLayout
           { \tl_set:Nx \l__nextsystem_effective_layout_tl { \NextDefaultLayout } }
-      }
-
-    \tl_if_blank:VT \l__nextsystem_effective_globalfonts_tl
-      {
-        \cs_if_exist:NT \NextDefaultGlobalFonts
-          {
-            \tl_set:Nx \l__nextsystem_effective_globalfonts_tl { \NextDefaultGlobalFonts }
-            \bool_set_true:N \l__nextsystem_globalfonts_are_defaults_bool
-          }
       }
   }
 
@@ -131,6 +114,17 @@
       }
   }
 
+% Class presets stay behind explicit user bindings, including on reapplication.
+\cs_new_protected:Npn \__nextsystem_apply_default_fonts:
+  {
+    \cs_if_exist:NT \NextDefaultGlobalFonts
+      {
+        \bool_gset_true:N \g__font_registering_defaults_bool
+        \UseFont{\NextDefaultGlobalFonts}[global]
+        \bool_gset_false:N \g__font_registering_defaults_bool
+      }
+  }
+
 \cs_new_protected:Npn \__nextsystem_apply_class_defaults:
   {
     \bool_if:NF \g__nextsystem_class_defaults_loaded_bool
@@ -142,17 +136,7 @@
               { \exp_args:NV \UseLayout \l_tmpa_tl }
           }
 
-        \cs_if_exist:NT \NextDefaultGlobalFonts
-          {
-            \tl_set:Nx \l_tmpa_tl { \NextDefaultGlobalFonts }
-            \tl_if_blank:VF \l_tmpa_tl
-              {
-                \bool_gset_true:N \g__font_registering_defaults_bool
-                \exp_args:NV \UseFonts \l_tmpa_tl [global]
-                \bool_gset_false:N \g__font_registering_defaults_bool
-              }
-          }
-
+        \__nextsystem_apply_default_fonts:
         \__nextsystem_apply_ui:
         \bool_gset_true:N \g__nextsystem_class_defaults_loaded_bool
       }
@@ -161,8 +145,6 @@
 \keys_define:nn { nextsystem/setup }
   {
     layout .tl_set:N = \l__nextsystem_layout_tl,
-    globalfonts .tl_set:N = \l__nextsystem_globalfonts_tl,
-    mainfonts .meta:n = { globalfonts = {#1} },
     fonts .tl_set:N = \l__nextsystem_fonts_tl,
     features .tl_set:N = \l__nextsystem_features_tl,
   }
@@ -174,87 +156,147 @@
     \tl_if_blank:VF \l__nextsystem_effective_layout_tl
       { \exp_args:NV \UseLayout \l__nextsystem_effective_layout_tl }
 
-    \tl_if_blank:VF \l__nextsystem_effective_globalfonts_tl
-      {
-        \bool_if:NTF \l__nextsystem_globalfonts_are_defaults_bool
-          {
-            \bool_gset_true:N \g__font_registering_defaults_bool
-            \exp_args:NV \UseFonts \l__nextsystem_effective_globalfonts_tl [global]
-            \bool_gset_false:N \g__font_registering_defaults_bool
-          }
-          { \exp_args:NV \UseFonts \l__nextsystem_effective_globalfonts_tl [global] }
-      }
+    \__nextsystem_apply_default_fonts:
 
     \tl_if_blank:VF \l__nextsystem_fonts_tl
-      { \exp_args:NV \UseFonts \l__nextsystem_fonts_tl }
+      { \exp_args:NV \UseFont \l__nextsystem_fonts_tl }
 
     \__nextsystem_apply_ui:
 
     \tl_if_blank:VF \l__nextsystem_features_tl
-      { \exp_args:NV \UseFeatures \l__nextsystem_features_tl }
+      { \exp_args:NV \UseFeature \l__nextsystem_features_tl }
   }
 
 \NewDocumentCommand{\UseTemplateSet}{m}
   {
     \tl_clear:N \l__nextsystem_layout_tl
-    \tl_clear:N \l__nextsystem_globalfonts_tl
     \tl_clear:N \l__nextsystem_fonts_tl
     \tl_clear:N \l__nextsystem_features_tl
     \keys_set:nn { nextsystem/setup } {#1}
     \__nextsystem_setup_apply:
   }
 
-\NewDocumentCommand{\UseNextSystem}{m}
-  { \UseTemplateSet{#1} }
-
-\NewDocumentCommand{\UseGlobalFonts}{m}
-  { \UseFonts{#1}[global] }
-
-\NewDocumentCommand{\UseGlobalFont}{m}
-  { \UseFont{#1}[global] }
-
-\NewDocumentCommand{\UseMainFonts}{m}
-  { \UseGlobalFonts{#1} }
-
-\NewDocumentCommand{\UseMainFont}{m}
-  { \UseGlobalFont{#1} }
-
-\NewDocumentCommand{\UseLocalFonts}{m}
-  { \UseFonts{#1}[local] }
-
-\NewDocumentCommand{\UseLocalFont}{m}
-  { \UseFont{#1}[local] }
-
 \ExplSyntaxOff
 
 \makeatletter
 \providecommand{\@subtitle}{}
 \providecommand{\subtitle}[1]{\gdef\@subtitle{#1}}
+\@ifundefined{IMPEUnsetAuthor}{\let\IMPEUnsetAuthor\@author}{}
+\def\IMPESubtitleStyle{stacked}
+\def\IMPEColonStyle{colon}
+\def\IMPEDashStyle{dash}
+\def\IMPEColon{\ifx\NextSystemUiTag\IMPEZhTag ：\else:\space\fi}
+\def\IMPEDash{%
+  % Join Libertinus side bearings and center the stroke on the Han body.
+  \sbox\@tempboxa{\ifx\NextSystemUiTag\IMPEZhTag
+    \raisebox{.12em}{—\kern-.10em—}%
+  \else —\kern.25em\fi}%
+  \hangindent=\wd\@tempboxa\leavevmode\usebox\@tempboxa\nobreak}
+\ExplSyntaxOn
+\NewDocumentCommand{\UseSubtitleStyle}{m}
+  {
+    \str_case_e:nnF { \tl_trim_spaces:n {#1} }
+      {
+        { stacked } { \cs_set_nopar:Npn \IMPESubtitleStyle {stacked} }
+        { colon }   { \cs_set_eq:NN \IMPESubtitleStyle \IMPEColonStyle }
+        { dash }    { \cs_set_eq:NN \IMPESubtitleStyle \IMPEDashStyle }
+      }
+      { \PackageError{impe}{Unknown~subtitle~style~'#1'}{Choose~stacked,~colon~or~dash.} }
+  }
+\cs_new_eq:NN \IMPEIfBlankTF \tl_if_blank:VTF
+\ExplSyntaxOff
+% The active title font supplies the reference size, including class options.
+\def\IMPEScaleSubtitle#1{%
+  \edef\IMPESubSize{\fpeval{#1*\f@size}}%
+  \linespread{1}\fontsize{\IMPESubSize}{\fpeval{1.25*\IMPESubSize}}\selectfont}
+\newif\ifIMPEBookCover
+\@ifclassloaded{book}{\if@titlepage\IMPEBookCovertrue\fi}{}
+\ifIMPEBookCover
+  \def\IMPECoverDateSkip{2em}
+  \ifx\NextSystemUiTag\IMPEZhTag
+    % Scale both dimensions from the body size before NFSS changes it.
+    \newcommand{\IMPEZhCoverFont}[2]{%
+      \normalfont\normalsize
+      \edef\IMPECoverScale{\fpeval{\f@size/10.5}}%
+      \linespread{1}\fontsize{\fpeval{#1*\IMPECoverScale}}%
+        {\fpeval{#2*\IMPECoverScale}}\selectfont}
+    \providecommand{\NextTitleFont}{\IMPEZhCoverFont{26}{35}\bfseries}
+    \providecommand{\NextTitleDateFont}{\IMPEZhCoverFont{11}{15}}
+    \def\IMPECoverDateSkip{1em}
+  \else
+    \providecommand{\NextTitleFont}{\normalfont\normalsize
+      \edef\IMPECoverSize{\fpeval{2.1*\f@size}}%
+      \linespread{1}\fontsize{\IMPECoverSize}{\fpeval{1.2*\IMPECoverSize}}\selectfont\bfseries}
+  \fi
+\fi
+\@ifclassloaded{report}{\if@titlepage\IMPEBookCovertrue\fi}{}
 \providecommand{\NextTitleFont}{\normalfont\LARGE\bfseries}
-\providecommand{\NextSubtitleFont}{\normalfont\Large}
+\providecommand{\NextSubtitleFont}{%
+  \mdseries
+  \ifIMPEBookCover\IMPEScaleSubtitle{.82}%
+  \else\ifx\IMPESubtitleStyle\IMPEDashStyle
+    \IMPEScaleSubtitle{.82}%
+  \else\IMPEScaleSubtitle{.85}\fi\fi}
 \providecommand{\NextTitleAuthorFont}{\normalfont\large}
 \providecommand{\NextTitleDateFont}{\normalfont\large}
+\providecommand{\IMPECoverDateSkip}{1em}
 \@ifundefined{chapter}
   {\providecommand{\NextTitleTopSkip}{2em}}
   {\providecommand{\NextTitleTopSkip}{0.18\textheight}}
 \providecommand{\NextTitleBottomSkip}{1.5em}
 \providecommand{\NextTitleBlock}{%
-  \begin{center}%
-    {\NextTitleFont \@title \par}%
-    \ifx\@subtitle\@empty
-    \else
-      \vskip 0.5em%
-      {\NextSubtitleFont \@subtitle \par}%
+  \begingroup
+    \centering
+    {\NextTitleFont
+      % Finite stretch lets TeX balance centered lines instead of stranding a glyph.
+      \leftskip=0pt plus .45\linewidth \rightskip=\leftskip
+      \pretolerance=10000 \@title
+      \IMPEIfBlankTF\@subtitle{\par}{%
+        \ifx\IMPESubtitleStyle\IMPEColonStyle
+          \unskip\nobreak\IMPEColon\@subtitle\par
+        \else
+          \par\vskip .35em%
+          \NextSubtitleFont
+          \ifx\IMPESubtitleStyle\IMPEDashStyle\IMPEDash\fi
+          \@subtitle\par
+        \fi}}%
+    \ifx\@author\IMPEUnsetAuthor\else
+      \IMPEIfBlankTF\@author{}{%
+        \ifIMPEBookCover\vskip 3em\else\vskip 1.5em\fi
+        {\NextTitleAuthorFont\lineskip .5em%
+          \begin{tabular}[t]{c}\@author\end{tabular}\par}}%
     \fi
-    \vskip 1.5em%
-    {\NextTitleAuthorFont
-      \lineskip 0.5em%
-      \begin{tabular}[t]{c}%
-        \@author
-      \end{tabular}\par}%
-    \vskip 1em%
-    {\NextTitleDateFont \@date \par}%
-  \end{center}%
+    \IMPEIfBlankTF\@date{}{%
+      \vskip \IMPECoverDateSkip\relax{\NextTitleDateFont \@date\par}}%
+  \endgroup}
+% Adapt only the title page inserts. Short forms and navigation retain the originals.
+\@ifclassloaded{beamer}{%
+  % Beamer's PDF title checks for an empty macro rather than whitespace.
+  \AddToHook{env/document/before}{%
+    \IMPEIfBlankTF\insertsubtitle{\let\insertsubtitle\@empty}{}}%
+  \AddToHook{cmd/titlepage/before}{%
+    \begingroup
+    \let\IMPERawTitle\inserttitle
+    \let\IMPERawSubtitle\insertsubtitle
+    \IMPEIfBlankTF\insertsubtitle{\let\insertsubtitle\@empty}{%
+      \ifx\IMPESubtitleStyle\IMPEColonStyle
+        \def\inserttitle{\IMPERawTitle\unskip\nobreak\IMPEColon\IMPERawSubtitle}%
+        \let\insertsubtitle\@empty
+      \else\ifx\IMPESubtitleStyle\IMPEDashStyle
+        \def\insertsubtitle{\IMPEDash\IMPERawSubtitle}%
+      \fi\fi}}
+  \AddToHook{cmd/titlepage/after}{\endgroup}
+}{%
+  \AtBeginDocument{%
+    \@ifpackageloaded{hyperref}{%
+      \ifx\@pdftitle\@empty
+        \let\IMPESavedPdfHook\pdfstringdefPreHook
+        \pdfstringdefDisableCommands{\def\\{\space}\let\newline\space}%
+        \IMPEIfBlankTF\@subtitle
+          {\hypersetup{pdftitle={\@title}}}
+          {\hypersetup{pdftitle={\@title\IMPEColon\@subtitle}}}%
+        \global\let\pdfstringdefPreHook\IMPESavedPdfHook
+      \fi}{}}
 }
 \@ifclassloaded{beamer}
   {}
@@ -284,7 +326,11 @@
           \global\@topnum\z@
           \@maketitle
         \fi
-        \thispagestyle{plain}\@thanks
+        \ifIMPEBookCover
+          \thispagestyle{empty}\@thanks\clearpage
+        \else
+          \thispagestyle{plain}\@thanks
+        \fi
       \endgroup
       \setcounter{footnote}{0}%
       \global\let\thanks\relax

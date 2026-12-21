@@ -1,6 +1,6 @@
 % First explicit global font wins; class defaults remain at the tail.
 % Both public APIs must contribute to the same ordered CJK fallback pool.
-\documentclass{impeart}
+\documentclass[lang=zh]{impeart}
 \FontRegisterFamily{
   id=priority-roman-a,defaultmode=global,
   global={regular=lmroman10-regular.otf}
@@ -9,7 +9,7 @@
   id=priority-roman-b,defaultmode=global,
   global={regular=lmroman10-bold.otf}
 }
-\UseGlobalFonts{priority-roman-a,priority-roman-b}
+\UseFont{priority-roman-a,priority-roman-b}[global]
 \ExplSyntaxOn
 \str_if_eq:eeF {\g__font_latin_main_resource_tl} {lmroman10-regular.otf}
   { \PackageError{impe-test}{Later~Latin~global~font~replaced~first~user~choice}{} }
@@ -17,8 +17,24 @@
   { \PackageError{impe-test}{Class~default~was~not~overridden~by~user}{} }
 \ExplSyntaxOff
 % Promote the preloaded Libertinus explicitly; it must *not* jump ahead of A/B.
-\UseGlobalFont{libertinus}
+\UseFont{libertinus}[global]
+\UseTemplateSet{fonts={cmu, sanskrit}}
+\UseFont{arabic,hebrew}[local]
+\UseFont{arabic,devanagari,arabic}[global]
 \ExplSyntaxOn
+\clist_map_inline:nn
+  {cmu/global, sanskrit/local, arabic/local, hebrew/local,
+   arabic/auto-global, sanskrit/auto-global}
+  {
+    \prop_if_in:NnF \g__font_family_loaded_prop {#1}
+      { \errmessage{Missing~font~binding~#1} }
+  }
+\prop_get:NnN \g__font_range_key_owner_prop {devanagari} \l_tmpa_tl
+\str_if_eq:VnF \l_tmpa_tl {sanskrit}
+  { \errmessage{Later~range~binding~replaced~the~first~owner} }
+\prop_get:NnN \g__font_range_key_chain_prop {devanagari} \l_tmpa_tl
+\str_if_eq:VnF \l_tmpa_tl {sanskrit,devanagari}
+  { \errmessage{Incorrect~range~fallback~order} }
 \str_if_eq:eeF {\g__font_latin_main_resource_tl} {lmroman10-regular.otf}
   { \PackageError{impe-test}{Promoted~Libertinus~reordered~existing~user~fonts}{} }
 \ExplSyntaxOff
@@ -48,6 +64,8 @@
     \str_if_eq:VnT \l_tmpb_tl {FandolSong-Regular.otf}
       { \int_set_eq:NN \l__impe_test_song_position_int \l__impe_test_pool_position_int }
   }
+\bool_if:NF \l__impe_test_seen_default_bool
+  { \errmessage{Missing~class~fallback} }
 \int_compare:nNnF {\l__impe_test_hei_position_int} > {0}
   { \PackageError{impe-test}{First~CJK~resource~missing~from~pool}{} }
 \int_compare:nNnF {\l__impe_test_song_position_int} >

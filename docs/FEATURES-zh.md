@@ -29,7 +29,6 @@ core/features/impe-features-system.tex
 這一層負責：
 
 - `\UseFeature`
-- `\UseFeatures`
 - 引用格式選擇輔助命令
 - load-once 控制
 
@@ -61,8 +60,6 @@ Features 採用扁平、可組合的結構。
 - `drawing`
 - `headers`
 - `glyphs`
-
-相容別名：`bib` 載入 `citations`，`header` 載入 `headers`。
 
 中文標題和環境名稱由類別選項 `lang=zh` 控制，例如 `\documentclass[lang=zh]{impeart}`。
 
@@ -313,6 +310,9 @@ texindy -L english -C utf8 -M <job>-impe <job>.idx
 
 ### `glyphs`
 
+每次編譯最多可繪製 4096 個不同路徑字串的字形資源。同一路徑重複使用或
+以多個標籤引用都只計一次。同一檔案若用不同路徑字串引用，則分別計數。
+
 `glyphs` 與埃及文、契丹小字的字族獨立，啟用 `\UseFeature{glyphs}`
 或 `features={glyphs}` 時載入 Lua 的行內／向量圖片功能。
 
@@ -348,5 +348,5 @@ texindy -L english -C utf8 -M <job>-impe <job>.idx
 使用方式：
 
 - `\UseFeature{id}`
-- `\UseFeatures{a,b,c}`
+- `\UseFeature{a,b,c}`
 - 在 `\UseTemplateSet{...}` 中使用 `features = {...}`

@@ -23,7 +23,7 @@ tools are under `scripts/`.
 - `core/layout/`: class detection, preset parsing, component application, and
   the layout registry
 - `core/features/impe-features-system.tex`: feature catalog loading,
-  `\UseFeature`, and `\UseFeatures`
+  `\UseFeature`
 - `core/system/`: unified setup, wrapper defaults, title handling, and Chinese
   UI behavior
 
@@ -93,7 +93,6 @@ text.
 \UseTemplateSet{
   layout = <preset>,
   fonts = {a,b,c},
-  globalfonts = {a,b,c},
   features = {a,b,c}
 }
 ```
@@ -102,24 +101,20 @@ Supported keys:
 
 - `layout`: one public layout preset
 - `fonts`: each family uses its registered automatic mode
-- `globalfonts`: forces global or range-global mode
-- `mainfonts`: alias of `globalfonts`
 - `features`: comma-separated feature ids
 
 Equivalent focused commands include:
 
 ```tex
-\UseFeatures{headers,hyperlinks}
+\UseFeature{headers,hyperlinks}
 \UseFont{libertinus}
-\UseFonts{arabic,tibetan}
+\UseFont{arabic,tibetan}
+\UseFont{arabic,tibetan}[local]
 \UseFont{libertinus}[global]
-\UseLocalFonts{arabic,tibetan}
-\UseGlobalFonts{libertinus}
 ```
 
-The default calls to `\UseFont`, `\UseFonts`, and the `fonts` key follow each
-family's registered behavior. `\UseLocalFont(s)`, `\UseGlobalFont(s)`, `globalfonts`, and
-`mainfonts` are explicit overrides.
+The default calls to `\UseFont` and the `fonts` key follow each
+family's registered behavior. Use `[local]` or `[global]` for explicit overrides.
 
 ## Wrapper Defaults
 

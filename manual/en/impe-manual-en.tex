@@ -5,7 +5,7 @@
 % should normally use the registered automatic behavior of \UseFont or the template `fonts` key.
 \UseFont{libertinus}[global]
 \UseWriting{[shanggu]chinese}
-\UseFonts{sanskrit,arabic}
+\UseFont{sanskrit,arabic}
 \DeclareWriting{manual-mongolian}{[mnglwhite,writing=horizontal]mongolian}
 \UseFont{manual-mongolian}[global]
 \setmonofont[
@@ -13,7 +13,7 @@
   ItalicFont=lmmono10-italic.otf,
   BoldItalicFont=lmmonolt10-boldoblique.otf
 ]{lmmono10-regular.otf}
-\UseFeatures{hyperlinks,tables}
+\UseFeature{hyperlinks,tables}
 
 \usepackage{catchfile}
 \usepackage{metalogo}
@@ -182,7 +182,7 @@ A small article can therefore look like this:
 \documentclass[11pt]{impeart}
 
 \UseFont{libertinus}
-\UseFeatures{math,hyperlinks}
+\UseFeature{math,hyperlinks}
 
 \title{A Sample Document}
 \subtitle{Typeset with IMPE}
@@ -203,7 +203,7 @@ The mode-free \verb|\UseFont{libertinus}| call uses its preset's
 automatic dispatcher: it defines the local \verb|\LIB| command and
 registers a global Latin font candidate. An explicit user font takes
 precedence over the implicit Libertinus class default. Meanwhile,
-\verb|\UseFeatures| activates optional modules. The remainder
+\verb|\UseFeature| activates optional modules. The remainder
 is ordinary \LaTeX{}.
 
 For a document whose setup is better expressed as a single declaration, the
@@ -333,7 +333,7 @@ followed by \verb|\maketitle| in the document body.
 
 \section{The Template Model}
 
-\subsection{Four setup keys}
+\subsection{Three setup keys}
 
 The principal unified command is \verb|\UseTemplateSet|.  Its public setup
 model is intentionally small:
@@ -342,12 +342,11 @@ model is intentionally small:
 \UseTemplateSet{
   layout = <preset>,
   fonts = {<families>},
-  globalfonts = {<families>},
   features = {<features>}
 }
 \end{verbatim}
 
-The four keys have different roles. Global declarations made explicitly
+The three keys have different roles. Global declarations made explicitly
 by the author have precedence over wrapper-provided defaults;
 when several user fonts compete for the same primary slot,
 their declaration order can matter.
@@ -358,13 +357,10 @@ their declaration order can matter.
   \item[\texttt{fonts}] activates families through their registered automatic
     behavior.  This is the normal choice: a family may define a local command,
     apply a document-wide font, or install range-specific routing.
-  \item[\texttt{globalfonts}] explicitly forces the listed families through
-    their global mode or global routing path.
   \item[\texttt{features}] loads optional functional modules.
 \end{description}
 
-\texttt{mainfonts} is accepted as an alias of \texttt{globalfonts}; both keys
-provide explicit global overrides; \texttt{fonts} provides the automatic interface.
+Use \verb|\UseFont{libertinus}[global]| for an explicit global override.
 
 The template interface provides one predictable place to express a complete
 configuration. Wrapper classes already apply their own layout and global-font
@@ -377,21 +373,20 @@ public shortcuts corresponding to the individual subsystems:
 
 \begin{verbatim}
 \UseLayout{en_doc}
-\UseLayouts{...}
+\UseLayout{...}
 
 \UseFont{libertinus}
-\UseFonts{arabic,tibetan}
+\UseFont{arabic,tibetan}
 
-\UseFont{libertinus}[global]
-\UseLocalFonts{arabic,tibetan} % explicit local override
-\UseGlobalFonts{libertinus}    % explicit global override
+\UseFont{arabic,tibetan}[local] % explicit local override
+\UseFont{libertinus}[global]    % explicit global override
 
 \UseFeature{hyperlinks}
-\UseFeatures{math,hyperlinks,tables}
+\UseFeature{math,hyperlinks,tables}
 \end{verbatim}
 
 The mode-free font forms are the recommended shortcuts for ordinary use.  The
-local and global aliases remain useful when a document intentionally overrides
+local and global modes remain useful when a document intentionally overrides
 a family's registered behavior.  The unified and single-purpose interfaces are
 two views of the same public model.
 
@@ -447,7 +442,7 @@ including its global capability and assigned Unicode ranges.
 
 \begin{verbatim}
 \UseFont{libertinus}       % automatic: local command plus global candidate
-\UseFonts{sanskrit,tibetan,arabic}
+\UseFont{sanskrit,tibetan,arabic}
 \UseFont{libertinus}[local]   % local declaration only
 \UseFont{libertinus}[global]  % explicit global declaration
 \end{verbatim}
@@ -456,11 +451,8 @@ The first call makes \verb|\LIB{...}| available and also registers
 Libertinus as an explicit global Latin candidate. This promotes the
 class default to the explicit user tier.
 An explicit \texttt{[local]} confines the request to the local declaration.
-An explicit \texttt{[global]} requires a global-capable preset. The
-singular and plural \verb|\UseLocalFont| and
-\verb|\UseGlobalFont| forms provide explicit overrides;
-\verb|\UseMainFont| is an alias for global selection.
-Their plural forms accept comma-separated ID lists.
+An explicit \texttt{[global]} requires a global-capable preset.
+The mode applies to every ID in a comma-separated list.
 
 A local command, such as \verb|\SA{...}|, applies to its text argument,
 preserving the script's shaping and special renderer. The generic
@@ -486,7 +478,7 @@ choice, not the profile's identity. Thus \texttt{chinese},
 Unicode alone cannot guess which regional Han form is intended.
 
 \paragraph{Sharing a preamble.}
-You can put \verb|\UseFonts{egyptian,khitan_small}| in a common preamble.
+You can put \verb|\UseFont{egyptian,khitan_small}| in a common preamble.
 A chapter containing only English uses neither stack font. Compile a line
 such as \verb|\KHS{...}| with actual Khitan characters to check the file.
 For a local family, switching to \verb|\textsf| first requests its sans
@@ -584,7 +576,7 @@ For example, after \verb|\documentclass{impeart}|, calling
 class-provided Libertinus primary. But in
 
 \begin{verbatim}
-\UseGlobalFonts{cmu,libertinus}
+\UseFont{cmu,libertinus}[global]
 \end{verbatim}
 
 the first explicit Latin primary, CMU, remains primary. This difference is
@@ -634,7 +626,7 @@ vertical forms; these are distinct from page-wide writing-direction
 changes.
 
 \subsection{Egyptian, Khitan and inline glyph images}
-Load \verb|\UseFonts{egyptian,khitan_small}| for automatic routing.
+Load \verb|\UseFont{egyptian,khitan_small}| for automatic routing.
 Use \verb|\EG| for linear Egyptian text, \verb|\IMPEEgyptianText| for
 composition and \verb|\KHS| for Khitan clusters. Keep each Egyptian run
 in one notation. Check the original Unicode sequence in PDF ActualText.
@@ -739,10 +731,8 @@ The public feature IDs in IMPE 2.0.0 are:
     \texttt{fancyhdr}.
 \end{description}
 
-The aliases \texttt{bib} and \texttt{header} are also supported.
-
 \begin{verbatim}
-\UseFeatures{math,hyperlinks,tables,image,drawing,glyphs}
+\UseFeature{math,hyperlinks,tables,image,drawing,glyphs}
 \end{verbatim}
 
 Feature modules can be combined; repeated activation is ignored.
@@ -1025,23 +1015,18 @@ fonts and features.
 \midrule
 \endhead
 \texttt{\string\UseTemplateSet\{...\}} &
-  Declarative layout/fonts/globalfonts/features setup. \\
+  Declarative layout/fonts/features setup. \\
 \texttt{\string\UseFont\{id\}[mode]} &
   Registered preset: Auto when omitted, or explicit \texttt{local}/\texttt{global}. \\
-\texttt{\string\UseFonts\{ids\}[mode]} &
+\texttt{\string\UseFont\{ids\}[mode]} &
   The same operation for a comma-separated preset list. \\
-\texttt{\string\UseGlobalFont}, \texttt{\string\UseGlobalFonts} &
-  Explicit global preset binding; \texttt{\string\UseMainFont} and
-  \texttt{\string\UseMainFonts} are aliases. \\
-\texttt{\string\UseLocalFont}, \texttt{\string\UseLocalFonts} &
-  Explicit local-only preset loading. \\
 \texttt{\string\UseLayout\{id\}} &
   Select a class-compatible layout preset. \\
-\texttt{\string\UseLayouts\{ids\}} &
+\texttt{\string\UseLayout\{ids\}} &
   Apply a list of layout presets. \\
 \texttt{\string\UseFeature\{id\}} &
   Load a feature module. \\
-\texttt{\string\UseFeatures\{ids\}} &
+\texttt{\string\UseFeature\{ids\}} &
   Load several feature modules. \\
 \texttt{\string\SetCatalogFontRoot\{path\}} &
   Override the local font-file root. \\
@@ -1050,12 +1035,10 @@ fonts and features.
 \bottomrule
 \end{longtable}
 
-For an overview of all four \verb|\UseTemplateSet| keys, see
+For an overview of all three \verb|\UseTemplateSet| keys, see
 the Template Model section. The keys are
-\texttt{layout} (one preset), \texttt{fonts} (automatic
-preset dispatch), \texttt{globalfonts} (explicit global binding)
-and \texttt{features} (feature IDs). \texttt{mainfonts}
-is an alias of \texttt{globalfonts}. User-explicit global
+\texttt{layout} (layout presets), \texttt{fonts} (automatic
+preset dispatch) and \texttt{features} (feature IDs). User-explicit global
 choices outrank wrapper defaults; within a tier, first-registered
 Latin primaries prevail. CJK has additional regional arbitration.
 

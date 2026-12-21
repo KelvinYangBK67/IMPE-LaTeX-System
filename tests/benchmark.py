@@ -13,7 +13,7 @@ import psutil
 def cases(out):
     yield "latin", "", "Regular text and a short paragraph. " * 120
     yield "han", r"\UseFont{shanggu}", "中文排版，標點與換行。「測試」" * 800
-    yield "mixed", r"\UseFonts{sanskrit,arabic}", "Text संस्कृतम् العربية " * 100
+    yield "mixed", r"\UseFont{sanskrit,arabic}", "Text संस्कृतम् العربية " * 100
     yield "local", r"\UseFont{sanskrit}", r"Text \Font{sanskrit}{संस्कृतम्} " * 240
     yield "egypt", r"\UseFont{egyptian}", "𓀀𓐰𓁐 " * 100
     yield "khitan", r"\UseFont{khitan_small}", r"\KHS{𘬁𖿤𘬂𘬃} " * 100
@@ -27,7 +27,7 @@ def cases(out):
         defs.append(r"\IMPEGlyphRegister{g%d}{%s}" % (i, path.as_posix()))
         body.append(r"\IMPEGlyph{g%d} " % i)
     yield "distinct", glyph + "\n".join(defs), " ".join(body)
-    yield "combined", repeat + r"\UseFonts{sanskrit,egyptian,khitan_small}", (
+    yield "combined", repeat + r"\UseFont{sanskrit,egyptian,khitan_small}", (
         r"Text \SA{संस्कृतम्} 𓀀𓐰𓁐 \KHS{𘬁𘬂} \IMPEGlyph{sign}\par" + "\n") * 180
 
 

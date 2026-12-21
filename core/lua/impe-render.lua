@@ -1,4 +1,5 @@
 -- Layout in em units, top-left origin. Based on XSR 1.6 (MIT).
+local access=dofile(kpse.find_file("core/lua/impe-font-access.lua","tex"))
 local parser=dofile(kpse.find_file("core/lua/impe-parser.lua","tex"))
 local function actual(text)
   local hex={"FEFF"}
@@ -21,8 +22,7 @@ end
 local function metric(f,cp)
   local c=assert(f.characters[cp],("Missing sign U+%X"):format(cp))
   local advance=c.width/f.size
-  local hb=f.hb and f.hb.shared.font
-  local ext=hb and hb:get_glyph_extents(c.index or hb:get_nominal_glyph(cp))
+  local ext=access.extents(f,cp)
   if ext then
     local u=f.units_per_em
     return {cp=cp,advance=advance,w=ext.width/u,h=-ext.height/u,

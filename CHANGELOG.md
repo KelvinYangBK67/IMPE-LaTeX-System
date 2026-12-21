@@ -25,19 +25,25 @@
 
 # Earlier versions and development history
 
-## 1.1.5 (historical development snapshot)
+## [1.1.5] - tagged development snapshot, no GitHub Release
 
 * Bundle XSR 1.6 with sequence-wide Polish or EHFC input and preserved PDF source text.
 * Add scoped `\IMPEGlyphSetup{breakable=true}` and per-use flow, including trimmed glyphs. Accept inert SVG descriptions.
 * Diagnose missing renderer fonts and requests that change after collection. Avoid retries based on stale logs.
 
-### Earlier unpublished development versions
+## [1.1.4] - tagged development snapshot, no GitHub Release
 
-* 1.1.4 adjusted nested Chinese lists, contents indentation and preamble overrides.
-* 1.1.3 improved paragraph direction inheritance, isolated list labels, Unicode bidi handling and xeCJK punctuation callbacks.
-* 1.1.2 integrated XSR collect/batch and latexmk with standalone installation and opt-in editor support.
+* Adjusted nested Chinese lists, contents indentation and preamble overrides.
 
-## [1.1.1] - 2026-10-22 (unpublished)
+## [1.1.3] - tagged development snapshot, no GitHub Release
+
+* Improved paragraph direction inheritance, isolated list labels, Unicode bidi handling and xeCJK punctuation callbacks.
+
+## [1.1.2] - tagged development snapshot, no GitHub Release
+
+* Integrated XSR collect/batch and latexmk with standalone installation and opt-in editor support.
+
+## [1.1.1] - 2026-10-22 (tagged development snapshot, no GitHub Release)
 
 * Preserve existing `\\IMPEGlyph` scale/raise/trim options while accepting a literal asset path for first-use label registration (`\\IMPEGlyph[path]{label}` or `file=...`).
 * Offer opt-in LaTeX Workshop integration during Windows installation, with an XSR-enabled XeLaTeX recipe and project-directory compilation.
@@ -60,7 +66,7 @@ Public release of IMPE LaTeX System 1.1.0, with synchronized English, German and
 * Normalize Chinese writing-system, font and typography terminology, including official font names and the untranslated term *shaping*.
 * Keep the Showcase's original pages and page numbers when embedding it into any manual, suppressing the host manual's page style; update regression assertions accordingly.
 
-## [1.0.8] - 2026-10-11
+## [1.0.8] - 2026-10-11 (tagged development snapshot, no GitHub Release)
 
 Internal source snapshot for Unicode extraction integrity (#12). No GitHub Release
 or tag is created by this preparation; manuals, Showcase and tracked PDFs remain
@@ -78,7 +84,7 @@ deferred until formal publication.
 * Preserve XSR geometry and existing IMPE 1.x interfaces; record reader-specific
   \`/ActualText\` limitations instead of promising universal copy behavior.
 
-## [1.0.7] - 2026-10-11
+## [1.0.7] - 2026-10-11 (tagged development snapshot, no GitHub Release)
 
 Internal source snapshot for the native-first Index refactor (#20, PR #26). This is a source-version milestone only: no GitHub Release, CTAN publication or bundled release archives. The manuals, Showcase and their tracked PDFs remain deferred to the next public publication pass.
 
@@ -93,7 +99,7 @@ Internal source snapshot for the native-first Index refactor (#20, PR #26). This
 * Add preloaded MakeIndex, named `xindy` indexes and generated PDF index link regressions; full Linux/Windows CI passes, including XSR and CJK cases.
 * Synchronize VERSION, all canonical and compatibility class/package metadata, bilingual changelogs, READMEs and maintained technical docs. Do not modify manuals or Showcase sources/PDFs. Tagging is left to the maintainer.
 
-## [1.0.6] - 2026-10-11
+## [1.0.6] - 2026-10-11 (tagged development snapshot, no GitHub Release)
 
 Internal source snapshot for the publication-first Layout redesign (#22, PR #25). This is a versioned source milestone, not a formal CTAN/GitHub distribution. The English, German and Traditional Chinese manuals and canonical Showcase (TeX and tracked PDFs) remain at their previously published editions pending a future publication pass.
 
@@ -112,7 +118,7 @@ Internal source snapshot for the publication-first Layout redesign (#22, PR #25)
 ### Validation and publication status
 * Added publication geometry/typography and full legacy-profile regressions for the four classes, both languages, Beamer explicit aspect ratios, native geometry overrides and `_zh` aliases. GitHub Actions validates on Linux and Windows.
 * Synchronized the bilingual `docs/` subsystem references, READMEs, class/package metadata and VERSION. No changes to manual/Showcase sources or PDFs, no new Git tag, GitHub Release or formal distribution packaging validation in this source-preparation step.
-## [1.0.5] - 2026-10-11
+## [1.0.5] - 2026-10-11 (tagged development snapshot, no GitHub Release)
 
 Internal source snapshot for the font/writing overhaul in merged PR #23; not yet a formal distribution release. Manuals and canonical showcase (both sources and tracked PDFs) intentionally remain on their previously published edition until formal publication.
 
@@ -129,7 +135,7 @@ Internal source snapshot for the font/writing overhaul in merged PR #23; not yet
 * Linux and Windows XeLaTeX regressions, XSR integration and direct PDF glyph-font inspections cover matrix rank selection, in-run face changes and registration-time updates.
 * Complete manual/showcase refresh, tracked PDF rebuild and formal distribution packaging validation are **deferred to the future publication step**. No Tag or GitHub Release is created as part of this source preparation.
 
-## [1.0.4] - 2026-10-09
+## [1.0.4] - 2026-10-09 (tagged development snapshot, no GitHub Release)
 
 Versioned feature API maintenance; source remains compatible with documented IMPE 1.x interfaces. No tag or GitHub Release is created by this change.
 
@@ -145,7 +151,7 @@ Versioned feature API maintenance; source remains compatible with documented IMP
 ### Testing
 * Added dedicated feature/legacy wrapper, preloaded biblatex, native reference and Beamer overlay compatibility regressions.
 
-## [1.0.3] - 2026-10-09
+## [1.0.3] - 2026-10-09 (tagged development snapshot, no GitHub Release)
 
 Versioned source snapshot prepared; Git tags, GitHub Releases and CTAN publication are independent optional steps.
 
@@ -161,7 +167,7 @@ Versioned source snapshot prepared; Git tags, GitHub Releases and CTAN publicati
 ### Testing
 * Extended Linux and Windows CI for direct mixed-script Unicode, isolated glyphs, vendored source integrity, `-output-directory` rendering and isolated installed IMPE/XSR execution.
 
-## [1.0.2] - 2026-10-05
+## [1.0.2] - 2026-10-05 (tagged development snapshot, no GitHub Release)
 
 Versioned repository state. GitHub Release and CTAN publication remain separate
 optional steps; XSR integration is planned for a later version.

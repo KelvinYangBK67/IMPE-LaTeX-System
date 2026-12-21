@@ -8,11 +8,22 @@ fi
 if [ "$#" -eq 1 ]; then
     texmf_root=$1
 else
-    if [ -z "${HOME:-}" ]; then
-        echo "HOME is not set; pass the destination TEXMF root as an argument." >&2
+    if ! texmf_root=$(kpsewhich -var-value=TEXMFHOME); then
+        echo "Cannot query TEXMFHOME. Pass a TEXMF root as an argument." >&2
         exit 2
     fi
-    texmf_root=$HOME/texmf
+    case "$texmf_root" in
+        /*) ;;
+        *) texmf_root= ;;
+    esac
+    case "$texmf_root" in
+        *'$'*|*':'*|*'{'*|*'}'*|*'
+'*) texmf_root= ;;
+    esac
+fi
+if [ -z "$texmf_root" ]; then
+    echo "Expected a single resolved TEXMFHOME. Pass a TEXMF root as an argument." >&2
+    exit 2
 fi
 
 script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd) || exit 1
@@ -33,17 +44,23 @@ warn_install()
     echo "WARNING: $*" >&2
 }
 
+fail_install()
+{
+    echo "Installation failed: $*" >&2
+    exit 1
+}
+
 copy_managed_file()
 {
     source_file=$1
     target_file=$2
+    [ ! -d "$target_file" ] || fail_install "Expected a file at $target_file"
     target_parent=$(dirname "$target_file")
     if ! mkdir -p "$target_parent"; then
-        warn_install "Failed to create directory: $target_parent"
-        return
+        fail_install "Failed to create directory: $target_parent"
     fi
     if ! cp -f "$source_file" "$target_file"; then
-        warn_install "Failed to copy $source_file -> $target_file"
+        fail_install "Failed to copy $source_file -> $target_file"
     fi
 }
 
@@ -52,7 +69,7 @@ remove_stale_item()
     stale_path=$1
     if [ -e "$stale_path" ] || [ -L "$stale_path" ]; then
         if ! rm -rf "$stale_path"; then
-            warn_install "Failed to remove stale item: $stale_path"
+            fail_install "Failed to remove stale item: $stale_path"
         fi
     fi
 }
@@ -61,21 +78,16 @@ sync_managed_directory()
 {
     source_root=$1
     target_root=$2
-    if [ ! -d "$source_root" ]; then
-        return
-    fi
     if [ -e "$target_root" ] || [ -L "$target_root" ]; then
         if ! rm -rf "$target_root"; then
-            warn_install "Failed to replace managed directory: $target_root"
-            return
+            fail_install "Failed to replace managed directory: $target_root"
         fi
     fi
     if ! mkdir -p "$target_root"; then
-        warn_install "Failed to create directory: $target_root"
-        return
+        fail_install "Failed to create directory: $target_root"
     fi
     if ! cp -R "$source_root/." "$target_root/"; then
-        warn_install "Failed to copy managed directory $source_root -> $target_root"
+        fail_install "Failed to copy managed directory $source_root -> $target_root"
     fi
 }
 
@@ -100,15 +112,27 @@ else
     echo "  Note: this is a core install; fonts must be provided separately"
 fi
 
+runtime_files="impe-system.tex impe-class-options.tex impe.sty impeart.cls impebook.cls impereport.cls impebeamer.cls"
+for file in $runtime_files; do
+    [ -f "$package_source_root/$file" ] || fail_install "Missing $package_source_root/$file"
+done
+for file in core/system/impe-system-core.tex core/lua/impe-router.lua core/lua/impe-font-access.lua \
+            catalog/impe-fonts-catalog.tex modules/layout/impe-layout-components.tex; do
+    [ -f "$repo_root/$file" ] || fail_install "Missing $repo_root/$file"
+done
+
 if ! mkdir -p "$package_root"; then
     echo "Failed to create package directory: $package_root" >&2
     exit 1
 fi
 
-for file in impe-system.tex impe-class-options.tex impe.sty impeart.cls impebook.cls impereport.cls impebeamer.cls impe.local.example.tex
-do
+for file in $runtime_files; do
     copy_managed_file "$package_source_root/$file" "$package_root/$file"
 done
+
+if [ -f "$package_source_root/impe.local.example.tex" ]; then
+    copy_managed_file "$package_source_root/impe.local.example.tex" "$package_root/impe.local.example.tex"
+fi
 
 for directory in core catalog modules assets font_licenses; do
     if [ -d "$repo_root/$directory" ]; then
@@ -130,7 +154,7 @@ if [ "$has_bundled_assets" = true ]; then
             '% Auto-generated during installation.' \
             '% This file anchors the bundled font root inside the installed texmf tree.' \
             "\\SetCatalogFontRoot{$installed_font_root}" >"$installed_local_override"; then
-            warn_install "Failed to write $installed_local_override"
+            fail_install "Failed to write $installed_local_override"
         fi
     fi
 elif [ -f "$installed_local_override" ] &&

@@ -14,6 +14,13 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') {
     throw "VERSION must contain a semantic release version: $Version"
 }
 $ChangelogText = Get-Content -LiteralPath (Join-Path $RepoRoot "CHANGELOG.md") -Raw -Encoding UTF8
+$translated = Get-Content -LiteralPath (Join-Path $RepoRoot 'CHANGELOG-zh.md') -Raw -Encoding UTF8
+$heading = '(?m)^## \[(\d+\.\d+\.\d+)\]'
+$versions = @([regex]::Matches($ChangelogText, $heading) | ForEach-Object { $_.Groups[1].Value })
+$translations = @([regex]::Matches($translated, $heading) | ForEach-Object { $_.Groups[1].Value })
+if ($versions[0] -ne $Version -or ($versions -join ',') -ne ($translations -join ',')) {
+    throw 'Changelog version headings must agree with VERSION and each other.'
+}
 $releaseHeadingPattern = "(?m)^## \[$([regex]::Escape($Version))\] - (?<date>\d{4}-\d{2}-\d{2})\r?$"
 $releaseHeading = [regex]::Match($ChangelogText, $releaseHeadingPattern)
 if ($releaseHeading.Success) {
@@ -309,17 +316,20 @@ try {
     & python (Join-Path $TestRoot 'check_mlmodern_styles.py') (Join-Path $BuildRoot 'mlmodern-styles.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'MLModern PDF used incorrect faces.' }
 
+    & python (Join-Path $TestRoot 'check_math.py')
+    if ($LASTEXITCODE) { throw 'Math or native theorem regression failed.' }
+
     # Exercise all starter documents, including their default PDF page sizes.
     # Article samples must resolve references via Biber, not merely compile
     # the first pass with unresolved citations.
     foreach ($template in @(
         "article_en", "article_zh", "book_en", "book_zh",
-        "beamer_en", "beamer_zh"
+        "beamer_en", "beamer_zh", "report_en", "report_zh"
     )) {
         $templateFile = "templates/$template/main.tex"
         $templateJob = "template-$template"
         Write-Host "Running starter-template smoke test: $template"
-        & $lualatex.Source -interaction=nonstopmode -halt-on-error "-jobname=$templateJob" "-output-directory=$BuildRoot" $templateFile | Out-Host
+        & $lualatex.Source -interaction=nonstopmode -halt-on-error -no-shell-escape -recorder "-jobname=$templateJob" "-output-directory=$BuildRoot" $templateFile | Out-Host
         if ($LASTEXITCODE -ne 0) {
             throw "Starter template did not compile: $template"
         }
@@ -329,16 +339,26 @@ try {
             Copy-Item -LiteralPath (Join-Path $RepoRoot "templates/$template/references.bib") -Destination (Join-Path $BuildRoot "references.bib") -Force
             & biber "--input-directory=$BuildRoot" "--output-directory=$BuildRoot" $templateJob | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "Starter template Biber failed: $template" }
-            foreach ($pass in 1..2) {
-                & $lualatex.Source -interaction=nonstopmode -halt-on-error "-jobname=$templateJob" "-output-directory=$BuildRoot" $templateFile | Out-Host
-                if ($LASTEXITCODE -ne 0) { throw "Starter template post-Biber pass $pass failed: $template" }
-            }
+        }
+        $extraPasses = if ($template -like 'beamer_*') { 1 } else { 2 }
+        foreach ($pass in 1..$extraPasses) {
+            & $lualatex.Source -interaction=nonstopmode -halt-on-error -no-shell-escape -recorder "-jobname=$templateJob" "-output-directory=$BuildRoot" $templateFile | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "Starter template follow-up pass $pass failed: $template" }
         }
         & python (Join-Path $TestRoot 'check_starter_templates.py') $template (Join-Path $BuildRoot "$templateJob.pdf")
         if ($LASTEXITCODE -ne 0) { throw "Starter template PDF validation failed: $template" }
     }
 
     $layoutNegativeTests = @{
+        'feature-negative-bib' = 'Unknown feature id'
+        'feature-negative-header' = 'Unknown feature id'
+        'font-negative-globalfonts' = 'nextsystem/setup/globalfonts'
+        'font-negative-mainfonts' = 'nextsystem/setup/mainfonts'
+        'font-negative-global' = 'Font family has no global mode'
+        'font-negative-mode' = 'Unknown font family mode'
+        'font-negative-preset' = 'Unknown font preset'
+        'layout-negative-subtitle' = 'Unknown subtitle style'
+        'layout-negative-subtitle-key' = 'nextsystem/setup/subtitle-style'
         'usewriting-negative-source' = 'Conflicting font resource selectors'
         'usewriting-negative-generic-vertical' = 'Vertical writing requires a profile'
         'usewriting-negative-local-multiple' = 'Local writing requires one binding'
@@ -460,22 +480,8 @@ if (($preloadedLog -replace '\s+', ' ') -notmatch 'biblatex was already loaded')
     throw "Preloaded biblatex did not issue the compatibility warning."
 }
 $fontModeLog = Get-Content (Join-Path $BuildRoot "font-mode-aliases.log") -Raw
-$compactFontModeLog = $fontModeLog -replace '\s',''
-$expectedFontModes = @(
-    "IMPE-TEST-MODE-SINGLE:auto-single:",
-    "IMPE-TEST-MODE-SINGLE:local-single:local",
-    "IMPE-TEST-MODE-MULTI:local-a,local-b:local",
-    "IMPE-TEST-MODE-SINGLE:global-single:global",
-    "IMPE-TEST-MODE-MULTI:global-a,global-b:global",
-    "IMPE-TEST-MODE-MULTI:template-auto:",
-    "IMPE-TEST-MODE-MULTI:template-global:global",
-    "IMPE-TEST-MODE-MULTI:template-main:global",
-    "IMPE-TEST-FONT-MODE-ALIASES-PASS"
-)
-foreach ($marker in $expectedFontModes) {
-    if ($compactFontModeLog -notmatch [regex]::Escape($marker)) {
-        throw "Font mode alias regression is missing marker: $marker"
-    }
+if ($fontModeLog -notmatch 'IMPE-TEST-FONT-MODE-ALIASES-PASS') {
+    throw 'Font dispatch regression did not complete.'
 }
 
 $localLog = Get-Content (Join-Path $BuildRoot "local-font-override.log") -Raw
@@ -861,7 +867,8 @@ if ($RunFormalReleaseChecks) {
 
     $coreInspect = Join-Path $BuildRoot "core-inspect"
     Expand-Archive -LiteralPath $coreZip -DestinationPath $coreInspect -Force
-    foreach ($file in @("core/lua/impe-router.lua","core/lua/impe-render.lua","core/lua/impe-assets.lua","core/lua/impe-svg.lua")) {
+    foreach ($file in @("templates/report_en/main.tex","templates/report_zh/main.tex",
+                        "core/lua/impe-font-access.lua","core/lua/impe-router.lua","core/lua/impe-render.lua","core/lua/impe-assets.lua","core/lua/impe-svg.lua")) {
         if (-not (Test-Path (Join-Path $coreInspect $file))) { throw "Core archive missing $file" }
     }
     if (Test-Path -LiteralPath (Join-Path $coreInspect "examples")) {

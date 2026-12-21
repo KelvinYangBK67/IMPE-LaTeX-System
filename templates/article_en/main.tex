@@ -2,8 +2,10 @@
 % All manuscript witnesses and references below are invented examples.
 \documentclass{impeart}
 \UseTemplateSet{features={tables,image,citations,hyperlinks}}
+\UseSubtitleStyle{colon}
 \addbibresource{references.bib}
 \title{Reading Variants in a Small Manuscript Corpus}
+\subtitle{A Study of Three Witnesses}
 \author{Author Name}
 \date{\today}
 \begin{document}
@@ -15,6 +17,7 @@ transcription from interpretation, demonstrates a repeatable comparison
 procedure, and explains how to record uncertainty in a reading edition.
 All manuscripts and bibliographic data are fictitious teaching examples.
 \end{abstract}
+\noindent\textbf{Keywords:} manuscripts, variants, textual criticism
 
 \section{Introduction}\label{sec:intro}
 A manuscript tradition rarely supplies a single, unproblematic text.
@@ -71,6 +74,24 @@ editor's description of them. The absence of the modifier in C is
 not positive support for A because the relevant part of C is missing.
 For a larger corpus the same data may belong in a critical apparatus;
 for three witnesses the tabular form exposes the question clearly.
+
+\subsection{Recording damage}
+\begin{enumerate}
+  \item Mark the letters that remain legible.
+  \item Record the extent of each gap separately.
+\end{enumerate}
+The gap in Figure~\ref{fig:gap} marks damage to C. It gives no evidence for a shorter reading.
+\begin{figure}[htbp]
+\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(80,12)
+  \put(0,7){\framebox(80,5){A}}
+  \put(0,0){\framebox(32,5){C}}
+  \put(48,0){\framebox(32,5){C}}
+  \put(32,2.5){\makebox(16,0){\ldots}}
+\end{picture}
+\caption{Legible portions of A and C (schematic)}\label{fig:gap}
+\end{figure}
 
 \section{Method of comparison}\label{sec:method}
 Comparison involves three different operations: identifying the location

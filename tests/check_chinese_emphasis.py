@@ -42,7 +42,7 @@ else:
         spans = probe[0].get_text("dict")["blocks"][0]["lines"][0]["spans"]
         assert "".join(s["text"] for s in spans) == "\u6625\u98a8"
         assert all(s["font"] in (reg, kai) for s in spans)
-        if "Using reduced upright Chinese text" in core:
+        if "reduced upright Chinese text" in core:
             assert all(s["font"] == reg and abs(s["size"] - 10 * 72 / 72.27 * .95) < .02
                        for s in spans)
 print("IMPE-TEST-CHINESE-EMPHASIS-PASS")

@@ -985,17 +985,28 @@
           {
             \cs_undefine:c { __font_pending_TU_#3: }
             \group_begin:
+            % fontspec may select a font while probing the requested family.
+            % Keep that nested selection on the already defined main face.
+            \fontfamily{\rmdefault}
             \fontspec_set_family:Nnn \l__font_selected_family_tl {#4}{#5}
             \group_end:
           }
       }
   }
+% The kernel selects the document family before generic command hooks
+% become active. Resolve that family only, and service standard switches
+% before NFSS enters font substitution (notably verbatim and slide footers).
+\AddToHook{cmd/sffamily/before}[impe/families]
+  { \cs_if_exist_use:c { __font_pending_TU_\sfdefault : } }
+\AddToHook{cmd/ttfamily/before}[impe/families]
+  { \cs_if_exist_use:c { __font_pending_TU_\ttdefault : } }
 \AddToHook{cmd/try@load@fontshape/before}[impe/families]
   { \cs_if_exist_use:c { __font_pending_\use:c{f@encoding}_\use:c{f@family}: } }
 \AddToHook{begindocument/before}[impe/defaults]
   {
     \tl_use:N \g__font_pending_defaults_tl
     \tl_gclear:N \g__font_pending_defaults_tl
+    \cs_if_exist_use:c { __font_pending_TU_\familydefault : }
   }
 
 \cs_new_protected:Npn \__font_define_global_binding:

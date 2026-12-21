@@ -23,7 +23,7 @@
 
 ```tex
 \documentclass[lang=zh]{impeart}
-\UseFonts{egyptian,khitan_small}
+\UseFont{egyptian,khitan_small}
 \begin{document}
 漢字與\textit{中文強調}。 \IMPEEgyptianText{𓀀𓐰𓁐} \KHS{𘬁𘬂𘬃}
 \end{document}
