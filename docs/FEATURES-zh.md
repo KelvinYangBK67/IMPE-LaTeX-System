@@ -29,7 +29,6 @@ core/features/impe-features-system.tex
 這一層負責：
 
 - `\UseFeature`
-- `\UseFeatures`
 - 引用格式選擇輔助命令
 - load-once 控制
 
@@ -60,10 +59,9 @@ Features 採用扁平、可組合的結構。
 - `image`
 - `drawing`
 - `headers`
+- `glyphs`
 
-相容別名：`bib` 載入 `citations`，`header` 載入 `headers`。
-
-中文 UI 覆寫綁定在 `_zh` wrapper class，屬於內部機制。
+中文標題和環境名稱由類別選項 `lang=zh` 控制，例如 `\documentclass[lang=zh]{impeart}`。
 
 ## Feature 模組
 
@@ -108,7 +106,7 @@ Computer Modern 設定。如果已經載入 `fonts={mlmodern}`，`math` feature
 - `example`
 - `remark`
 
-定理計數依 section 重置。在 `_zh` wrapper class 中，環境名稱會切換成中文。行內數學預設使用 `\displaystyle`。
+定理計數依 section 重置。使用 `lang=zh` 時，環境名稱會切換成中文。行內數學預設使用 `\displaystyle`。
 載入 `math` 後可使用 `\SetInlineMathStyle{text}` 還原 Feature 載入前的
 行內數學設定，或以 `\SetInlineMathStyle{display}` 恢復 IMPE 預設。
 
@@ -312,6 +310,9 @@ texindy -L english -C utf8 -M <job>-impe <job>.idx
 
 ### `glyphs`
 
+每次編譯最多可繪製 4096 個不同路徑字串的字形資源。同一路徑重複使用或
+以多個標籤引用都只計一次。同一檔案若用不同路徑字串引用，則分別計數。
+
 `glyphs` 與埃及文、契丹小字的字族獨立，啟用 `\UseFeature{glyphs}`
 或 `features={glyphs}` 時載入 Lua 的行內／向量圖片功能。
 
@@ -332,6 +333,10 @@ texindy -L english -C utf8 -M <job>-impe <job>.idx
 原始圖像檔案保持不變。
 同一標籤重複指定同一路徑是安全的；不同路徑會報錯。底層 Lua 字形命令不作為 IMPE 公開 API。
 
+路徑從專案工作目錄算起。註冊標籤時只記下路徑，首次繪製時才讀取圖像。
+`\IMPEGlyphSetup{breakable=true}` 允許相鄰字形之間換行。SVG 讀取器支援
+部分路徑與座標變換，複雜圖稿可先轉成 PDF。
+
 ## 執行時行為
 
 - 第一次使用某個 feature id 時會載入對應模組。
@@ -343,5 +348,5 @@ texindy -L english -C utf8 -M <job>-impe <job>.idx
 使用方式：
 
 - `\UseFeature{id}`
-- `\UseFeatures{a,b,c}`
+- `\UseFeature{a,b,c}`
 - 在 `\UseTemplateSet{...}` 中使用 `features = {...}`

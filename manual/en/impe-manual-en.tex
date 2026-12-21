@@ -5,7 +5,7 @@
 % should normally use the registered automatic behavior of \UseFont or the template `fonts` key.
 \UseFont{libertinus}[global]
 \UseWriting{[shanggu]chinese}
-\UseFonts{sanskrit,arabic}
+\UseFont{sanskrit,arabic}
 \DeclareWriting{manual-mongolian}{[mnglwhite,writing=horizontal]mongolian}
 \UseFont{manual-mongolian}[global]
 \setmonofont[
@@ -13,7 +13,7 @@
   ItalicFont=lmmono10-italic.otf,
   BoldItalicFont=lmmonolt10-boldoblique.otf
 ]{lmmono10-regular.otf}
-\UseFeatures{hyperlinks,tables}
+\UseFeature{hyperlinks,tables}
 
 \usepackage{catchfile}
 \usepackage{metalogo}
@@ -90,23 +90,11 @@ that motivated the system.
 
 \subsection{Distribution forms}
 
-IMPE 1.1.0 is distributed in two forms. They share the same
-public class/package names and the core LuaLaTeX{} runtime, but differ in
-font assets and installation workflow.
-
-\begin{description}
-  \item[\texttt{Full}] The complete managed release, including the runtime,
-    Lua modules, and only those local font files
-    approved for redistribution and actually present when the archive is built.
-    A public Full archive is not a promise that every catalogued font is bundled.
-  \item[\texttt{Core}] The managed runtime, compatibility entry points, vendored
-    Lua and installers, without a local font library. Existing \TeX{} Live and
-    system fonts can be resolved directly; other required files must be supplied.
-\end{description}
-
-The project is designed to keep the package runtime separate from licensing and
-availability decisions about large third-party font collections. The final
-public Full archive uses an explicit reviewed font allowlist.
+Full and Core use the same LuaLaTeX{} classes, modules and installers.
+Choose \texttt{Full} for a ready-to-use collection of 144 approved font
+files, including the default Latin and Chinese faces. Some specimens in
+the Showcase use additional fonts. Choose \texttt{Core} to manage your own
+library through \TeX{} Live, the operating system or a separate directory.
 
 \subsection{Installing Full or Core}
 
@@ -139,6 +127,12 @@ package manager follows that distribution's installation rules instead.
 \subsection{Compiling a document}
 Run \verb|lualatex main.tex| or \verb|latexmk -lualatex main.tex|.
 The Lua modules run inside the engine. A bibliography or index can require additional passes.
+
+In VS Code, choose the \textbf{IMPE LuaLaTeX} recipe in LaTeX Workshop.
+The Windows installer can add it with \texttt{-ConfigureVSCode} and saves
+a backup before changing existing settings. Only this optional setup step
+uses Python. For a bibliography, run Biber after the first LuaLaTeX{} pass
+and compile twice more, or let latexmk manage the passes.
 
 \subsection{Font resources and local configuration}
 
@@ -188,7 +182,7 @@ A small article can therefore look like this:
 \documentclass[11pt]{impeart}
 
 \UseFont{libertinus}
-\UseFeatures{math,hyperlinks}
+\UseFeature{math,hyperlinks}
 
 \title{A Sample Document}
 \subtitle{Typeset with IMPE}
@@ -209,7 +203,7 @@ The mode-free \verb|\UseFont{libertinus}| call uses its preset's
 automatic dispatcher: it defines the local \verb|\LIB| command and
 registers a global Latin font candidate. An explicit user font takes
 precedence over the implicit Libertinus class default. Meanwhile,
-\verb|\UseFeatures| activates optional modules. The remainder
+\verb|\UseFeature| activates optional modules. The remainder
 is ordinary \LaTeX{}.
 
 For a document whose setup is better expressed as a single declaration, the
@@ -339,7 +333,7 @@ followed by \verb|\maketitle| in the document body.
 
 \section{The Template Model}
 
-\subsection{Four setup keys}
+\subsection{Three setup keys}
 
 The principal unified command is \verb|\UseTemplateSet|.  Its public setup
 model is intentionally small:
@@ -348,12 +342,11 @@ model is intentionally small:
 \UseTemplateSet{
   layout = <preset>,
   fonts = {<families>},
-  globalfonts = {<families>},
   features = {<features>}
 }
 \end{verbatim}
 
-The four keys have different roles. Global declarations made explicitly
+The three keys have different roles. Global declarations made explicitly
 by the author have precedence over wrapper-provided defaults;
 when several user fonts compete for the same primary slot,
 their declaration order can matter.
@@ -361,16 +354,13 @@ their declaration order can matter.
 \begin{description}
   \item[\texttt{layout}] selects a public layout preset appropriate to the
     active document class.
-  \item[\texttt{fonts}] loads families through their registered automatic
+  \item[\texttt{fonts}] activates families through their registered automatic
     behavior.  This is the normal choice: a family may define a local command,
     apply a document-wide font, or install range-specific routing.
-  \item[\texttt{globalfonts}] explicitly forces the listed families through
-    their global mode or global routing path.
   \item[\texttt{features}] loads optional functional modules.
 \end{description}
 
-\texttt{mainfonts} is accepted as an alias of \texttt{globalfonts}; both keys
-provide explicit global overrides; \texttt{fonts} provides the automatic interface.
+Use \verb|\UseFont{libertinus}[global]| for an explicit global override.
 
 The template interface provides one predictable place to express a complete
 configuration. Wrapper classes already apply their own layout and global-font
@@ -383,21 +373,20 @@ public shortcuts corresponding to the individual subsystems:
 
 \begin{verbatim}
 \UseLayout{en_doc}
-\UseLayouts{...}
+\UseLayout{...}
 
 \UseFont{libertinus}
-\UseFonts{arabic,tibetan}
+\UseFont{arabic,tibetan}
 
-\UseFont{libertinus}[global]
-\UseLocalFonts{arabic,tibetan} % explicit local override
-\UseGlobalFonts{libertinus}    % explicit global override
+\UseFont{arabic,tibetan}[local] % explicit local override
+\UseFont{libertinus}[global]    % explicit global override
 
 \UseFeature{hyperlinks}
-\UseFeatures{math,hyperlinks,tables}
+\UseFeature{math,hyperlinks,tables}
 \end{verbatim}
 
 The mode-free font forms are the recommended shortcuts for ordinary use.  The
-local and global aliases remain useful when a document intentionally overrides
+local and global modes remain useful when a document intentionally overrides
 a family's registered behavior.  The unified and single-purpose interfaces are
 two views of the same public model.
 
@@ -437,7 +426,7 @@ registered layout explicitly.
 \section{Fonts, Script Routing, and Multilingual Typesetting}
 
 For font selection, IMPE offers registered presets and explicit
-Writing Profiles. Both are supported public APIs in 1.1.0:
+Writing Profiles. Both are supported public APIs in 2.0.0:
 presets keep their familiar local shortcuts, while profiles pair
 Unicode coverage with independently selected font resources.
 
@@ -453,7 +442,7 @@ including its global capability and assigned Unicode ranges.
 
 \begin{verbatim}
 \UseFont{libertinus}       % automatic: local command plus global candidate
-\UseFonts{sanskrit,tibetan,arabic}
+\UseFont{sanskrit,tibetan,arabic}
 \UseFont{libertinus}[local]   % local declaration only
 \UseFont{libertinus}[global]  % explicit global declaration
 \end{verbatim}
@@ -462,11 +451,8 @@ The first call makes \verb|\LIB{...}| available and also registers
 Libertinus as an explicit global Latin candidate. This promotes the
 class default to the explicit user tier.
 An explicit \texttt{[local]} confines the request to the local declaration.
-An explicit \texttt{[global]} requires a global-capable preset. The
-singular and plural \verb|\UseLocalFont| and
-\verb|\UseGlobalFont| forms provide explicit overrides;
-\verb|\UseMainFont| is an alias for global selection.
-Their plural forms accept comma-separated ID lists.
+An explicit \texttt{[global]} requires a global-capable preset.
+The mode applies to every ID in a comma-separated list.
 
 A local command, such as \verb|\SA{...}|, applies to its text argument,
 preserving the script's shaping and special renderer. The generic
@@ -484,12 +470,21 @@ For example, the \texttt{sanskrit} preset specifies Sanskrit typography,
 while the \texttt{devanagari} profile identifies Unicode coverage and
 script behavior that can be paired with a chosen font resource.
 
-Version 1.1.0 provides 69 curated profiles, 85 resource aliases and all 59
+Version 2.0.0 provides 69 curated profiles, 85 resource aliases and all 59
 original registered preset IDs. The profile determines Unicode coverage and
 the appropriate script/renderer policy; a resource override changes the font
 choice, not the profile's identity. Thus \texttt{chinese},
 \texttt{japanese} and \texttt{korean} profiles can share Han codepoints:
 Unicode alone cannot guess which regional Han form is intended.
+
+\paragraph{Sharing a preamble.}
+You can put \verb|\UseFont{egyptian,khitan_small}| in a common preamble.
+A chapter containing only English uses neither stack font. Compile a line
+such as \verb|\KHS{...}| with actual Khitan characters to check the file.
+For a local family, switching to \verb|\textsf| first requests its sans
+face. A missing required file stops the job on use. A preset with soft
+fallback issues a warning and uses the available substitute.
+Check each script and style used in the finished document.
 
 A global writing declaration uses:
 
@@ -581,7 +576,7 @@ For example, after \verb|\documentclass{impeart}|, calling
 class-provided Libertinus primary. But in
 
 \begin{verbatim}
-\UseGlobalFonts{cmu,libertinus}
+\UseFont{cmu,libertinus}[global]
 \end{verbatim}
 
 the first explicit Latin primary, CMU, remains primary. This difference is
@@ -631,7 +626,7 @@ vertical forms; these are distinct from page-wide writing-direction
 changes.
 
 \subsection{Egyptian, Khitan and inline glyph images}
-Load \verb|\UseFonts{egyptian,khitan_small}| for automatic routing.
+Load \verb|\UseFont{egyptian,khitan_small}| for automatic routing.
 Use \verb|\EG| for linear Egyptian text, \verb|\IMPEEgyptianText| for
 composition and \verb|\KHS| for Khitan clusters. Keep each Egyptian run
 in one notation. Check the original Unicode sequence in PDF ActualText.
@@ -672,8 +667,7 @@ The canonical presets are:
 
 Article and report have independent A4 geometry and typography.
 IMPE checks each preset against the underlying document class.
-The historical \texttt{report} layout ID is recorded in the
-compatibility section.
+Choose \texttt{en\_report} or \texttt{zh\_report} for a report.
 
 The optional \texttt{beamer\_clean} and \texttt{beamer\_clean\_zh}
 presets select the minimalist presentation appearance introduced in 1.0.6.
@@ -710,14 +704,12 @@ A paragraph with a scoped indentation setting.
 The header presets support \texttt{running}, \texttt{title},
 \texttt{classic}, \texttt{minimal} and \texttt{report}.
 Native Beamer configuration remains available for slides.
-For historical 1.0.5 layout parameters, see the compatibility
-section, Section~\ref{sec:compatibility}, and
-\texttt{docs/LAYOUTS.md}.
+For measurements and override examples, see \texttt{docs/LAYOUTS.md}.
 
 \subsection{Feature modules}
 
 Features load curated packages and retain their familiar native interfaces.
-The public feature IDs in IMPE 1.1.0 are:
+The public feature IDs in IMPE 2.0.0 are:
 
 \begin{description}
   \item[\texttt{math}] AMS-oriented mathematics, theorem environments,
@@ -739,10 +731,8 @@ The public feature IDs in IMPE 1.1.0 are:
     \texttt{fancyhdr}.
 \end{description}
 
-The aliases \texttt{bib} and \texttt{header} are also supported.
-
 \begin{verbatim}
-\UseFeatures{math,hyperlinks,tables,image,drawing,glyphs}
+\UseFeature{math,hyperlinks,tables,image,drawing,glyphs}
 \end{verbatim}
 
 Feature modules can be combined; repeated activation is ignored.
@@ -805,8 +795,7 @@ with \verb|\index[people]{...}| and
 is limited to plain entries in IMPE's initialized default index.
 Native formatting encapsulators, \texttt{see}/\texttt{seealso},
 range delimiters and named indexes retain their own indexing and
-hyperlink semantics. \verb|\Term| and its first-use behavior
-remain available for compatible first-use terminology workflows.
+hyperlink semantics. For first-use terminology, see \texttt{glossaries-extra}.
 
 \subsection{Tables, figures, drawings and inline glyphs}
 
@@ -814,9 +803,7 @@ Write new tables using \texttt{table}, \texttt{tabular},
 \texttt{longtable}, \texttt{booktabs} rules and
 \texttt{tabularx} columns; use \texttt{figure},
 \verb|\includegraphics| and \texttt{subfigure}
-for images. The former \texttt{TableBook*}, \texttt{OneImage*}
-and \texttt{PanelFigure*} convenience layers remain
-supported for existing documents. For native vector diagrams,
+for images. For native vector diagrams,
 use \texttt{tikzpicture}, \texttt{axis} or \texttt{forest}
 after loading \texttt{drawing}.
 
@@ -853,9 +840,16 @@ stable destinations and linked contents. Native
 See \texttt{docs/FEATURES.md} for technical details.
 
 \section{Compatibility and Migration}\label{sec:compatibility}
-Select \verb|\documentclass[lang=zh]{impebook}| for a Chinese book.
-Use the class defaults or explicit layout settings. Use native tables,
-figures and \verb|\index|. See \texttt{docs/migration/audit.md} for the 1.1.5 mapping.
+Switch the editor to LuaLaTeX{} and start with a clean output directory.
+For a Chinese book use \verb|\documentclass[lang=zh]{impebook}|.
+Keep your Writing Profiles and font presets. Replace old layout snapshots
+with explicit margins and leading, and convert table and figure helpers
+to the environments above. Use \verb|\index| for index entries.
+
+IMPE now composes Egyptian and Khitan text inside LuaLaTeX{}. Remove the
+external XSR build step and use \verb|\KHS| in ordinary paragraphs.
+Check pasted text from the PDF as well as line breaks and pagination.
+See \texttt{docs/MIGRATING.md} for the command map.
 
 \section{Package Structure and Extension Points}
 
@@ -972,10 +966,10 @@ with this edition.
 \section{Quick Reference}
 \label{app:quick-reference}
 
-This appendix summarizes the \emph{current} 1.1.0 public authoring
+This appendix summarizes the \emph{current} 2.0.0 public authoring
 interface. It distinguishes convenient registered presets, explicit
-Writing Profiles and font resources, native feature APIs, and
-compatibility-only helpers. Detailed parameter lists and extension
+Writing Profiles and font resources, feature APIs and
+local shortcuts. Detailed parameter lists and extension
 contracts live under \texttt{docs/}.
 
 \subsection{Canonical classes and language options}
@@ -1021,23 +1015,18 @@ fonts and features.
 \midrule
 \endhead
 \texttt{\string\UseTemplateSet\{...\}} &
-  Declarative layout/fonts/globalfonts/features setup. \\
+  Declarative layout/fonts/features setup. \\
 \texttt{\string\UseFont\{id\}[mode]} &
   Registered preset: Auto when omitted, or explicit \texttt{local}/\texttt{global}. \\
-\texttt{\string\UseFonts\{ids\}[mode]} &
+\texttt{\string\UseFont\{ids\}[mode]} &
   The same operation for a comma-separated preset list. \\
-\texttt{\string\UseGlobalFont}, \texttt{\string\UseGlobalFonts} &
-  Explicit global preset binding; \texttt{\string\UseMainFont} and
-  \texttt{\string\UseMainFonts} are aliases. \\
-\texttt{\string\UseLocalFont}, \texttt{\string\UseLocalFonts} &
-  Explicit local-only preset loading. \\
 \texttt{\string\UseLayout\{id\}} &
   Select a class-compatible layout preset. \\
-\texttt{\string\UseLayouts\{ids\}} &
+\texttt{\string\UseLayout\{ids\}} &
   Apply a list of layout presets. \\
 \texttt{\string\UseFeature\{id\}} &
   Load a feature module. \\
-\texttt{\string\UseFeatures\{ids\}} &
+\texttt{\string\UseFeature\{ids\}} &
   Load several feature modules. \\
 \texttt{\string\SetCatalogFontRoot\{path\}} &
   Override the local font-file root. \\
@@ -1046,18 +1035,16 @@ fonts and features.
 \bottomrule
 \end{longtable}
 
-For an overview of all four \verb|\UseTemplateSet| keys, see
+For an overview of all three \verb|\UseTemplateSet| keys, see
 the Template Model section. The keys are
-\texttt{layout} (one preset), \texttt{fonts} (automatic
-preset dispatch), \texttt{globalfonts} (explicit global binding)
-and \texttt{features} (feature IDs). \texttt{mainfonts}
-is an alias of \texttt{globalfonts}. User-explicit global
+\texttt{layout} (layout presets), \texttt{fonts} (automatic
+preset dispatch) and \texttt{features} (feature IDs). User-explicit global
 choices outrank wrapper defaults; within a tier, first-registered
 Latin primaries prevail. CJK has additional regional arbitration.
 
 \subsection{Writing Profiles and forced-local text}
 
-The following examples use the new 1.0.5-and-later writing model:
+The following examples use Writing Profiles and local bindings:
 
 \begin{verbatim}
 \UseWriting{[shanggu]chinese}

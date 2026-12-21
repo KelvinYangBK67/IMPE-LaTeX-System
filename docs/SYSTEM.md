@@ -23,9 +23,16 @@ tools are under `scripts/`.
 - `core/layout/`: class detection, preset parsing, component application, and
   the layout registry
 - `core/features/impe-features-system.tex`: feature catalog loading,
-  `\UseFeature`, and `\UseFeatures`
+  `\UseFeature`
 - `core/system/`: unified setup, wrapper defaults, title handling, and Chinese
   UI behavior
+
+### Lua typesetting
+
+`core/lua/impe-router.lua` reads scope and style attributes before shaping,
+selects ranges, handles direction and checks CJK coverage. Stack runs load
+`impe-render.lua` on demand. `impe-assets.lua` reads inline images on first
+use and reuses PDF resources. Ordinary compilation runs inside LuaLaTeX.
 
 ### `catalog/`
 
@@ -48,7 +55,7 @@ font modules use namespaced filenames, including:
 
 `assets/fonts/` is the optional local font root. Git tracks source files; full
 distributions can bundle permitted fonts. Core packages carry the
-runtime and documentation. See
+runtime and installers. Manuals are separate assets. See
 `assets/FONT-LIBRARY.md`.
 
 ## Public Entries
@@ -86,7 +93,6 @@ text.
 \UseTemplateSet{
   layout = <preset>,
   fonts = {a,b,c},
-  globalfonts = {a,b,c},
   features = {a,b,c}
 }
 ```
@@ -95,24 +101,20 @@ Supported keys:
 
 - `layout`: one public layout preset
 - `fonts`: each family uses its registered automatic mode
-- `globalfonts`: forces global or range-global mode
-- `mainfonts`: alias of `globalfonts`
 - `features`: comma-separated feature ids
 
 Equivalent focused commands include:
 
 ```tex
-\UseFeatures{headers,hyperlinks}
+\UseFeature{headers,hyperlinks}
 \UseFont{libertinus}
-\UseFonts{arabic,tibetan}
+\UseFont{arabic,tibetan}
+\UseFont{arabic,tibetan}[local]
 \UseFont{libertinus}[global]
-\UseLocalFonts{arabic,tibetan}
-\UseGlobalFonts{libertinus}
 ```
 
-The default calls to `\UseFont`, `\UseFonts`, and the `fonts` key follow each
-family's registered behavior. `\UseLocalFont(s)`, `\UseGlobalFont(s)`, `globalfonts`, and
-`mainfonts` are explicit overrides.
+The default calls to `\UseFont` and the `fonts` key follow each
+family's registered behavior. Use `[local]` or `[global]` for explicit overrides.
 
 ## Wrapper Defaults
 
@@ -133,9 +135,8 @@ an explicit `\UseTemplateSet` to select every component manually.
 ## Layout defaults
 
 The canonical layout defaults are book: ISO B5; article/report: distinct A4
-geometries; and Beamer: Madrid 4:3. Each class selects the appropriate
-Typography follows the language option. For custom paper layouts use
-`\geometry{...}` and native page-style overrides use `fancyhdr`; both
+geometries, and Madrid 4:3 for Beamer. Typography follows the language option.
+For paper layouts, use `\geometry{...}` for the text block and `fancyhdr` for headers. Both
 are already loaded by canonical paper layouts. See [Layouts](LAYOUTS.md).
 
 ## Title and Header State
@@ -185,4 +186,3 @@ generic mechanisms belong in `core/`. See
 The `\ProvidesPackage{impe}` identifier, class names, runtime file prefixes,
 and the `tex/latex/impe/` installation namespace retain the canonical IMPE names. The version comes
 from the repository `VERSION` file.
-

@@ -1,7 +1,6 @@
 % !TeX program = lualatex
-% IMPE 的 Beamer 全域預設恢復 Madrid 主題與 4:3 畫布。
 \documentclass[lang=zh]{impebeamer}
-\UseTemplateSet{features={tables,image}}
+\UseTemplateSet{features={tables,image,math}}
 \title{寫本文獻的異文比較}
 \subtitle{從錄文到校訂判斷}
 \author{作者姓名}
@@ -72,6 +71,27 @@
   \medskip
   丙本的闕文不構成對甲本短句的直接支持；
   它只表示這一位置尚無充分證據。
+\end{frame}
+
+\begin{frame}{可比較的行數}
+  \begin{theorem}
+    若共錄入 $n$ 行，其中 $d$ 行殘缺，則完整行數為
+    \[ m=n-d. \]
+  \end{theorem}
+  \begin{itemize}
+    \item 以丙本為例
+      \begin{itemize}
+        \item<2-> 十行中兩行殘缺，餘八行完整。
+      \end{itemize}
+  \end{itemize}
+  \centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(80,12)
+  \put(0,7){\framebox(80,5){A}}
+  \put(0,0){\framebox(32,5){C}}
+  \put(48,0){\framebox(32,5){C}}
+  \put(32,2.5){\makebox(16,0){\ldots}}
+\end{picture}
 \end{frame}
 
 \section{分析}

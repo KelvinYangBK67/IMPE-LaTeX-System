@@ -1,4 +1,4 @@
-# IMPE writing and font selection (1.0.5)
+# Writing and font selection in IMPE 2.0.0
 
 Introduced in 1.0.5 and supported in IMPE 2.0.0, this API separates
 Unicode Writing Profiles from font resources. The filename records its
@@ -134,8 +134,7 @@ Public signatures:
 resource and (if present) one Renderer for the *entire* text argument. It
 ignores the Unicode coverage ranges of its Profile and suppresses IMPE's
 existing global range-enter hooks while the local rendering command runs.
-Unsupported characters may become missing glyphs; no automatic
-Unicode-range fallback is performed. Nested explicit local calls can override
+A local CJK binding can still consult the CJK fallback pool for missing glyphs. Nested explicit local calls can override
 the outer local font. Multiple Profile entries in one local call are rejected.
 
 The Profile is optional in local mode. `file=...` or `font=...` alone
@@ -244,7 +243,7 @@ Global `\UseWriting` bindings coexist with inline commands such as
 scopes and script-specific renderers use the shared preset dispatcher.
 
 
-## Native CJK glyph fallback (1.0.5)
+## Native CJK glyph fallback
 
 - A successfully loaded global font enters the reusable fallback pool under
   its **explicit Writing Profile**, not under a profile inferred from its font
@@ -253,11 +252,8 @@ scopes and script-specific renderers use the shared preset dispatcher.
   In 2.0 Chinese, Japanese and Korean use distinct fallback pools.
   Chinese defaults use Shanggu and then WenJin. Tangut punctuation retains
   its own fallback to registered resources or TeX Live HaranoAji Mincho.
-- When a font is globally registered after `\begin{document}`, the CJK
-  resource pool and previously installed IMPE fallback families are refreshed.
-  A generation-based cache check prevents IMPE from continuing to use stale
-  already-resolved fallback fonts. Redundant refreshes of identical candidate
-  lists are skipped.
+- A late global registration joins the candidate pool for subsequent text. A cached primary hit still wins. A coverage miss searches the current pool.
+
 - The log emits a de-duplicated `Glyph fallback for ... to ...` warning after
   actual IMPE substitution. Repeated identical substitutions from the same
   source do not generate repeated IMPE warnings.
@@ -271,9 +267,8 @@ scopes and script-specific renderers use the shared preset dispatcher.
   Profile. Chinese, Japanese and Korean fallback pools are separate. Only **explicitly declared** face
   resources participate in the matrix walk; declaration-time substitutions
   must not masquerade as additional font faces.
-- IMPE's family chain is rebuilt when the requested serif/sans, weight or
-  shape coordinate changes; cache revision checks avoid stale font selection.
-  Repeated misses at an unchanged coordinate reuse the installed chain.
+- A style change selects the new matrix coordinate. IMPE reuses loaded faces by source, shaping request and size.
+
 - **Automatic glyph-miss fallback applies only to CJK.** Other scripts retain
   their fontspec/renderer behavior, preserving shaping across character
   sequences.

@@ -13,9 +13,10 @@ Add a `\FontRegisterFamily{...}` entry to
 `language`, `features`, `unicodeblocks`, `inlinebehavior`, and `layout`. Font files
 under the optional local library are addressed through `\CatalogFontRoot`.
 
-Update both font reference languages and add a minimal regression when the new
-behavior needs long-term protection. Local focused probes may be used while
-developing the family.
+Store face names, roots and style metadata during registration. Check that
+an unused preset leaves the font count unchanged. Exercise first selection,
+a style switch and repeated use, then check strict and soft diagnostics with
+a missing file. See `tests/lazy-fonts.tex` and `tests/check_installed_flow.py`.
 
 When a face serves several scripts, register the font resource separately
 from its Unicode Writing Profile. Use `\UseWriting`, `\DeclareWriting`,
@@ -48,7 +49,7 @@ Place the implementation in a namespaced
 `\FeatureCatalogEntry{id}{file}` in `catalog/impe-features-catalog.tex`.
 Aliases may map to the same module when they are intentional public names.
 Document the interface in both feature references and test loading through
-`\UseFeature` or `\UseFeatures`.
+`\UseFeature`.
 
 ## When a Core Change Is Appropriate
 
@@ -61,7 +62,6 @@ specialized module. Add focused regression coverage for new generic mechanisms.
 
 An extension should include a minimal regression when its behavior needs
 long-term protection, matching English and Traditional Chinese reference
-updates, and any required manual or showcase change. Focused probes may be
-used locally during development and kept as local scratch files. Run
-`tests/run_regressions.ps1 -PublicFonts` before release; use public font
-fixtures for regression tests and release-package verification.
+updates, and any required manual or showcase change. Use public fixtures for
+portable regression checks and the [approved font inventory](RELEASE.md)
+for release verification.

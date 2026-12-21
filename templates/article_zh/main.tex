@@ -3,8 +3,10 @@
 \documentclass[lang=zh]{impeart}
 \UseCitationStyle{numeric}
 \UseTemplateSet{features={tables,image,citations,hyperlinks}}
+\UseSubtitleStyle{dash}
 \addbibresource{references.bib}
 \title{小型寫本語料的異文比較}
+\subtitle{從錄文到校訂}
 \author{作者姓名}
 \date{\today}
 \begin{document}
@@ -16,6 +18,7 @@
 書目均屬排版示例，不涉及實際出土文獻。此一完整的小型論文示例旨在
 展示 IMPE 的正文、章節、表格、腳註、引文與參考書目。
 \end{abstract}
+\noindent\textbf{關鍵詞：}寫本、異文、校勘
 
 \section{引言}\label{sec:intro}
 古代文獻的傳本往往並不一致。不同寫本可能保存不同的字詞、句序及
@@ -64,6 +67,24 @@
 支持甲本較短的讀法。對無法觀察的部分，最審慎的處理方式是承認
 證據不足，而不是由其他版本代為填補。在材料整理階段保持這種區分，
 有助於防止解釋過早進入錄文。
+
+\subsection{殘缺的處理}
+\begin{enumerate}
+  \item 標出尚可辨讀的字。
+  \item 另記無法確定的缺文範圍。
+\end{enumerate}
+圖~\ref{fig:gap} 中的空隙表示丙本殘缺，不能據此斷定原文較短。
+\begin{figure}[htbp]
+\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(80,12)
+  \put(0,7){\framebox(80,5){A}}
+  \put(0,0){\framebox(32,5){C}}
+  \put(48,0){\framebox(32,5){C}}
+  \put(32,2.5){\makebox(16,0){\ldots}}
+\end{picture}
+\caption{甲本與丙本可辨讀的範圍（示意圖）}\label{fig:gap}
+\end{figure}
 
 \section{比較方法}\label{sec:method}
 本文將比較工作分作三步。首先確定各本對應的語句與異文位置；

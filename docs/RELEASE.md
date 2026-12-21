@@ -1,0 +1,72 @@
+# Installing and building IMPE 2.0.0
+
+## Use an archive
+
+Extract Full or Core to a new directory. Both install the same classes and
+Lua modules under `tex/latex/impe` in a user TEXMF tree. Full adds the
+[reviewed library](../font_licenses/AUDIT-2.0.0.md). Core needs TeX Live
+`libertinus-fonts` for the class defaults. For Chinese, follow the
+[font setup](FONTS.md) or choose a different Chinese family. The six
+[starter projects](../templates/README.md) and manuals are separate from the ZIPs.
+
+On Windows run `install.bat` or `.\install.ps1 -SkipVSCodePrompt`.
+On POSIX run `sh ./install.sh`. The default destination is `~/texmf`.
+Pass `-TexmfRoot` on Windows or a single positional directory on POSIX to
+select another tree. Make sure TeX searches that tree. For a checkout,
+run the corresponding installer under `scripts/`. Back up personal settings
+and private fonts before upgrading. An installation from source may include
+locally acquired fonts that cannot be redistributed.
+
+Check `kpsewhich impeart.cls` and `kpsewhich core/lua/impe-router.lua`.
+If a different installation wins, inspect TEXINPUTS and refresh the intended
+tree with `mktexlsr`. Compile a starter with `latexmk -lualatex main.tex`.
+Use Biber for the article examples. For Thai, install `hyphen-thai`.
+On Windows CP1252, if latexmk 4.90 corrupts Unicode paths before launching
+TeX, run `lualatex` directly. Precreate any output subdirectories for `\include`.
+
+## VS Code
+
+Select the **IMPE LuaLaTeX** recipe in LaTeX Workshop after running
+`.\install.ps1 -ConfigureVSCode`. This optional setup uses Python, backs
+up existing settings before changes and selects the new default recipe.
+To configure a different settings file, run
+`python configure_vscode.py --settings path/to/settings.json` from an
+extracted archive. A workspace override can take priority over user settings.
+Ordinary compilation uses LuaLaTeX. See [migration from 1.x](MIGRATING.md).
+
+## Build a local candidate
+
+Use a Windows checkout with TeX Live, Biber, texindy, Python with PyMuPDF,
+the [font library](../assets/FONT-LIBRARY.md) and the extra faces used by
+the Showcase, including fonts outside the redistribution list. Use a fresh
+output path. The default release build cleans `dist/`.
+
+```powershell
+.\scripts\build_release.ps1 -OutputRoot tmp/candidate -KeepStage -SkipManualReproducibility
+python tests/check_release_assets.py tmp/candidate
+foreach ($lang in 'de','en','zh') {
+    python tests/check_manual_pdf.py "tmp/candidate/impe-manual-$lang-2.0.0.pdf" tmp/candidate/impe-showcase-2.0.0.pdf
+}
+```
+
+The build validates one Showcase, embeds it in each manual and produces
+`IMPE-LaTeX-System-v2.0.0-full.zip` and `IMPE-LaTeX-System-v2.0.0-core.zip`.
+The flag above requests a single manual build. Omit it for two independent
+builds and a hash comparison. KeepStage retains staging directories and
+`.validation` logs. Inspect the PDFs before updating the tracked copies.
+
+Full requires the exact paths and SHA-256 values in the manifest and notices.
+A missing file or changed digest requires review. Core carries no font
+binaries. Extract each archive into its own directory, install to a fresh
+tree and compile outside the checkout. Verify class paths with `-recorder`,
+try `tests/default-fonts.tex` with Full and `tests/default-override.tex` with
+Core, then run `python tests/check_installed_flow.py` against the selected
+installation. Test the Windows and POSIX entry points separately.
+
+Run `tests/run_regressions.ps1 -SkipRelease -SkipManualBuilds` for runtime
+and template coverage when packaging has already built the manuals. CI
+uses `-PublicFonts` for portable fixtures. Those fixtures exercise behavior
+but cannot certify the release font binaries or reproduce every specimen.
+Before publication review the dated changelog heading, package metadata,
+PDFs, archive checksums, license records and platform results together.
+Building a candidate leaves publication to the maintainer.

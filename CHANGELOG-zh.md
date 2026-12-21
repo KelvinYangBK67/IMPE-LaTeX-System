@@ -1,31 +1,49 @@
 # 變更日誌
 
-## 2.0.0 (Draft)
+[English](CHANGELOG.md) · [後續變更](CHANGELOG.unreleased.md)
 
-Libertinus 與尙古為新預設文字字體。Full 收錄核准的預設字體，Core 保留外部字庫設定。中文預設備援限定為文津，斜體與粗斜體採用霞鶩文楷 TC Regular 和 Medium，明確指定 Fandol 的用法不變。
+## [2.0.0] - 發佈日期待定
 
-僅支援 LuaLaTeX 的開發草稿。遷移字體路由、堆疊排版與行內字形，移除舊類別。驗收狀態見[遷移記錄](docs/migration/audit.md)。
+### 編譯與排版
 
+- 文件改以 LuaLaTeX 編譯。原 XSR 的文字解析、聖書文和契丹小字堆疊、圖像處理已整合至 IMPE。一般文件可直接用 `lualatex` 或 `latexmk -lualatex`，無須 Python 啟動器、外部渲染服務或 unrestricted shell escape。
+- 聖書文每個完整序列可選 EHFC 或前綴記法。契丹小字可在正文或 `\KHS` 內組排。堆疊文字以 ActualText 保留原序列，普通文字使用 ToUnicode。改善異體字選擇符、左右混排、數字與標點處理，保留蒙古文、滿文和回鶻文的局部豎排。
+- `glyphs` 可直接繪製支援的 SVG 路徑，亦可插入 PNG、JPEG 和 PDF。`\IMPEGlyph` 可登記、縮放、裁切和升降字形，`\IMPEGlyphSetup` 可控制相鄰字形之間的換行。
 
-[English Version](./CHANGELOG.md)
+### 字體與效能
 
-IMPE LaTeX System 的版本化變更記錄於此。
+- 在塑形前依 Unicode 範圍和作用域選字。保留 59 個字體預設、69 個書寫系統設定檔及 85 個資源別名。CJK 缺字依字族、字重與字形構成的八個位置查找，中文、日文與韓文各自備援。
+- 四個類別的西文預設改為 Libertinus。中文模式使用尙古，文津補字。斜體和粗斜體分別使用霞鶩文楷 TC Regular 和 Medium。同一強調範圍內若文楷缺字，該範圍的中文改用 95% 正體，保留粗體。
+- 全域路由在需要字形時解析字體面，局部字族按需建立。未使用的堆疊字體可留在共用導言區，首次實際使用時才診斷缺失資源。
+- Windows 短西文測量中，啟用 57 個相容預設後，引擎字體數從 335 降至 26，峰值記憶體約從 2223 降至 180 MiB。另一次啟用 30 個預設的 latexmk 建製從 11.285 秒降至 6.064 秒。系統負載及快取狀態有變，耗時差異包含環境因素。見[測量方法及原始資料](docs/migration/lazy-loading.md)。
 
-最新版本化倉庫狀態之後的變更請見 [CHANGELOG.unreleased.md](./CHANGELOG.unreleased.md)。
+### 安裝、遷移與限制
 
-## 1.1.5（開發中，尚未發佈）
+- Full 依清單核對 144 個字體檔案，Core 使用外部字庫。兩者均提供 Windows 和 POSIX 安裝工具。Windows 可選用 Python 設定 LaTeX Workshop。
+- 移除舊類別、舊版面快照、部分表格、圖片和術語便利命令及外部 XSR 流程。替代寫法見[1.x 遷移指南](docs/MIGRATING-zh.md)。
+- 通用逐字備援限於 CJK，豎排以行內詞盒為單位，SVG 僅支援部分語法。複製雙向文字的順序也受 PDF 閱讀器影響。
+
+# 歷史版本與開發記錄
+
+## [1.1.5] - 已標記的開發版本，無 GitHub Release
 
 * 內附 XSR 1.6。聖書文以首個符號選定整段文法，支援波蘭記法並保留 PDF 原始文字。
 * 新增 `\IMPEGlyphSetup{breakable=true}` 和單次斷行選項，支援裁剪後的字形與含無障礙描述的 SVG。
 * 無 shell 建製會報告缺失的渲染字體及收集後改變的請求，排除舊日誌造成的誤判。
 
-### 先前未發佈的開發版本
+## [1.1.4] - 已標記的開發版本，無 GitHub Release
 
-* 1.1.4 調整中文巢狀列表、目錄縮排和導言區覆寫。
-* 1.1.3 修正段落方向繼承、列表標籤隔離、Unicode 雙向文字與 xeCJK 標點回呼。
-* 1.1.2 引入 XSR 的收集、批次渲染及 latexmk 建製流程，支援獨立安裝與可選的編輯器整合。
+* 調整中文巢狀列表、目錄縮排和導言區覆寫。
 
-## [1.1.1] - 2026-10-22 (待發佈)
+## [1.1.3] - 已標記的開發版本，無 GitHub Release
+
+* 修正段落方向繼承、列表標籤隔離、Unicode 雙向文字與 xeCJK 標點回呼。
+
+## [1.1.2] - 已標記的開發版本，無 GitHub Release
+
+* 引入 XSR 的收集、批次渲染及 latexmk 建製流程，支援獨立安裝與可選的編輯器整合。
+
+## [1.1.1] - 2026-10-22 (已標記的開發版本，無 GitHub Release)
 
 * `\\IMPEGlyph` 允許在首次使用時提供圖片路徑，自動註冊標籤；保留原有 `scale`、`raise`、`trim`。
 * Windows 安裝器提供可選的 LaTeX Workshop 編譯整合，使用 XeLaTeX 與 XSR，並在主 TeX 檔案所在目錄編譯。
@@ -48,7 +66,7 @@ IMPE LaTeX System 1.1.0 正式發佈版本。英文、德文與正體中文手�
 * 統一中文文種、官方字體名稱及排版術語，`shaping` 保留英文。
 * Showcase 嵌入手冊時保留原有頁碼與頁面版式，停用手冊的宿主頁式，並更新回歸斷言。
 
-## [1.0.8] - 2026-10-11
+## [1.0.8] - 2026-10-11 (已標記的開發版本，無 GitHub Release)
 
 本版為 #12 的 Unicode PDF 文字提取可靠性整理，屬內部原始碼快照。
 不建立 Tag、GitHub Release 或正式封裝；三語手冊、Showcase 和已追蹤 PDF
@@ -65,7 +83,7 @@ IMPE LaTeX System 1.1.0 正式發佈版本。英文、德文與正體中文手�
 * 保持 XSR 排版尺寸與 IMPE 1.x 既有介面相容；對不同 PDF
   閱讀器的 \`/ActualText\` 相容差異作明確說明。
 
-## [1.0.7] - 2026-10-11
+## [1.0.7] - 2026-10-11 (已標記的開發版本，無 GitHub Release)
 
 本版為 #20／PR #26 的 Index 原生化整理，僅為內部原始碼版本，不建立 GitHub Release、CTAN 發佈或正式封裝。三語手冊、Showcase 及追蹤 PDF 繼續留待正式發佈時更新。
 
@@ -80,7 +98,7 @@ IMPE LaTeX System 1.1.0 正式發佈版本。英文、德文與正體中文手�
 * 新增提前載入 MakeIndex、多個具名 `xindy` 索引及實際 PDF 索引連結測試；Linux／Windows 六項 CI 均通過，包含 XSR 與 CJK。
 * 同步 VERSION、全部標準及舊版 Class／Package 版本資訊、中英文 Changelog、README 與技術文件。不修改手冊／Showcase 的源碼及 PDF；Tag 由維護者自行建立。
 
-## [1.0.6] - 2026-10-11
+## [1.0.6] - 2026-10-11 (已標記的開發版本，無 GitHub Release)
 
 本版為 #22／PR #25 的出版級 Layout 重構原始碼快照，尚非正式 CTAN／GitHub 發佈。英文、德文、繁體中文手冊及標準 Showcase 的 TeX 原始碼與追蹤中的 PDF 均繼續沿用上一公開版本，留待正式發佈時同步更新。
 
@@ -99,7 +117,7 @@ IMPE LaTeX System 1.1.0 正式發佈版本。英文、德文與正體中文手�
 ### 驗證與發佈狀態
 * 新增中英文四類文件的新版版心／文字回歸、舊版 Profile、Beamer 比例、原生覆寫與 `_zh` 相容別名測試；Linux、Windows GitHub Actions 執行。
 * 同步中英文 `docs/` 技術文件、README、Class／Package 版本 metadata 與 VERSION。本次不改三語手冊或 Showcase 的源碼／PDF、不打 tag、不建立 GitHub Release，正式發佈封裝驗證留待日後。
-## [1.0.5] - 2026-10-11
+## [1.0.5] - 2026-10-11 (已標記的開發版本，無 GitHub Release)
 
 字體／Writing 架構的內部原始碼版本，已合併 PR #23；尚非正式對外發佈。三語手冊與標準 Showcase 的 TeX 原始碼、追蹤中的 PDF 均刻意保留上一版，待正式發佈時一併修訂與重建。
 
@@ -116,7 +134,7 @@ IMPE LaTeX System 1.1.0 正式發佈版本。英文、德文與正體中文手�
 * Linux／Windows 的 XeLaTeX 回歸、XSR 整合及 PDF 實際字體檢查已覆蓋缺字矩陣、同段樣式切換和延後註冊。
 * 三語手冊、Showcase、追蹤中的 PDF 及正式發佈封裝驗證延後辦理；本次只整理原始碼版本，不自行打 Tag 或建立 GitHub Release。
 
-## [1.0.4] - 2026-10-09
+## [1.0.4] - 2026-10-09 (已標記的開發版本，無 GitHub Release)
 
 Feature API 維護版本，保持既有 IMPE 1.x 公開介面的原始碼相容；本次不建立 Tag 或 GitHub Release。
 
@@ -132,7 +150,7 @@ Feature API 維護版本，保持既有 IMPE 1.x 公開介面的原始碼相容�
 ### 測試
 * 新增功能與舊封裝、提前載入 biblatex、原生交叉引用及 Beamer 腳註相容性回歸。
 
-## [1.0.3] - 2026-10-09
+## [1.0.3] - 2026-10-09 (已標記的開發版本，無 GitHub Release)
 
 本版本已整理為穩定原始碼快照；Git Tag、GitHub Release 與 CTAN 發佈仍是獨立的可選步驟。
 
@@ -148,7 +166,7 @@ Feature API 維護版本，保持既有 IMPE 1.x 公開介面的原始碼相容�
 ### 測試
 * 擴充 Linux／Windows CI，驗證多文種直接 Unicode、獨立圖片字形、內附來源完整性、`-output-directory` 渲染及隔離安裝的 IMPE/XSR 執行環境。
 
-## [1.0.2] - 2026-10-05
+## [1.0.2] - 2026-10-05 (已標記的開發版本，無 GitHub Release)
 
 版本化倉庫狀態。GitHub Release 與 CTAN 發佈屬於獨立的後續步驟；XSR 整合留待未來版本。
 

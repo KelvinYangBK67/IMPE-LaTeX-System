@@ -33,7 +33,7 @@ function M.draw(label,scale,raise)
   local a=assets[path]
   if not a then
     M.count=(M.count or 0)+1
-    assert(M.count<=4096,"glyph resource limit")
+    assert(M.count<=4096,("glyph resource limit: %d distinct paths (maximum 4096), drawing %s"):format(M.count,path))
     a=read(path)
     assets[path]=a
   end

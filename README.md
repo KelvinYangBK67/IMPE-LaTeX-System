@@ -5,7 +5,7 @@
 IMPE is a modular LuaLaTeX framework for reusable layouts, font routing,
 multilingual typesetting, and optional document features.
 
-**2.0.0 development draft.** See the [migration ledger](docs/migration/audit.md) for limitations.
+**IMPE 2.0.0** uses LuaLaTeX for font routing, Egyptian and Khitan composition and inline graphics. Moving from 1.x? Start with the [migration guide](docs/MIGRATING.md) and [version notes](CHANGELOG.md).
 
 The four classes use Libertinus for Latin text. Chinese mode adds Shanggu
 with LXGW WenKai TC emphasis and WenJin fallback. Math settings are unchanged. Put `\UseFont{cmu}[global]`
@@ -79,7 +79,11 @@ The configuration in \DeclareWriting is stored without activating a font;
 \Font and \Writing select their fonts only within the supplied text.
 CJK missing glyphs use IMPE's 2×2×2 face-priority fallback; non-CJK
 automatic missing-glyph substitution is intentionally excluded.
-See [1.0.5 Writing API](docs/USEWRITING-1.0.5.md).
+See [Writing API](docs/USEWRITING-1.0.5.md).
+
+Shared preambles can activate multiple presets. IMPE resolves routed faces
+at the first matching character and builds local families on first selection.
+Include a sample of each script when checking an installation.
 
 ## Index
 
@@ -97,8 +101,8 @@ See [Feature reference](docs/FEATURES.md#index-native-first).
 | Document engine | LuaLaTeX |
 | Unicode-range global routing | LuaLaTeX |
 | Stack and glyph rendering | Native Lua and PDF resources |
-| TeX Live | 2025 local development, 2026 CI target |
-| Windows and Linux | Regression suite in progress |
+| TeX Live | 2025 locally, 2026 in CI |
+| Windows and Linux | CI targets for the public font suite |
 | macOS | Best effort; validation relies on local builds |
 
 The [API and compatibility policy](docs/STABILITY.md) defines the 2.x public
@@ -106,6 +110,12 @@ contract. The [extension guide](docs/EXTENDING.md) describes the catalog-first
 rule for new fonts, scripts, layouts, and features.
 
 ## Installation
+
+Use LuaLaTeX with a current TeX Live installation. On POSIX, run
+`sh ./install.sh` from an extracted archive. In a checkout, use
+`sh scripts/install.sh` or `.\scripts\install.ps1`. The optional
+LaTeX Workshop recipe is **IMPE LuaLaTeX**. See the [installation and build guide](docs/RELEASE.md).
+
 
 Thai line breaking requires the TeX Live package **hyphen-thai**. On Windows with CP1252, latexmk 4.90 may replace Unicode arguments with question marks before launching TeX. Run LuaLaTeX directly in that case. Create the output directory and its chapter subdirectories first.
 
@@ -148,14 +158,14 @@ the source repository and, where applicable, the full distribution.
 
 ## Egyptian, Khitan and inline image glyphs
 
-Use `\UseFonts{egyptian,khitan_small}` to activate the Lua stack renderers
+Use `\UseFont{egyptian,khitan_small}` to activate the Lua stack renderers
 and `\UseFeature{glyphs}` to enable SVG, PNG, JPEG and PDF assets.
 Keep fonts available in the catalog or configure a local font root.
 
 ```tex
 \documentclass{impeart}
 \UseFeature{glyphs}
-\UseFonts{egyptian}
+\UseFont{egyptian}
 \IMPEGlyphSetup{breakable=true}
 \begin{document}
 \IMPEGlyph[images/a.svg]{a}\IMPEGlyph[file=images/b.png,scale=1.1]{b}%
@@ -192,8 +202,7 @@ scripts\build_manual.ps1
 ```
 
 Use `-Language en`, `-Language de`, or `-Language zh` for one edition.
-Direct builds from `manual/en/` and `manual/zh/` use their `.latexmkrc`
-files and LuaLaTeX.
+All three manual directories include a LuaLaTeX `.latexmkrc`.
 
 ## Repository Layout
 
@@ -238,7 +247,7 @@ tests\run_regressions.ps1 -PublicFonts
 The suite covers canonical entries, font routing, starter templates,
 manual builds, and installation. Release packaging recompiles the Showcase and
 all manuals from source and checks reproducibility of the manual PDFs. See the
-[release verification guide](docs/RELEASE-1.1.0-LOCAL.md) and
+[release verification guide](docs/RELEASE.md) and
 [font-library policy](assets/FONT-LIBRARY.md) for approved binaries.
 
 ## Maintainer

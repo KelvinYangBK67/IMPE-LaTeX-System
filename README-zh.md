@@ -6,7 +6,7 @@
 IMPE 是一套模組化 LuaLaTeX 框架，提供可重用的版面、字體路由、多語排版與選用
 文件功能。
 
-**2.0.0 開發草稿**。已知限制見[遷移記錄](docs/migration/audit.md)。
+**IMPE 2.0.0** 使用 LuaLaTeX。字體路由、聖書文和契丹小字堆疊、行內圖像均在引擎內處理。從 1.x 升級時，請先查看[遷移指南](docs/MIGRATING-zh.md)與[版本說明](CHANGELOG-zh.md)。
 
 四個類別的西文文字預設使用 Libertinus，中文模式另用尙古，斜體使用霞鶩文楷 TC。
 數學字體配置不變。要恢復 1.1.5 的西文字體，請先宣告 `\UseFont{cmu}[global]`。
@@ -73,7 +73,9 @@ Beamer 預設傳統 Madrid 主題及 4:3 畫布；可使用原生 `aspectratio=1
 其中 \DeclareWriting 僅保存設定，不立即改變全域字體；
 \Font 與 \Writing 都只在所包圍的文字內強制選擇字體。
 CJK 缺字備援採用 IMPE 的 2×2×2 字體面矩陣；非 CJK 不作通用逐字缺字替換。
-詳見 [1.0.5 Writing API](docs/USEWRITING-1.0.5.md)。
+詳見 [Writing API](docs/USEWRITING-1.0.5.md)。
+
+共用導言區可同時啟用多種字體。全域路由在遇到相應文字時解析字體面，局部字族則在第一次選用時建立。驗證安裝時，請實際試排各種文字。
 
 ## 索引
 
@@ -91,7 +93,7 @@ CJK 缺字備援採用 IMPE 的 2×2×2 字體面矩陣；非 CJK 不作通用�
 | Unicode-range 全域路由 | LuaLaTeX |
 | 特殊排版 | Lua 與原生 PDF 資源 |
 | TeX Live | 本機 2025，CI 目標 2026 |
-| Windows、Linux | 回歸驗證中 |
+| Windows、Linux | 公開字體回歸測試平台 |
 | macOS | best effort；可透過本地建置驗證 |
 
 [API 與相容性政策](docs/STABILITY-zh.md)定義 2.x 的公開契約；
@@ -99,6 +101,11 @@ CJK 缺字備援採用 IMPE 的 2×2×2 字體面矩陣；非 CJK 不作通用�
 catalog-first 原則。
 
 ## 安裝
+
+請使用附有 LuaLaTeX 的 TeX Live。在 POSIX 系統解壓後執行 `sh ./install.sh`。
+從原始碼安裝時執行 `sh scripts/install.sh` 或 `.\scripts\install.ps1`。
+LaTeX Workshop 的選用建製設定名稱為 **IMPE LuaLaTeX**。詳見[安裝與建製](docs/RELEASE.md)。
+
 
 泰文斷詞需要 TeX Live 的 **hyphen-thai**。Windows 使用 CP1252 時，latexmk 4.90 可能在啟動 TeX 前把中文參數轉成問號。此時可直接執行 LuaLaTeX。請先建立輸出目錄及其章節子目錄。
 
@@ -138,13 +145,13 @@ GitHub Releases 提供預先建置的文件 PDF。`font_licenses/approved-public
 
 ## 埃及文、契丹小字與行內圖片字形
 
-以 \UseFonts{egyptian,khitan_small} 啟用 Lua 堆疊排版。
+以 \UseFont{egyptian,khitan_small} 啟用 Lua 堆疊排版。
 以 \UseFeature{glyphs} 啟用 SVG、PNG、JPEG 與 PDF 字形。請先設定字體資源路徑。
 
 ```tex
 \documentclass{impeart}
 \UseFeature{glyphs}
-\UseFonts{egyptian}
+\UseFont{egyptian}
 \IMPEGlyphSetup{breakable=true}
 \begin{document}
 \IMPEGlyph[images/a.svg]{a}\IMPEGlyph[file=images/b.png,scale=1.1]{b}%
@@ -223,7 +230,7 @@ tests\run_regressions.ps1 -PublicFonts
 
 測試涵蓋標準入口、字體路由、入門範本、手冊建置及安裝。
 發行腳本從源碼重新編譯 Showcase 與三語手冊，並核對手冊 PDF 的可重現性。
-驗證方法見[發行驗證指南](docs/RELEASE-1.1.0-LOCAL.md)；字體封裝政策見
+驗證方法見[發行驗證指南](docs/RELEASE.md)；字體封裝政策見
 [字體庫說明](assets/FONT-LIBRARY-zh.md)。
 
 ## 維護者

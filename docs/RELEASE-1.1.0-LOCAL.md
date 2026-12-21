@@ -1,3 +1,5 @@
+> **Archive · 1.1.0 packaging.** Commands, pending work and hashes below describe the recorded revision. For IMPE 2.0.0 use the [migration guide](MIGRATING.md) and [build instructions](RELEASE.md).
+
 # IMPE 1.1.0: GitHub release construction and verification
 
 This guide records how the 1.1.0 release assets are built, checked and published. The source version, user manuals and canonical Showcase are 1.1.0. GitHub Releases are published by the maintainer.

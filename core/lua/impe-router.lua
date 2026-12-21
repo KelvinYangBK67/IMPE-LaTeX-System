@@ -1,5 +1,6 @@
 -- Text nodes are routed before shaping. The active face is selected by
 -- attributes captured when TeX built each node, not by the callback's scope.
+local access=dofile(kpse.find_file("core/lua/impe-font-access.lua","tex"))
 local M={revision=0}
 local forced=luatexbase.attributes.IMPEForced
 local style=luatexbase.attributes.IMPEStyle
@@ -16,9 +17,9 @@ local ranks={[0]={0},{1,0},{2,0},{3,2,1,0},{4,0},{5,4,1,0},{6,4,2,0},{7,6,5,3,4,
 local tags={Arabic="arab",Hebrew="hebr",Devanagari="deva",Mongolian="mong",
   Tibetan="tibt",Thai="thai",Syriac="syrc",Hangul="hang",Bengali="beng",
   Tamil="taml",Greek="grek",Cyrillic="cyrl",Latin="latn",Khmer="khmr"}
-function M.register(name,profile,script,class,special,scope,priority,planes,wenjin)
+function M.register(name,profile,script,class,special,scope,priority,planes,wenjin,mode)
   M.revision=M.revision+1
-  current={wenjin=wenjin,name=name,profile=profile,script=tags[script],cjk=class=="cjk",
+  current={mode=mode,special=special,wenjin=wenjin,name=name,profile=profile,script=tags[script],cjk=class=="cjk",
            global=scope=="global",priority=priority,faces={},planes={}}
   for path,file in planes:gmatch("Path%s*=%s*{([^}]+)}%s*%]%s*{([^}]+)}") do
     current.planes[#current.planes+1]=path..file
@@ -33,8 +34,8 @@ function M.register(name,profile,script,class,special,scope,priority,planes,wenj
     M[special]=M[special] or current
   end
 end
-function M.face(index,path)
-  current.faces[index]=path:gsub("^__impe_none__","")
+function M.face(index,root,path)
+  current.faces[index]={root=root,file=path}
   if index==1 or index==3 then
     current.kai=current.kai or {}
     current.kai[index]=path:find("LXGWWenKaiTC-",1,true)~=nil
@@ -77,20 +78,71 @@ local function lookup(cp)
   end
   return hi>0 and resources[intervals[hi][2]] or nil
 end
+-- Cache by the actual luaotfload request and scaled size. File and family
+-- selectors are distinct even when their spelling happens to match.
+local fontExtensions={ttf=true,otf=true,ttc=true,otc=true,pfb=true,woff=true,woff2=true}
 local function instance(path,size,script)
-  local byScript=instances[path]
-  if not byScript then byScript={} instances[path]=byScript end
-  script=script or "dflt"
-  local bySize=byScript[script]
-  if not bySize then bySize={} byScript[script]=bySize end
-  if bySize[size] then return bySize[size] end
-  local source=path:match("%.%w+$") and ("["..path.."]") or ("name:"..path)
+  local ext=path:match("%.(%w+)$")
+  local source=(ext and fontExtensions[ext:lower()]) and ("["..path.."]") or ("name:"..path)
   local spec=source..":mode=harf;script="..(script or "dflt")..";"
+  local bySize=instances[spec]
+  if not bySize then bySize={} instances[spec]=bySize end
+  local cached=bySize[size]
+  if cached then
+    if cached>0 then return cached end
+    if cached==-M.revision then return false end
+  end
+  assert(luaotfload and type(luaotfload.define_font)=="function",
+    "IMPE requires luaotfload.define_font for routed fonts")
   local f=luaotfload.define_font(spec,size)
-  assert(f,"Cannot resolve IMPE font "..path)
+  if not f then bySize[size]=-M.revision return false end
   local id=type(f)=="number" and f or font.define(f)
   bySize[size]=id
   return id
+end
+
+local sources={}
+local function resolve(face)
+  if face.path and face.resolved==M.revision then return face.path end
+  local root,file=face.root,face.file
+  local byFile=sources[root]
+  if not byFile then byFile={} sources[root]=byFile end
+  local path=byFile[file]
+  if not path then
+    -- A catalog miss falls through to luaotfload (TeX tree, OS files
+    -- and family names). Never discard the directory of a direct file.
+    path=file
+    if root~="" then
+      local f=io.open(root..file,"rb")
+      if f then f:close() path=root..file end
+    end
+    if root=="" or path~=file then byFile[file]=path end
+  end
+  face.resolved=M.revision
+  face.path=path
+  return path
+end
+
+local function load_face(r,i,size)
+  local face=r.faces[i]
+  local path=resolve(face)
+  local id=instance(path,size,r.script)
+  if id then return id,path end
+  face.failed=face.failed or {}
+  if face.failed[size]==M.revision then return end
+  face.failed[size]=M.revision
+  local renderer=r.special=="egyptian" or r.special=="khitan_small"
+  local message=string.format("[IMPE-FONT-MISSING] %s face %d: %s%s (also tried installed %s)",
+    r.name,i,face.root,face.file,face.file)
+  if r.shanggu and r.kai and r.kai[i] then
+    message=message..". Trying reduced upright Chinese text"
+  elseif renderer or r.mode=="strict" then
+    tex.error(message,{"Check the catalog root and the requested font."})
+    return
+  elseif r.shanggu then
+    texio.write_nl("term and log","IMPE Warning: Install Full or configure Shanggu")
+  end
+  texio.write_nl("term and log","IMPE Warning: "..message)
 end
 local function cjk(c)
   return c>=0x2e80 and c<=0x9fff or c>=0xac00 and c<=0xd7ff
@@ -108,7 +160,7 @@ local function remember_alias(id,cp)
   if last_cjk_id~=id then last_cjk_id,last_cjk_font=id,font.getfont(id) end
   local f=last_cjk_font
   local ch=f.characters[cp]
-  if ch and f.hb and f.hb.shared.nominals[ch.index]~=cp then
+  if ch and access.alias(f,ch,cp) then
     local used=aliases[id]
     if not used then used={} aliases[id]=used end
     used[cp]=true
@@ -120,11 +172,11 @@ luatexbase.add_to_callback("finish_pdffile",function()
   for id,chars in pairs(aliases) do
     local owner=pdf.getfontname(id)
     local f=owner and owner>0 and font.getfont(owner)
-    if f and f.hb then
+    if f then
       local update={}
       for cp in pairs(chars) do
         local ch=f.characters[cp]
-        if ch and f.hb.shared.glyphs[ch.index].used then update[cp]=ch end
+        if ch and access.used(f,ch) then update[cp]=ch end
       end
       if next(update) then font.addcharacters(owner,{characters=update}) end
     end
@@ -140,7 +192,9 @@ end
 local function wenjin_path(r,c)
   local plane=c//65536
   if plane~=0 and plane~=2 and plane~=3 then return end
-  r.wj=r.wj or {}
+  if r.wj_revision~=M.revision then
+    r.wj_revision,r.wj,r.wj_failed,r.misses=M.revision,{},nil,nil
+  end
   if r.wj[plane]==nil then
     local name="WenJinMinchoP"..plane.."-Regular.ttf"
     local path=r.wenjin..name
@@ -157,17 +211,17 @@ local function choose(r,size,s,c,allow)
   -- Direct hit for a previously selected face at the same size.
   -- No per-character cache and no extra entry for fallback misses.
   local last=r.last
-  if last and last.size==size and last.style==s and
+  if last and last.revision==M.revision and last.size==size and last.style==s and
     (not allow or last.coverage[c]) then return last.id end
-  local first
-  local function try(path,script)
-    local id=instance(path,size,script)
+  local first,failed
+  local function try(path,id)
+    if not id then failed=true return end
     if not first then
       first=id
-      r.last={size=size,style=s,id=id,coverage=font.getfont(id).characters}
+      r.last={revision=M.revision,size=size,style=s,id=id,coverage=font.getfont(id).characters}
     end
     if not allow or font.getfont(id).characters[c] then
-      if first~=id and warningCount<4096 then
+      if (first~=id or failed) and warningCount<4096 then
         local key=table.concat({r.name,r.profile,s,c,path},"|")
         if not warned[key] then
           warned[key]=true
@@ -186,12 +240,15 @@ local function choose(r,size,s,c,allow)
   local function candidate(f)
     for _,i in ipairs(ranks[s]) do
       if f.faces[i] then
-        local id=try(f.faces[i],f.script)
+        local loaded,path=load_face(f,i,size)
+        local id=try(path,loaded)
         if id then return id end
       end
     end
     for _,path in ipairs(f.planes) do
-      local id=try(path)
+      local loaded=instance(path,size)
+      if not loaded then tex.error("[IMPE-FONT-MISSING] fallback "..path) end
+      local id=try(path,loaded)
       if id then return id end
     end
   end
@@ -214,7 +271,18 @@ local function choose(r,size,s,c,allow)
   end
   if allow and r.shanggu then
     local path=wenjin_path(r,c)
-    if path then id=try(path) end
+    if not path then return first end
+    local loaded=instance(path,size)
+    if not loaded then
+      r.wj_failed=r.wj_failed or {}
+      local key=path.."@"..size
+      if not r.wj_failed[key] then
+        r.wj_failed[key]=true
+        texio.write_nl("term and log",("IMPE Warning: cannot load WenJin %s at %dsp. Check the font file."):format(path,size))
+      end
+      return first
+    end
+    id=try(path,loaded)
     if id then return id end
     if not r.misses then r.misses={} end
     if not r.misses[c] then
@@ -225,7 +293,7 @@ local function choose(r,size,s,c,allow)
   elseif allow and r.profile=="tangut" and c>=0x3000 and c<=0x303f then
     -- Tangut punctuation has its own existing TeX Live fallback.
     local path=kpse.find_file("HaranoAjiMincho-Regular.otf","opentype fonts")
-    if path then id=try(path); if id then return id end end
+    if path then id=try(path,instance(path,size)); if id then return id end end
   end
   return first
 end
@@ -352,11 +420,10 @@ local function check_runs(n)
         byface[s]=scopes
         local run=scopes[k]
         if not run then
-          local path=r.faces[s]
-          run={missing=not path}
+          local id=r.faces[s] and load_face(r,s,font.getfont(n.font).size)
+          run={missing=not id}
           scopes[k]=run
-          if path then
-            local id=instance(path,font.getfont(n.font).size,r.script)
+          if id then
             run.coverage=font.getfont(id).characters
           end
         end
@@ -401,7 +468,7 @@ local function route(head,group,direction)
       elseif r or lock==2 or lock==3 then
         finish()
         local egypt=lock==2 or r and r==M.egyptian
-        local id=r and instance(r.faces[0],size) or n.font
+        local id=r and load_face(r,0,size) or n.font
         M.renderer=M.renderer or dofile(kpse.find_file("core/lua/impe-render.lua","tex"))
         head,nextnode=M.renderer.replace(head,n,id,egypt,forced,lock,special,r)
         prev=nil
@@ -422,7 +489,15 @@ local function route(head,group,direction)
               coordinate=coordinate-1
             end
           end
-          n.font=choose(face,actual,coordinate,cp,cjk(cp) and face.cjk)
+          local selected=choose(face,actual,coordinate,cp,cjk(cp) and face.cjk)
+          if selected then
+            n.font=selected
+          elseif face.exhausted~=M.revision then
+            face.exhausted=M.revision
+            texio.write_nl("term and log",string.format(
+              "IMPE Warning: no usable face for %s at U+%04X, retaining font %d (%s)",
+              face.name,cp,n.font,font.getfont(n.font).filename or "unknown"))
+          end
         end
         if cjk(cp) then remember_alias(n.font,cp) end
         if thai(cp) then

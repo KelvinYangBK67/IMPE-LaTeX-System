@@ -12,8 +12,9 @@
 `script`、`language`、`features`、`unicodeblocks`、`inlinebehavior` 與 `layout`
 欄位。選用本地字體庫中的檔案應透過 `\CatalogFontRoot` 定位。
 
-同步更新兩種語言的字體參考文件；若新行為需要長期保護，加入最小回歸測試。開發該
-字族時可以使用本機的聚焦探針。
+註冊階段只保存字體名稱、路徑和樣式資料。測試時先確認純西文文件不會載入新增的字體，
+再實際使用新文字、切換樣式並重複選用。為嚴格模式與允許備援的字族各驗證一次缺失檔案診斷。
+見 `tests/lazy-fonts.tex` 與 `tests/check_installed_flow.py`。
 
 同一字體若用於多種文字，應將字體資源與 Unicode 書寫系統設定檔
 分開註冊，並使用 `\UseWriting`、`\DeclareWriting`、`\Font`、
@@ -41,7 +42,7 @@ target 進行測試。
 將實作放在帶 namespace 的 `modules/features/impe-feature-<id>.tex`，並於
 `catalog/impe-features-catalog.tex` 使用 `\FeatureCatalogEntry{id}{file}`
 映射公開 id。若 alias 是刻意提供的公開名稱，可映射到同一 module。兩種語言的功能
-參考文件都要記錄介面，並測試透過 `\UseFeature` 或 `\UseFeatures` 載入。
+參考文件都要記錄介面，並測試透過 `\UseFeature` 載入。
 
 ## 何時適合修改 Core
 
@@ -53,6 +54,4 @@ target 進行測試。
 ## 測試與文件
 
 若擴充行為需要長期保護，應加入最小回歸測試，並同步更新英文與繁體中文參考文件，
-以及必要的手冊或 showcase。開發期間可使用本機聚焦探針，並保留為本地暫存檔案。
-發佈前執行 `tests/run_regressions.ps1 -PublicFonts`；測試與發行包驗證使用
-公開字體 fixture。
+以及必要的手冊或 showcase。公開字體可用於跨平台回歸測試，發行包則依[核准字體清單](RELEASE.md)驗證。

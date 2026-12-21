@@ -6,4 +6,7 @@
 \def\IMPEClassLayoutZh{zh_book}
 \input{impe-class-options.tex}
 \LoadClass{book}
+\makeatletter
+\let\IMPEUnsetAuthor\@author
+\makeatother
 \RequirePackage{impe}

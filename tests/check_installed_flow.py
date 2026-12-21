@@ -93,14 +93,69 @@ A「\IMPEGlyph[圖 例.svg]{一}」、「\IMPEGlyph[圖 例.svg]{八}」。\par
 
 
 def check_missing_fonts(project):
-    for name in ("egyptian", "khitan-small"):
+    missing = "IMPE-absent-font-200.ttf"
+    cases = {
+        "egyptian": (r"\UseWriting{[file=%s]egyptian}", "\U00013000\U00013430\U00013050"),
+        "khitan": (r"\UseWriting{[file=%s]khitan-small}", "\U00018b01\U00018b02"),
+        "strict": (r"\FontDeclare{scope=global,name=strictprobe,regular=%s,"
+                   r"unicodeblocks={GreekAndCoptic},fallbackmode=strict}", "\u03b1"),
+        "local": (r"\FontDeclareLocalDefault{name=localprobe,command=LocalProbe,"
+                  r"regular=%s,fallbackmode=strict}", r"\LocalProbe{Test}"),
+        "soft": (r"\FontDeclareLocalDefault{name=softprobe,command=SoftProbe,"
+                 r"regular=%s,fallbackmode=soft}", r"\SoftProbe{Fallback}"),
+        "route": (r"\FontDeclare{scope=global,name=routeprobe,regular=%s,"
+                  r"unicodeblocks={BasicLatin},fallbackmode=soft}", "Fallback"),
+    }
+
+    def run(name, setup, body):
         source = project / (name + ".tex")
-        source.write_text(r"\documentclass{impeart}"
-                          + r"\UseWriting{[file=IMPE-absent-font-115.ttf]" + name + r"}\begin{document}Test\end{document}",
-                          encoding="utf-8")
-        result = subprocess.run(["lualatex", "-interaction=nonstopmode", "-halt-on-error", source.name],
+        source.write_text(r"\documentclass{impeart}" + "\n" + setup +
+                          r"\begin{document}\typeout{IMPE-BODY}" + "\n" + body +
+                          "\n" + r"\end{document}", encoding="utf-8")
+        result = subprocess.run(["lualatex", "-no-shell-escape", "-recorder",
+                                 "-interaction=nonstopmode", "-halt-on-error", source.name],
                                 cwd=project, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        assert result.returncode and b"IMPE-absent-font-115.ttf" in b"".join(result.stdout.split()), result.stdout
+        log = "".join(source.with_suffix(".log").read_text(
+            encoding="utf-8", errors="replace").split())
+        assert "IMPE-BODY" in log, (name, result.stdout[-1600:])
+        before, after = log.split("IMPE-BODY", 1)
+        assert "IMPE-FONT-MISSING" not in before and "couldnotberesolved" not in before
+        return result.returncode, after
+
+    # A failed lookup during activation must not hide behind soft fallback.
+    guard = r"""
+\directlua{
+  local original=luaotfload.define_font
+  luaotfload.define_font=function(spec,...)
+    assert(not tostring(spec):find("IMPE-absent",1,true),"early lookup")
+    return original(spec,...)
+  end
+}
+"""
+    unused = "\n".join(fmt % missing for key, (fmt, _) in cases.items() if key != "route")
+    status, log = run("unused", guard + unused, r"""Test
+\directlua{
+  assert(not impe.renderer)
+  for id,f in font.each() do
+    assert(not (f.filename or ""):find("IMPE-absent",1,true))
+  end
+}""")
+    assert status == 0 and missing not in log and "IMPE-FONT-MISSING" not in log, log[-1200:]
+    assert missing not in (project / "unused.fls").read_text(errors="replace")
+    for name, (fmt, body) in cases.items():
+        status, log = run(name, fmt % missing, body)
+        assert missing in log, (name, log[:1200])
+        if name in ("soft", "route"):
+            assert status == 0 and "Missingcharacter:" not in log, (name, log[:1200])
+            warning = "FallingbacktoLaTeXdefaultfamilies" if name == "soft" else "IMPEWarning:[IMPE-FONT-MISSING]"
+            assert warning in log, (name, log[:1200])
+            with pymupdf.open(project / (name + ".pdf")) as pdf:
+                assert "Fallback" in pdf[0].get_text()
+                assert any("LibertinusSerif" in t["font"] for t in pdf[0].get_texttrace())
+        else:
+            assert status != 0 and "[IMPE-FONT-MISSING]" in log, (name, log[:1200])
+            assert not (project / (name + ".pdf")).exists()
+    print("Installed font lifecycle passed")
 
 
 if __name__ == "__main__":

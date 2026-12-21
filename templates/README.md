@@ -2,19 +2,20 @@
 
 [繁體中文](README-zh.md)
 
-The six starter documents use IMPE 1.1.0's canonical classes and their
+The eight starter documents use IMPE 2.0.0's canonical classes and their
 default typography and page layouts:
 
 | Directory | Class | Default layout |
 | --- | --- | --- |
 | `article_en/`, `article_zh/` | `impeart` | A4 article |
 | `book_en/`, `book_zh/` | `impebook` | ISO B5 book |
+| `report_en/`, `report_zh/` | `impereport` | A4 report |
 | `beamer_en/`, `beamer_zh/` | `impebeamer` | Madrid 4:3 slides |
 
 The article examples develop an invented three-witness textual comparison with
 an abstract, footnotes, citations, a table and a bibliography. The books
 provide continuous three-chapter sample monographs with front and back matter.
-The Beamer examples contain ten Madrid slides. All source witnesses and sample
+The Beamer examples contain eleven Madrid frames (twelve pages with overlays). All source witnesses and sample
 bibliographic entries are explicitly fictional.
 
 Copy one directory to start a document. These templates assume IMPE is
@@ -25,13 +26,15 @@ language-specific defaults. Use native LaTeX packages and commands for
 further customization; see [Layouts](../docs/LAYOUTS.md) and
 [Fonts and Writing](../docs/FONTS.md).
 
-Compile the article templates from their own directories with XeLaTeX and
+Compile the article templates from their own directories with LuaLaTeX and
 Biber, including the supplied sample bibliography:
 
-`xelatex main.tex` → `biber main` → `xelatex main.tex` → `xelatex main.tex`
+`lualatex main.tex` → `biber main` → `lualatex main.tex` → `lualatex main.tex`
 
-For book or Beamer, run `xelatex main.tex` (run it again to settle the table
-of contents and references, if present). The repository's
-`tests/run_regressions.ps1` compiles all six templates, including the article
+For book, report or Beamer, run `lualatex main.tex` (repeat until contents and
+reference warnings clear, typically two or three passes in total). The repository's
+`tests/run_regressions.ps1` compiles all eight templates, including the article
 bibliographies, using CI-safe fonts. Replace sample titles, prose and
 bibliography entries with your own content.
+
+Alternatively, run `latexmk -lualatex main.tex` in the template directory or select **IMPE LuaLaTeX** in LaTeX Workshop.

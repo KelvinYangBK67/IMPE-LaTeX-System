@@ -5,14 +5,14 @@
 % sollten normalerweise das registrierte automatische Verhalten von \UseFont oder den Template-Schlüssel `fonts` verwenden.
 \UseFont{libertinus}[global]
 \UseWriting{[shanggu]chinese}
-\UseFonts{sanskrit,arabic}
+\UseFont{sanskrit,arabic}
 
 \setmonofont[
   BoldFont=lmmonolt10-bold.otf,
   ItalicFont=lmmono10-italic.otf,
   BoldItalicFont=lmmonolt10-boldoblique.otf
 ]{lmmono10-regular.otf}
-\UseFeatures{hyperlinks,tables}
+\UseFeature{hyperlinks,tables}
 
 \usepackage{catchfile}
 \usepackage{metalogo}
@@ -97,23 +97,12 @@ Anhang~\ref{app:showcase} enthalten.
 
 \subsection{Ausgabeformen}
 
-IMPE 1.1.0 wird in den Ausgabeformen \texttt{Full} und \texttt{Core}
-bereitgestellt. Beide Ausgaben stellen die
-kanonischen LuaLaTeX{}-Klassen und dieselbe Kernfunktion bereit;
-ihr Lieferumfang unterscheidet sich bei den Schriftdateien und
-der Installation.
-
-\begin{description}
-  \item[\texttt{Full}] Enthält Laufzeit, Kompatibilitätseinträge,
-    Lua und die ausdrücklich zur Weitergabe freigegebenen
-    Schriftdateien des jeweiligen Pakets.
-  \item[\texttt{Core}] Enthält Laufzeit, Kompatibilitätseinträge,
-    Lua und Installationsprogramme. Schriften werden über
-    \TeX{} Live, das Betriebssystem oder lokale Dateien aufgelöst.
-\end{description}
-
-Der Inhalt eines öffentlichen Full-Archivs richtet sich nach
-einer geprüften Liste weitergabefähiger Schriftdateien.
+Beide Pakete enthalten dieselben LuaLaTeX{}-Klassen, Module und
+Installationsprogramme. \texttt{Full} liefert 144 zur Weitergabe freigegebene
+Schriftdateien mit, darunter die Standardschriften für lateinischen und
+chinesischen Text. Einige Schriftproben im Anhang erfordern weitere Dateien.
+Mit \texttt{Core} verwenden Sie Ihre eigene Sammlung aus \TeX{} Live,
+dem Betriebssystem oder einem gesonderten Verzeichnis.
 
 \subsection{Full und Core installieren}
 
@@ -146,6 +135,13 @@ werden. Bei einer Paketinstallation durch die jeweilige
 \subsection{Dokumente übersetzen}
 Verwenden Sie \verb|lualatex main.tex| oder \verb|latexmk -lualatex main.tex|.
 Die Lua-Module laufen direkt in der Satzmaschine. Für Verzeichnisse können weitere Durchläufe nötig sein.
+
+Wählen Sie in LaTeX Workshop für VS Code das Rezept
+\textbf{IMPE LuaLaTeX}. Unter Windows richtet die Installationsoption
+\texttt{-ConfigureVSCode} das Rezept ein und sichert zuvor die vorhandenen
+Einstellungen. Nur dieser optionale Schritt benötigt Python. Bei einer
+Bibliografie starten Sie nach dem ersten Lauf Biber und anschließend
+zweimal LuaLaTeX{}. Mit latexmk lässt sich diese Folge automatisieren.
 
 \subsection{Schriftdateien und persönliche Einstellungen}
 
@@ -196,7 +192,7 @@ Ein kleiner Artikel kann daher beispielsweise so aussehen:
 \documentclass[11pt]{impeart}
 
 \UseFont{libertinus}
-\UseFeatures{math,hyperlinks}
+\UseFeature{math,hyperlinks}
 
 \title{Ein Beispieldokument}
 \subtitle{Gesetzt mit IMPE}
@@ -217,7 +213,7 @@ Der Aufruf \verb|\UseFont{libertinus}| registriert die lokale Auswahl
 \verb|\LIB| und zugleich eine ausdrücklich gewählte globale
 lateinische Schrift. Sie hat Vorrang vor der von der Klasse
 vorgegebenen Libertinus-Schrift,
-während \verb|\UseFeatures| zwei optionale Funktionsmodule aktiviert. Der Rest
+während \verb|\UseFeature| zwei optionale Funktionsmodule aktiviert. Der Rest
 ist gewöhnliches \LaTeX{}.
 
 Für ein Dokument, dessen Einrichtung sich besser als einzelne Deklaration
@@ -357,7 +353,7 @@ gefolgt von \verb|\maketitle| im Dokumentkörper.
 
 \section{Das Konfigurationsmodell}
 
-\subsection{Vier Konfigurationsschlüssel}
+\subsection{Drei Konfigurationsschlüssel}
 
 Der wichtigste einheitliche Befehl ist \verb|\UseTemplateSet|. Sein
 öffentliches Konfigurationsmodell ist bewusst klein gehalten:
@@ -366,12 +362,11 @@ Der wichtigste einheitliche Befehl ist \verb|\UseTemplateSet|. Sein
 \UseTemplateSet{
   layout = <preset>,
   fonts = {<families>},
-  globalfonts = {<families>},
   features = {<features>}
 }
 \end{verbatim}
 
-Die vier Schlüssel haben unterschiedliche Aufgaben.
+Die drei Schlüssel haben unterschiedliche Aufgaben.
 
 \begin{description}
   \item[\texttt{layout}] wählt eine öffentliche Layout-Voreinstellung, die zur
@@ -380,14 +375,10 @@ Die vier Schlüssel haben unterschiedliche Aufgaben.
     Verhalten. Dies ist die normale Wahl: Eine Familie kann einen lokalen
     Befehl definieren, eine dokumentweite Schrift anwenden oder
     bereichsspezifisches Zuordnung einrichten.
-  \item[\texttt{globalfonts}] zwingt die aufgeführten Familien ausdrücklich
-    durch ihren globalen Modus oder ihren globalen Zuordnung-Pfad.
   \item[\texttt{features}] lädt optionale Funktionsmodule.
 \end{description}
 
-\texttt{mainfonts} wird als Alias von \texttt{globalfonts} akzeptiert; beide
-Schlüssel bieten explizite globale Überschreibungen; \texttt{fonts} bietet die
-automatische Schnittstelle.
+Mit \verb|\UseFont{libertinus}[global]| wählen Sie eine globale Schrift.
 
 Die Einrichtungsschnittstelle bietet einen vorhersehbaren Ort für die vollständige
 Konfiguration. IMPE-Klassen wenden bereits ihre eigenen Layout- und globalen
@@ -401,21 +392,20 @@ einzelnen Subsysteme:
 
 \begin{verbatim}
 \UseLayout{en_doc}
-\UseLayouts{...}
+\UseLayout{...}
 
 \UseFont{libertinus}
-\UseFonts{arabic,tibetan}
+\UseFont{arabic,tibetan}
 
-\UseFont{libertinus}[global]
-\UseLocalFonts{arabic,tibetan} % ausdrücklich lokal
-\UseGlobalFonts{libertinus}    % ausdrücklich global
+\UseFont{arabic,tibetan}[local] % ausdrücklich lokal
+\UseFont{libertinus}[global]    % ausdrücklich global
 
 \UseFeature{hyperlinks}
-\UseFeatures{math,hyperlinks,tables}
+\UseFeature{math,hyperlinks,tables}
 \end{verbatim}
 
 Die Schriftformen mit ausgelassenem Modus sind die empfohlenen Kurzbefehle für den normalen
-Gebrauch. Die lokalen und globalen Aliase bleiben nützlich, wenn ein Dokument
+Gebrauch. Die lokalen und globalen Modi bleiben nützlich, wenn ein Dokument
 das registrierte Verhalten einer Familie bewusst überschreibt. Die
 vereinheitlichte und die spezialisierte Schnittstelle sind zwei Ansichten
 desselben öffentlichen Modells.
@@ -458,7 +448,7 @@ steht der Schlüssel \texttt{layout=} zur Verfügung.
 Für die Schriftauswahl gibt es zwei öffentliche Wege: registrierte
 Schriftvoreinstellungen für den alltäglichen Satz sowie ausdrücklich
 zusammengesetzte Schreibprofile und Schriftressourcen. Beide
-Schnittstellen sind in Version 1.1.0 verfügbar; die bekannten
+Schnittstellen sind in Version 2.0.0 verfügbar; die bekannten
 lokalen Schriftbefehle bleiben erhalten.
 
 \subsection{Registrierte Schriftvoreinstellungen}
@@ -472,7 +462,7 @@ anmelden oder bestimmten Unicode-Bereichen eine Schrift zuweisen.
 
 \begin{verbatim}
 \UseFont{libertinus}
-\UseFonts{sanskrit,tibetan,arabic}
+\UseFont{sanskrit,tibetan,arabic}
 \UseFont{libertinus}[local]
 \UseFont{libertinus}[global]
 \end{verbatim}
@@ -483,10 +473,7 @@ lateinische Hauptschrift an. Diese Anmeldung hat Vorrang vor den
 Vorgaben der Klasse. Mit
 \texttt{[local]} wird nur die lokale Bindung angelegt;
 \texttt{[global]} verlangt eine global verwendbare
-Voreinstellung. Für eine eindeutige Moduswahl gibt es
-\verb|\UseLocalFont| und \verb|\UseGlobalFont|
-sowie ihre Pluralformen; \verb|\UseMainFont| ist eine
-weitere Bezeichnung für die globale Auswahl.
+Voreinstellung. Der Modus gilt für alle IDs der kommagetrennten Liste.
 
 Lokale Befehle wie \verb|\SA{...}| übernehmen die
 Schriftgestaltung innerhalb ihres Textarguments.
@@ -506,7 +493,7 @@ für konkrete Schnitte sowie die registrierten
 \texttt{sanskrit} eine bestehende Schriftvoreinstellung
 mit besonderen Satzregeln ist.
 
-IMPE 1.1.0 enthält 69 gepflegte Schreibprofile,
+IMPE 2.0.0 enthält 69 gepflegte Schreibprofile,
 85 Ressourcenkennungen und 59 ursprüngliche
 Voreinstellungen. Das Schreibprofil bestimmt die
 Unicode-Abdeckung und die Darstellung; die Schriftressource
@@ -514,6 +501,16 @@ bestimmt die verwendeten Schriftdateien. Die Profile
 \texttt{chinese}, \texttt{japanese} und \texttt{korean}
 überschneiden sich bei Han-Zeichen; deren regionale
 Glyphenform muss deshalb gegebenenfalls ausgewählt werden.
+
+\paragraph{Eine gemeinsame Präambel.}
+Mit \verb|\UseFont{egyptian,khitan_small}| können Sie beide Schriften
+für mehrere Kapitel vorbereiten. Ein rein deutschsprachiges Kapitel lädt
+keine der beiden Schriftdateien. Prüfen Sie die Installation mit echten
+Zeichen in \verb|\KHS{...}|. Bei einer lokalen Schriftfamilie wird die
+serifenlose Variante erst beim Wechsel mit \verb|\textsf| eingerichtet.
+Fehlt eine erforderliche Datei, bricht der Satz bei der ersten Verwendung
+ab. Erlaubt die Voreinstellung eine Ersatzschrift, erscheint eine Warnung.
+Prüfen Sie vor der Abgabe alle verwendeten Schriften und Schnitte.
 
 \begin{verbatim}
 \UseWriting{[shanggu]chinese}
@@ -608,7 +605,7 @@ einer Stufe weiterhin Chinesisch vor Japanisch
 vor Koreanisch.
 
 \begin{verbatim}
-\UseGlobalFonts{cmu,libertinus}
+\UseFont{cmu,libertinus}[global]
 \end{verbatim}
 
 Hier bleibt CMU die erste ausdrücklich gewählte
@@ -658,7 +655,7 @@ bereit. Mongolisch, Mandschurisch und Altuigurisch
 besitzen lokale gedrehte senkrechte Satzformen.
 
 \subsection{Hieroglyphen, Kitan und Bildzeichen}
-Aktivieren Sie \verb|\UseFonts{egyptian,khitan_small}| für die automatische Zuordnung.
+Aktivieren Sie \verb|\UseFont{egyptian,khitan_small}| für die automatische Zuordnung.
 Verwenden Sie \verb|\EG| für linearen Satz, \verb|\IMPEEgyptianText| für
 Hieroglyphengruppen und \verb|\KHS| für Kitan. Verwenden Sie pro Folge eine einzige Notation.
 Die ursprüngliche Zeichenfolge steht im PDF-Feld ActualText.
@@ -738,9 +735,7 @@ Ein Absatz mit lokalem Einzug.
 Für die Seitengestaltung sind die regulären
 \texttt{geometry}-Befehle, für Kolumnentitel
 \texttt{fancyhdr} und für Folien die Beamer-Befehle
-die bevorzugten Werkzeuge. Frühere Satzspiegel
-lassen sich über die Kompatibilitätseinstellungen
-in Abschnitt~\ref{sec:compatibility} auswählen.
+die bevorzugten Werkzeuge. Maße und Beispiele finden Sie in \texttt{docs/LAYOUTS.md}.
 
 \subsection{Verfügbare Zusatzfunktionen}
 
@@ -771,7 +766,7 @@ stellen deren reguläre \LaTeX{}-Befehle bereit:
 \end{description}
 
 \begin{verbatim}
-\UseFeatures{math,hyperlinks,tables,image,drawing,glyphs}
+\UseFeature{math,hyperlinks,tables,image,drawing,glyphs}
 \end{verbatim}
 
 Mehrere Funktionen können kombiniert werden.
@@ -857,9 +852,7 @@ Abbildungen verwenden \texttt{figure},
 \texttt{subfigure}. Für Zeichnungen
 stehen \texttt{tikzpicture},
 \texttt{axis} und \texttt{forest}
-bereit. Ältere Hilfsumgebungen für
-Tabellen und Abbildungen bleiben in
-bestehenden Dokumenten verwendbar.
+bereit.
 
 \begin{verbatim}
 \UseFeature{glyphs}
@@ -894,10 +887,18 @@ Weitere Einzelheiten stehen in
 \texttt{docs/FEATURES.md}.
 
 \section{Kompatibilität und Migration}\label{sec:compatibility}
-Verwenden Sie für chinesische Bücher \verb|\documentclass[lang=zh]{impebook}|.
-Wählen Sie die Vorgaben der Klasse oder eigene Satzeinstellungen.
-Nutzen Sie native Tabellen, Abbildungen und \verb|\index|.
-Siehe \texttt{docs/migration/audit.md} für die Umstellung von 1.1.5.
+Stellen Sie den Editor auf LuaLaTeX{} um und beginnen Sie mit einem
+leeren Ausgabeverzeichnis. Für chinesische Bücher verwenden Sie
+\verb|\documentclass[lang=zh]{impebook}|. Schreibprofile und
+Schriftvorgaben bleiben erhalten. Legen Sie für ältere Satzspiegel
+Ränder und Zeilenabstand ausdrücklich fest. Verwenden Sie für Tabellen
+und Abbildungen die oben gezeigten Umgebungen und für Registereinträge
+\verb|\index|.
+
+LuaLaTeX{} setzt ägyptische Hieroglyphen und die kleine Khitan-Schrift
+direkt. Entfernen Sie den externen XSR-Aufruf und verwenden Sie
+\verb|\KHS| im Absatz. Prüfen Sie Umbruch, Seitenzahlen und den aus der
+PDF-Datei kopierten Text. Eine Übersicht bietet \texttt{docs/MIGRATING.md}.
 
 \section{Paketstruktur und Erweiterungspunkte}
 
@@ -1017,11 +1018,11 @@ Bezeichnungen; Befehle und ihre Funktionsweise entsprechen der Referenzausgabe.
 
 \section{Kurzreferenz}\label{app:quick-reference}
 
-Dieser Anhang enthält die in Version 1.1.0 verfügbaren
+Dieser Anhang enthält die in Version 2.0.0 verfügbaren
 öffentlichen Schnittstellen und Kennungen. Zunächst
 folgen die empfohlenen Klassen und Befehle,
 danach die Schriftverzeichnisse und zuletzt
-die Kompatibilitätseinträge.
+die lokalen Kurzbefehle.
 
 \subsection{Kanonische Dokumentklassen}
 
@@ -1060,21 +1061,16 @@ Bei einer Verlagsklasse genügt \verb|\usepackage{impe}|.
 \midrule
 \endhead
 \texttt{\string\UseTemplateSet} & Satzspiegel, Schriften und Funktionen zusammen auswählen. \\
-\texttt{\string\UseFont}, \texttt{\string\UseFonts} & Voreinstellungen automatisch oder mit \texttt{[local]} und \texttt{[global]} laden. \\
-\texttt{\string\UseLocalFont}, \texttt{\string\UseLocalFonts} & Ausschließlich lokale Schriftauswahl. \\
-\texttt{\string\UseGlobalFont}, \texttt{\string\UseGlobalFonts} & Ausdrücklich globale Schriftauswahl. \\
-\texttt{\string\UseMainFont}, \texttt{\string\UseMainFonts} & Synonyme der globalen Auswahl. \\
-\texttt{\string\UseLayout}, \texttt{\string\UseLayouts} & Eingetragene Satzspiegel wählen. \\
-\texttt{\string\UseFeature}, \texttt{\string\UseFeatures} & Zusatzfunktionen aktivieren. \\
+\texttt{\string\UseFont} & Voreinstellungen automatisch oder mit \texttt{[local]} und \texttt{[global]} laden. \\
+\texttt{\string\UseLayout} & Eingetragene Satzspiegel wählen. \\
+\texttt{\string\UseFeature} & Zusatzfunktionen aktivieren. \\
 \texttt{\string\SetCatalogFontRoot} & Verzeichnis lokaler Schriftdateien festlegen. \\
 \texttt{\string\subtitle} & Untertitel des Dokuments setzen. \\
 \bottomrule
 \end{longtable}
 
 Die Schlüssel von \verb|\UseTemplateSet| heißen
-\texttt{layout}, \texttt{fonts}, \texttt{globalfonts}
-und \texttt{features}; \texttt{mainfonts} bezeichnet
-ebenfalls die globale Schriftauswahl.
+\texttt{layout}, \texttt{fonts} und \texttt{features}.
 Ausdrückliche Benutzerwahlen stehen über
 Klassenstandards, innerhalb derselben Stufe
 ist bei lateinischen Hauptschriften die

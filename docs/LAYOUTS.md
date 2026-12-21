@@ -8,8 +8,9 @@ IMPE supplies high-quality, complete **defaults**, a small set of convenience
 settings, and access to **native LaTeX interfaces** for everything else. It is
 not a replacement for geometry, fancyhdr, setspace or Beamer.
 
-The canonical classes have publication-oriented layout defaults. Existing
-Use the class defaults with explicit layout overrides.
+Start with the class layout or choose a compatible preset with `\UseLayout`.
+Apply individual overrides with `\LayoutSetup`. Use `LayoutScope` for changes
+that end with a group of paragraphs.
 
 ## Canonical class defaults
 
@@ -100,4 +101,3 @@ The existing API remains supported:
 - `modules/features/impe-feature-headers.tex`: one fancyhdr owner
 - `core/layout/impe-layout-config.tex`: existing convenience parameters
 - `tests/layout-publication-*.tex`: size, typography and override regressions
-

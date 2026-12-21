@@ -12,6 +12,16 @@ Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文�
 
 [ADR 001](migration/ADR-001-default-fonts.md)
 
+## 字體何時載入
+
+`\DeclareWriting` 保存設定。`\UseFont{egyptian,khitan_small}` 可放在共用導言區。
+純西文正文不會因此載入這兩種文字的字體。第一次排到對應字符時，Lua 路由器才查找檔案並按字號和塑形設定建立實例。
+局部命令第一次選用各字族時交給 fontspec 處理，後者可能同時檢查該族的粗斜體等樣式。
+西文主字體和需要在導言區設定的數學字體仍會提早準備。
+
+缺少檔案和字體缺字是兩種情況。明確指定的 `file=` 或 `font=` 及堆疊排版必要的字體在使用時找不到會報錯。
+`fallbackmode=soft` 的一般字族會警告並採用可用的替代字體。已載入的字體若缺少某個漢字，則依下述字形順序查找。
+
 ## 書寫系統設定檔與字體資源
 
 簡單選擇既有 preset 仍推薦 \UseFont{preset}（包含全部舊版 ID）。
@@ -41,9 +51,9 @@ Upright/Italic 的 2×2×2 矩陣按逐字字形覆蓋選擇：
 先找目前字體資源中實際存在的其他字體樣式，再找相同書寫系統設定檔，
 中文、日文與韓文分別備援。字體樣式存在但缺少該字時繼續尋找；
 正文中途註冊新字體亦會更新候選鏈及快取。
-非 CJK 文字不提供通用缺字自動備援，重疊 Unicode 書寫系統設定檔的全域仲裁亦未實作。
+非 CJK 文字不提供通用缺字自動備援，同一優先級的重疊範圍由先宣告的字體優先。
 
-完整選項、別名及限制見 [1.0.5 Writing API](USEWRITING-1.0.5.md)。
+完整選項、別名及限制見 [Writing API](USEWRITING-1.0.5.md)。
 
 ## 結構
 
@@ -67,7 +77,7 @@ core/fonts/impe-fonts-system.tex
 這一層負責穩定機制：
 
 - defaults
-- 樣式 回退 解析
+- 樣式備援 解析
 - writing model
 - script / behavior 處理
 - 宣告介面
@@ -78,9 +88,9 @@ core/fonts/impe-fonts-system.tex
 - `impe-fonts-system.tex`
   字體子系統的公開入口。它會載入 defaults 層、字族註冊表，以及 `catalog/impe-fonts-catalog.tex`。
 - `impe-fonts-defaults.tex`
-  載入內部各層邏輯，並定義 scope、script class、回退模式、writing model、behavior、backend 等預設值。
+  載入內部各層邏輯，並定義 scope、script class、備援模式、writing model、behavior、backend 等預設值。
 - `impe-fonts-style.tex`
-  負責樣式 回退鏈的解析，例如 `bold`、`italic`、`bolditalic`、`sans*`、`mono*`。
+  負責樣式備援鏈的解析，例如 `bold`、`italic`、`bolditalic`、`sans*`、`mono*`。
 - `impe-fonts-writing.tex`
   定義並驗證 writing model 相關欄位：inline axis、inline direction、block progression。
 - `impe-fonts-script.tex`
@@ -166,46 +176,30 @@ core/fonts/impe-fonts-system.tex
 }
 ```
 
-一般註冊使用 `command`、`name`、`path`、`regular`。其他樣式欄位可選，系統會依 core 回退鏈處理。`sans*` 字體會在 local 命令中自動映射；`mono*` 保留給 global / system 字族或明確的進階註冊。
-
-一般局部字族使用標準註冊欄位；以下欄位用於特殊情況：
-
-- `globalkind` / `globalstatus`
-- 與主 `path` 相同的 style-specific path 欄位
-- `maptextsf` / `maptexttt`
-- `scriptclass`：用於 CJK 路由
-- `inlinebehavior`、`blockbehavior` 或 `blockalign`：用於 core 維護的 script-specific behavior
-- 直排相關欄位
-- `mono` / `monobold`
+局部命令需指定 `command` 與 `regular`，可另以 `name` 命名。字體目錄用 `path` 指定，
+另放的粗體或斜體檔案可分別設定 `boldpath`、`italicpath`。
+局部 `\textsf` 依該字族的無襯線設定選字。指定 `mono` 後，`\texttt` 會切換到局部等寬字族，
+粗體則用 `monobold`。省略的樣式按矩陣順序補足。
 
 ### 全域字族
 
-帶有 `global = {...}` 區塊的字族可透過明確的 `globalfonts` override 載入。大部分可作為全域字體的字族是 Latin / CJK / system 類字族，例如 `cmu`、`noto`、`times`、`gentium`、`charis`、`libertinus`、`japanese`、`shanggu`、`sim`。`hindi`、`sanskrit`、`tibetan` 這類 complex-script global 會用 `unicodeblocks` 限定 Unicode 區段，讓 Latin、漢字及其他文字維持原有字體。`hindi` range global 使用 Devanagari 區段及印地語斷行行為。`sanskrit` range global 會為 Devanagari 基礎區段加入 akshara-aware 斷行，並將 virama 與後接 consonant 保持在同一行。Tibetan range global 保留核心 tsheg 行為：`U+0F0B` / `U+0F0C` 後面接藏文字母 / 符號時允許斷行，斷點維持在藏文標點之後。若字族缺少 `global` 區塊卻被要求以 global mode 載入，registry 會直接回報「no global mode」錯誤。
+`global` 區塊可以提供西文或 CJK 主字體，也可用 `unicodeblocks` 限定範圍。
+印地語、梵語和藏文預設採用範圍路由，保留其餘文字的原有字體。
+部分局部條目也能透過 `rangeprofile` 提供全域路由。使用全域模式須有全域宣告或可用的區段設定。
 
-`cmu` 與 `times` 是 system / bundled 例外：它們可直接使用字體名稱，`path` 欄位按實際來源設定。
+### CJK 路由
 
-### CJK / 內部路由
+`scriptclass=cjk` 啟用 CJK 處理。書寫系統設定檔決定地區備援範圍，字體檔案可另選。
+共用漢字需要指定地區字形時，啟用相應預設後可用 `\JP{...}` 或 `\KR{...}`。漢喃文使用 `\HN{...}`。
 
-`scriptclass = cjk` 是內部路由提示，用於選擇 IMPE 路徑。包含 `japanese` 在內的 CJK global 字族會透過 IMPE 替換文件的 CJK main / sans / mono 通道。一般字族的 OpenType shaping 則透過 `script`、`language`、`features` 表達。
+### 雙向文字與斷行
 
-在自動範圍路由中，日文字體與朝鮮文字體分別接管其專屬文字（假名與諺文）以及 CJK 標點；共用漢字仍使用文件的 CJK 字體，讓中文字體保持優先。需要明確採用日本漢字或朝鮮漢字的字形時，可分別使用局部命令 `\JP{...}`、`\KR{...}`。漢喃文字體透過 `\HN{...}` 明確局部選用。
+段落基礎方向由 TeX 決定。右起段落可用 `RTL` 環境，行內方向可用 `\RL{...}` 或 `\LR{...}`，
+對齊方式另行設定。Lua 路由器在塑形前依 Unicode 18 方向類別插入反向文字區段。
+隔離符、中性字符及複雜巢狀盒子的處理有一定限制，請核對混排的數字與標點。
 
-### 雙向文字方向
-
-**inlinedirection** 是 Writing Model 中水平文字方向的主要欄位。
-解析後的 horizontal / rtl 會選用共用 RTL behavior controller：行內內容
-使用 \RL，段落內容使用 \RTL。Catalog 已為阿拉伯文、希伯來文、敘利亞文
-及相關歷史 RTL 書寫系統明確設定此欄位。若未提供，系統仍保留原有的
-family/script/feature 方向推導，作為相容性回退。
-
-Unicode 範圍 transition 仍然負責字體選擇。共用 Bidi controller 依據
-Unicode 18.0.0 DerivedBidiClass 資料（含預設屬性範圍）識別方向：
-L 為預設強方向，R、AL 為 RTL，弱方向與中性字符本身不觸發方向切換。
-既有 LuaTeX 字體路由與斷行類別保留，並依 UCD 區塊取樣識別方向；
-混合方向的外部類別仍屬近似處理。註冊全域水平 RTL 字族後啟用自動方向，
-段落基礎方向取決於第一個強方向 run，原生 bidi 方向控制仍可使用。
-目前屬 run 自動處理，尚未完整實作 UAX #9 的弱／中性解析、isolate
-及任意宏生成盒子的方向處理。
+泰語斷詞使用 TeX Live 的 `hyphen-thai` 模式。藏文 U+0F0B 後接藏文字母或符號時可斷行，
+U+0F0C 則為不換行的音節分隔符。
 
 ### Shaping、Layout 與特殊模組
 
@@ -272,7 +266,7 @@ catalog/impe-fonts-catalog.tex
 transition 會在該作用域內暫停，因此 `\HI{...}` 之類的命令維持局部字體
 優先於全域 Devanagari owner；離開作用域後會恢復自動路由。
 
-Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使用有作用域的節點屬性。泰語斷詞仍須驗證。
+Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使用有作用域的節點屬性。
 
 ## 最小示例
 
@@ -303,7 +297,7 @@ Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使�
 ## 已註冊字族
 
 目前 catalog 中已註冊的字族如下。`fonts = {...}` 會依各字族註冊的
-自動行為載入；`globalfonts = {...}` 是明確的 global 綁定要求，字族
+自動行為載入；`\UseFont{...}[global]` 是明確的 global 綁定要求，字族
 沒有 global 定義時會直接報錯。
 
 | 字族 id | Local 命令 | 預設模式 | 提供 global | 說明 |
@@ -352,7 +346,7 @@ Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使�
 | `chinese_simplified` | `SC` | `local` | 否 | 簡體中文 |
 | `chinese_traditional` | `TC` | `local` | 否 | 繁體中文 |
 | `japanese` | `JP` | `local` | 是 | 日文；global 使用 IMPE 的 CJK 字體通道 |
-| `wenjin` | `WJ` | `local` | 是 | 文津宋體，P0 爲主字體，P2/P3 作 IMPE 回退 |
+| `wenjin` | `WJ` | `local` | 是 | 文津宋體，P0 爲主字體，P2/P3 作 IMPE 備援 |
 | `shanggu` | `-` | `global` | 是 | 尙古字體（明體／黑體），全域 CJK 字族 |
 | `sim` | `-` | `global` | 是 | Windows CJK 字族 |
 | `korean` | `KR` | `local` | 否 | 朝鮮文 |
@@ -380,7 +374,7 @@ Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使�
 - `shanggu`
   這個全域 Han/CJK 字族主要負責中文向版面中的漢字主文字通道。
 - `sim`
-  這個 Windows 側的全域 CJK 回退字族用於全域 Han/CJK 綁定。
+  這個 Windows 側的全域 CJK 備援字族用於全域 Han/CJK 綁定。
 - `times`
   使用多款 Windows 字體組合：
   `regular` / `bold` / `italic` / `bolditalic` 來自 Times New Roman，
@@ -391,14 +385,14 @@ Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使�
 - `urdu`
   Nastaliq 作為波斯體阿拉伯文的專用字體；`arabic` 使用獨立的 Naskh/Ruqaa 映射。
 - `egyptian`
-  `\UseFonts{egyptian}` 依目錄選擇字體。每個連續聖書文片段或完整 `\IMPEEgyptianText{...}`
+  `\UseFont{egyptian}` 依目錄選擇字體。每個連續聖書文片段或完整 `\IMPEEgyptianText{...}`
   參數只選一次文法。開頭為 U+13430、13431、13436、13432–13435 或 13439–1343B 時，
   分別按垂直、水平、覆疊或插入的二元前綴運算解析。字形或開始分組符選擇 EHFC。
   普通空格及標點終止自動片段。波蘭記法不接受 EHFC 分段符，成對圍合內仍沿用原文法。
   變體、鏡像、損傷後綴保留，PDF 每格保留輸入順序。宏拼接請用顯式命令包住完整序列。
 - `khitan_small`
   `\KHS{...}` 預設由 Lua 排出原生二維 cluster；
-  請先載入 `\UseFonts{egyptian,khitan_small}` 並設定實際契丹字體檔案；
+  請先載入 `\UseFont{egyptian,khitan_small}` 並設定實際契丹字體檔案；
   Lua 處理 cluster 與 Type B 的 U+16FE4 標記；`\Font{khitan_small}{...}`
   也使用相同的堆疊排版。
 
@@ -406,9 +400,9 @@ Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使�
 
 Git 倉庫收錄原始碼與文件。本地字體二進位檔案可存放於 `assets/fonts/`，
 並透過 `impe.local.tex` 或 `\SetCatalogFontRoot{...}` 指定。
-公開 Full 封裝只收錄[逐一核准的檔案清單](../font_licenses/approved-public-fonts.txt)
-內、本地實際存在的字體。發行腳本要求字體目錄可讀取，且至少包含
-一個已核准的字體檔案；未核准檔案仍留在本地字體庫。
+Full 建製時按[核准清單](../font_licenses/approved-public-fonts.txt)逐一比對檔案和 SHA-256。
+Libertinus 也可從 TeX Live 取得。必要檔案缺失或雜湊值不同時，封裝程序會停止。
+
 Core 封裝則使用已安裝的 TeX Live／系統字體或用戶指定的字體庫。
 授權細節見[第三方字體授權](../font_licenses/README-zh.md)。
 
@@ -418,9 +412,9 @@ Core 封裝則使用已安裝的 TeX Live／系統字體或用戶指定的字體
 例如 `cmu` 使用 Computer Modern Unicode
 （[專案網站](https://cm-unicode.sourceforge.io/)）。
 
-## 回退 行為
+## 備援行為
 
-IMPE LaTeX System 目前支援兩種字體 回退 模式：
+IMPE LaTeX System 目前支援兩種字體備援模式：
 
 - `strict`
   字體解析失敗時視為錯誤。

@@ -6,7 +6,17 @@
 \def\NextFeatureMathLoaded{1}
 
 \RequirePackage{amsmath}
-\RequirePackage{amsthm}
+\newif\ifIMPEMathTheorems
+\IMPEMathTheoremstrue
+\makeatletter
+\@ifclassloaded{beamer}{%
+  \@ifclasswith{beamer}{notheorems}{\IMPEMathTheoremsfalse}{}%
+  \@ifclasswith{beamer}{noamsthm}{\IMPEMathTheoremsfalse}{}%
+}{}
+\makeatother
+\ifIMPEMathTheorems
+  \RequirePackage{amsthm}
+\fi
 \RequirePackage{mathtools}
 \RequirePackage{bm}
 \RequirePackage{fix-cm}
@@ -109,20 +119,36 @@
     \def\NextMathRemarkName{註}%
   \fi
 }
+
+\ifIMPEMathTheorems
+  % Preserve existing environments, including unnumbered user definitions.
+  \def\IMPEMathDeclare#1#2#3{%
+    \@ifundefined{#1}{\@ifundefined{end#1}{%
+      \theoremstyle{#2}%
+      \@ifundefined{c@theorem}
+        {\newtheorem{#1}{#3}[section]}
+        {\newtheorem{#1}[theorem]{#3}}%
+    }{}}{}}
+  \IMPEMathDeclare{theorem}{plain}{\NextMathTheoremName}
+  \IMPEMathDeclare{lemma}{plain}{\NextMathLemmaName}
+  \IMPEMathDeclare{proposition}{plain}{\NextMathPropositionName}
+  \IMPEMathDeclare{corollary}{plain}{\NextMathCorollaryName}
+  \IMPEMathDeclare{definition}{definition}{\NextMathDefinitionName}
+  \IMPEMathDeclare{example}{definition}{\NextMathExampleName}
+  \IMPEMathDeclare{remark}{remark}{\NextMathRemarkName}
+  \theoremstyle{plain}
+  \@ifclassloaded{beamer}{%
+    \ifx\NextMathUiTag\NextMathZhTag
+      \languagepath{IMPEChinese,\languagename,English}
+      \deftranslation[to=IMPEChinese]{Theorem}{定理}
+      \deftranslation[to=IMPEChinese]{Lemma}{引理}
+      \deftranslation[to=IMPEChinese]{Definition}{定義}
+      \deftranslation[to=IMPEChinese]{Example}{例}
+      \deftranslation[to=IMPEChinese]{Corollary}{推論}
+    \fi
+  }{}
+\fi
 \makeatother
-
-\theoremstyle{plain}
-\newtheorem{theorem}{\NextMathTheoremName}[section]
-\newtheorem{lemma}[theorem]{\NextMathLemmaName}
-\newtheorem{proposition}[theorem]{\NextMathPropositionName}
-\newtheorem{corollary}[theorem]{\NextMathCorollaryName}
-
-\theoremstyle{definition}
-\newtheorem{definition}[theorem]{\NextMathDefinitionName}
-\newtheorem{example}[theorem]{\NextMathExampleName}
-
-\theoremstyle{remark}
-\newtheorem{remark}[theorem]{\NextMathRemarkName}
 
 % Capture the pre-feature inline math state for a reversible preference.
 \newtoks\NextMathPreviousInlineTokens

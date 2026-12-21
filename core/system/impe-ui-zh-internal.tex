@@ -16,29 +16,6 @@
     {\expandafter\renewcommand\csname #1\endcsname{#2}}%
 }
 
-\newcommand{\UseZhInlineTitleSubtitle}{%
-  \renewcommand{\NextTitleBlock}{%
-    \begin{center}%
-      {\NextTitleFont
-        \@title
-        \ifx\@subtitle\@empty
-        \else
-          ：\@subtitle
-        \fi
-        \par}%
-      \vskip 1.5em%
-      {\NextTitleAuthorFont
-        \lineskip 0.5em%
-        \begin{tabular}[t]{c}%
-          \@author
-        \end{tabular}\par}%
-      \vskip 1em%
-      {\NextTitleDateFont \@date \par}%
-    \end{center}%
-  }%
-}
-\newcommand{\NextUseZhInlineTitleSubtitle}{\UseZhInlineTitleSubtitle}
-
 \newif\ifNextUiZhDateUserSet
 \def\NextUiZhDefaultDate{\today}%
 \ifx\@date\NextUiZhDefaultDate

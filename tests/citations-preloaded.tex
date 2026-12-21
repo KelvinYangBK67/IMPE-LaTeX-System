@@ -1,7 +1,10 @@
 % Regression: a preloaded biblatex style must not be overwritten by IMPE.
 \documentclass{impeart}
 \usepackage[backend=biber,style=numeric]{biblatex}
-\UseFeature{citations}
+\ifdefined\UseNextSystem\errmessage{Removed setup alias still defined}\fi
+\UseFeature{citations,headers}
+\UseTemplateSet{features={headers,citations}}
+\ifdefined\NextFeatureHeadersLoaded\else\errmessage{Headers not loaded}\fi
 \makeatletter
 \ifNextCitationBiblatexPreloaded\else
   \PackageError{citations-regression}{Preloaded biblatex was not detected}{}
