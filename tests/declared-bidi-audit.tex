@@ -5,25 +5,13 @@
 \newfontfamily\AuditFont[Script=Arabic]{Amiri-Regular.ttf}
 \newfontfamily\AuditNumberFont{Amiri-Regular.ttf}
 
-\ExplSyntaxOn
-\NewDocumentCommand \AuditOutsideLabel { }
-  {
-    \bool_if:NT \l__bidi_label_bool
-      {\PackageError{impe-audit}{Child~box~inherited~label~direction~state}{}}
-  }
-\NewDocumentCommand \AuditInsideLabel { }
-  {
-    \bool_if:NF \l__bidi_label_bool
-      {\PackageError{impe-audit}{Parent~label~lost~direction~state}{}}
-  }
-\ExplSyntaxOff
+% The PDF audit checks the child box and both surrounding shaped words.
 \newcommand\AuditBoxes[1]{%
   \begin{description}[font=\normalfont]
-    \item[\AuditInsideLabel {\AuditFont كَتَبَ}%
-      \mbox{\AuditOutsideLabel \hbox{\AuditOutsideLabel \LR{ChildLatin}}}%
-      {\AuditFont يَكْتُبُ}\AuditInsideLabel] #1Outer 中文。
-    \item[Left\hbox{\AuditOutsideLabel \mbox{\AuditOutsideLabel
-      \RL{\AuditFont كَتَبَ}}}Right] #1Inner 中文。
+    \item[{\AuditFont كَتَبَ}%
+      \mbox{\hbox{\LR{ChildLatin}}}%
+      {\AuditFont يَكْتُبُ}] #1Outer 中文。
+    \item[Left\hbox{\mbox{\RL{\AuditFont كَتَبَ}}}Right] #1Inner 中文。
     \item[PlainLabel] #1Next 中文。
   \end{description}%
 }

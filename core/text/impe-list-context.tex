@@ -1,7 +1,6 @@
 \RequirePackage{etoolbox}
 \makeatletter
 \ExplSyntaxOn
-\bool_new:N \l__bidi_label_bool
 \bool_new:N \l__impe_list_active_bool
 \bool_new:N \l__impe_list_rtl_bool
 \cs_new_protected:Npn \__impe_list_capture:
@@ -18,11 +17,6 @@
       {
         \IMPELabelBox
           {
-            \bool_set_true:N \l__bidi_label_bool
-            % Only this horizontal list owns the label's direction frame.
-            % The token registers are local to the label's TeX group.
-            \everyhbox\expandafter{\the\everyhbox\bool_set_false:N \l__bidi_label_bool}
-            \everyvbox\expandafter{\the\everyvbox\bool_set_false:N \l__bidi_label_bool}
             \bool_if:NTF \l__impe_list_rtl_bool
               {\textdir TRT~}
               {\textdir TLT~}

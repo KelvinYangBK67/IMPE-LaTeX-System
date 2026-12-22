@@ -77,10 +77,11 @@ def check_serials(page):
     rows = page_rows(page)
     for system, digits in DIGITS.items():
         translate = str.maketrans(DIGITS["Western"], digits)
+        # W4 keeps a common separator between like digits inside the number.
         for suffix, ltr, rtl in (
-            ("One", "1.2.", ".2.1"),
-            ("Two", "1.2.3.", ".3.2.1"),
-            ("Three", "12.34.", ".34.12"),
+            ("One", "1.2.", ".1.2"),
+            ("Two", "1.2.3.", ".1.2.3"),
+            ("Three", "12.34.", ".12.34"),
         ):
             marker = system + suffix
             actual = [row_text(chars) for _, chars in sorted(rows.items())
@@ -88,9 +89,9 @@ def check_serials(page):
             assert actual == [ltr.translate(translate) + marker,
                               marker + rtl.translate(translate)], actual
 
-    for side in ("Left", "Right"):
-        marker = "Inline" + side
-        assert row_text(row_for(rows, marker)[1]) == marker + "123١٢٣۱۲۳"
+    # AN and EN sequences separated by spaces resolve at distinct levels.
+    assert row_text(row_for(rows, "InlineLeft")[1]) == "InlineLeft123١٢٣۱۲۳"
+    assert row_text(row_for(rows, "InlineRight")[1]) == "۱۲۳١٢٣InlineRight123"
 
 
 def check_counter_refs(pdf, aux):
@@ -122,8 +123,11 @@ def check_counter_refs(pdf, aux):
 
                 ref_marker = prefix + "Ref" + item
                 ref_y, ref_chars = row_for(rows, ref_marker)
-                assert row_text(ref_chars) == ref_marker + number, ref_chars
-                ref_x = ref_chars[len(ref_marker)][0]
+                # Arabic-Indic digits retain AN after the Latin marker.
+                number_first = side == "Right" and system == "Arabic"
+                expected = number + ref_marker if number_first else ref_marker + number
+                assert row_text(ref_chars) == expected, ref_chars
+                ref_x = ref_chars[expected.index(number)][0]
                 hit, = [link for link in links if fitz.Point(ref_x, ref_y) in link["from"]]
                 assert pdf.xref_get_key(hit["xref"], "A/D") == ("string", dest), hit
                 target = destinations[dest]
