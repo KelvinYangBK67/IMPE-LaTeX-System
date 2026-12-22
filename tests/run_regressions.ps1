@@ -171,6 +171,7 @@ if ($PublicFonts) {
                 $familyFontSource = $examples["shanggu"]
             }
             # Exercise real glyphs in the mixed-direction and shortcut probes.
+            if ($familyId -in @("hindi", "sanskrit")) { $familyFontSource = $examples["sanskrit"] }
             if ($familyId -eq "hebrew") { $familyFontSource = (& $kpsewhich.Source "LibertinusSerif-Regular.otf").Trim() }
             if ($familyId -eq "arabic") { $familyFontSource = $examples["arabic"] }
             foreach ($fontName in $fontNames) {

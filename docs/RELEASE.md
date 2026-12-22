@@ -90,8 +90,10 @@ interface capabilities, without imposing a new engine version.
 IMPE routes logical nodes before unibidi-lua runs in pre_shaping_filter.
 The interface uses the TeX paragraph or box direction when supplied (normally
 LTR), falling back to first strong outside isolates when direction is unknown.
-Native direction nodes represent explicit embeddings. The interface removes
-formatting controls and leaves mirroring to HarfBuzz for harf/plug fonts.
+Native direction nodes represent explicit embeddings. After resolution IMPE removes remaining
+Bidi_Control glyphs before shaping. The interface's controls mode retains
+isolates and directional marks in version 1.1. Full removal would also
+discard ZWJ and ZWNJ. The interface leaves mirroring to HarfBuzz for harf/plug fonts.
 It mirrors other glyphs itself. After normal shaping and line breaking,
 resetlines runs in post_linebreak_filter.
 

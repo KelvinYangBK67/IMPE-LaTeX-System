@@ -28,6 +28,27 @@
     end
     install("pre_shaping_filter",bidi.reorder)
     luatexbase.declare_callback_rule("pre_shaping_filter","impe.route","before","unibidi-lua")
+    % unibidi-lua 1.1 resolves isolates and marks but leaves their glyphs.
+    % "full" would also discard BN characters needed for joining. Remove
+    % only Bidi_Control, after direction nodes exist and before shaping.
+    local controls = {
+      [0x061C]=true, [0x200E]=true, [0x200F]=true,
+      [0x202A]=true, [0x202B]=true, [0x202C]=true, [0x202D]=true, [0x202E]=true,
+      [0x2066]=true, [0x2067]=true, [0x2068]=true, [0x2069]=true
+    }
+    local direct=node.direct
+    local function strip_controls(head)
+      local list=direct.todirect(head)
+      local pending
+      for n in direct.traverse_glyph(list) do
+        if pending then list=direct.remove(list,pending,true) end
+        pending=controls[direct.getchar(n)] and n
+      end
+      if pending then list=direct.remove(list,pending,true) end
+      return direct.tonode(list)
+    end
+    luatexbase.add_to_callback("pre_shaping_filter",strip_controls,"impe.bidi.controls")
+    luatexbase.declare_callback_rule("pre_shaping_filter","unibidi-lua","before","impe.bidi.controls")
     install("post_linebreak_filter",bidi.resetlines)
   end
 }
