@@ -98,6 +98,26 @@ if ($PublicFonts) {
         }
     }
 
+    # Resolve real faces before staging any placeholders for routing probes.
+    # Manual examples require real script coverage from the pinned downloads
+    # or the corresponding local catalog files.
+    $sources = @{
+        "shanggu" = @("tests/build/NotoSerifCJKtc-Regular.otf", "assets/fonts/shanggu/ShangguSerif-Regular.ttf")
+        "arabic" = @((& $kpsewhich.Source "Amiri-Regular.ttf"))
+        "sanskrit" = @("tests/build/NotoSerifDevanagari.ttf", "assets/fonts/hindi/NotoSerifDevanagari-Regular.ttf")
+        "mongolian" = @("tests/build/NotoSansMongolian.ttf", "assets/fonts/mongolian/NotoSansMongolian-Regular.ttf")
+    }
+    $examples = @{}
+    foreach ($family in $sources.Keys) {
+        $face = $sources[$family] | Where-Object { $_ } | ForEach-Object {
+            if ([IO.Path]::IsPathRooted($_)) { $_ } else { Join-Path $RepoRoot $_ }
+        } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+        if (!$face) {
+            throw "Missing public manual font for $family. Check the CI font preparation step or local catalog. Candidates: $($sources[$family] -join ', ')"
+        }
+        $examples[$family] = $face
+    }
+
     $publicFontRoot = Join-Path $BuildRoot "public-fonts"
     $publicInputRoot = Join-Path $BuildRoot "public-input"
     New-Item -ItemType Directory -Force -Path $publicFontRoot, $publicInputRoot | Out-Null
@@ -148,14 +168,11 @@ if ($PublicFonts) {
             New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
             $familyFontSource = if ($familyId -eq "thai") { $publicThaiFontSource } else { $publicFontSource }
             if ($familyId -in @("shanggu", "japanese")) {
-                $familyFontSource = Join-Path $RepoRoot "tests/build/NotoSerifCJKtc-Regular.otf"
-                if (!(Test-Path $familyFontSource)) {
-                    $familyFontSource = Join-Path $RepoRoot "assets/fonts/shanggu/ShangguSerif-Regular.ttf"
-                }
+                $familyFontSource = $examples["shanggu"]
             }
             # Exercise real glyphs in the mixed-direction and shortcut probes.
             if ($familyId -eq "hebrew") { $familyFontSource = (& $kpsewhich.Source "LibertinusSerif-Regular.otf").Trim() }
-            if ($familyId -eq "arabic") { $familyFontSource = (& $kpsewhich.Source "Amiri-Regular.ttf").Trim() }
+            if ($familyId -eq "arabic") { $familyFontSource = $examples["arabic"] }
             foreach ($fontName in $fontNames) {
                 if ($familyId -eq "cmu") { $familyFontSource = (& $kpsewhich.Source $fontName).Trim() }
                 Copy-Item -LiteralPath $familyFontSource -Destination (Join-Path $targetDir $fontName) -Force
@@ -578,23 +595,8 @@ if ($legacyTexUses) {
 
 $manualPreviousTexInputs = $env:TEXINPUTS
 if ($PublicFonts) {
-    $examples = @{
-        "shanggu" = (Join-Path $RepoRoot "tests/build/NotoSerifCJKtc-Regular.otf")
-        "arabic" = (& $kpsewhich.Source "Amiri-Regular.ttf").Trim()
-        "sanskrit" = (Join-Path $RepoRoot "tests/build/NotoSerifDevanagari.ttf")
-        "mongolian" = (Join-Path $RepoRoot "tests/build/NotoSansMongolian.ttf")
-    }
     foreach ($family in $examples.Keys) {
         $face = $examples[$family]
-        if (-not (Test-Path -LiteralPath $face)) {
-            $face = if ($family -eq "sanskrit") {
-                Join-Path $RepoRoot "assets/fonts/hindi/NotoSerifDevanagari-Regular.ttf"
-            } elseif ($family -eq "shanggu") {
-                Join-Path $RepoRoot "assets/fonts/shanggu/ShangguSerif-Regular.ttf"
-            } elseif ($family -eq "mongolian") {
-                Join-Path $RepoRoot "assets/fonts/mongolian/NotoSansMongolian-Regular.ttf"
-            } else { throw "Missing manual font for $family" }
-        }
         foreach ($target in (Get-ChildItem (Join-Path $publicFontRoot $family) -File)) {
             Copy-Item -LiteralPath $face -Destination $target.FullName -Force
         }

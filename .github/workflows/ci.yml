@@ -69,9 +69,12 @@ jobs:
           }
           ./scripts/build_manual.ps1 -ListLanguages
 
-      - name: Prepare CJK test faces
+      # The always() regression step also needs these fonts if an earlier test fails.
+      - name: Prepare public regression fonts
         run: |
           python tests/fetch_noto.py --family NotoSerifCJKtc --output tests/build/NotoSerifCJKtc-Regular.otf
+          python tests/fetch_noto.py --family NotoSansMongolian --output tests/build/NotoSansMongolian.ttf
+          python tests/fetch_noto.py --family NotoSerifDevanagari --output tests/build/NotoSerifDevanagari.ttf
           python tests/prepare_cjk.py
 
       - name: Verify native multilingual ToUnicode in generated PDF
@@ -100,10 +103,8 @@ jobs:
           texlua tests/svg.lua
           texlua tests/font_contracts.lua
 
-      - name: Fetch pinned reference fonts
+      - name: Fetch pinned Egyptian and Khitan fonts
         run: |
-          python tests/fetch_noto.py --family NotoSansMongolian --output tests/build/NotoSansMongolian.ttf
-          python tests/fetch_noto.py --family NotoSerifDevanagari --output tests/build/NotoSerifDevanagari.ttf
           python tests/fetch_khitan.py --output assets/fonts/khitan_small/NotoSerifKhitanSmallScript-Regular.ttf
           python tests/fetch_noto.py --output assets/fonts/egyptian/NotoSansEgyptianHieroglyphs-Regular.ttf
 
