@@ -1060,40 +1060,6 @@
       }
   }
 
-% Legacy preset -> Unicode profile: old names stay valid, including
-% sanskrit, hindi, sim, syriac_eastern, and the old local/global option.
-% The registry loader remains the compatibility backend of the dispatcher:
-% rewriting its routing would change old PDFs.
-\cs_new_protected:Npn \__writing_legacy_preset:nn #1#2
-  {
-    \prop_if_in:NnTF \g__font_family_default_prop {#1}
-      {
-        \tl_if_blank:nTF {#2}
-          { \__font_family_use_default:n {#1} }
-          { \__font_family_use_loader:nn {#1} {#2} }
-      }
-      {
-        % A new resource alias is a convenient UseFont preset as well.
-        \prop_get:NnNTF \g__writing_legacy_profile_prop {#1} \l_tmpa_tl
-          {
-            \tl_if_blank:nTF {#2}
-              {
-                \tl_set:NV \l__writing_profile_tl \l_tmpa_tl
-                \tl_set:Nn \l__writing_options_tl {#1}
-                \__writing_apply:
-              }
-              {
-                \PackageError{impe-writing}
-                  {New~font~aliases~do~not~support~legacy~scope~overrides}
-                  {Use~a~legacy~preset~for~[local|global],~or~select~a~font~in~UseWriting.}
-              }
-          }
-          {
-            \PackageError{impe-writing}{Unknown~font~preset~'#1'}
-              {Select~a~registered~legacy~preset~or~new~font~alias.}
-          }
-      }
-  }
 \NewDocumentCommand \UseWriting { m }
   { \__writing_parse:n {#1} }
 \ExplSyntaxOff

@@ -3,7 +3,7 @@
 [繁體中文](FONTS-zh.md)
 
 The four classes use Libertinus for Latin text. Chinese mode adds Shanggu
-with LXGW WenKai TC emphasis and WenJin fallback. Math settings are unchanged. Put `\UseFont{cmu}[global]`
+with LXGW WenKai TC emphasis and WenJin fallback. Math settings are unchanged. Put `\UseFont{cmu}`
 before other global choices to restore 1.1.5 Latin text. Full bundles the
 defaults. For Core install TeX Live libertinus-fonts and, for Chinese,
 put Shanggu and [WenKai TC Regular and Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530)
@@ -51,10 +51,10 @@ change the Writing Profile. The release provides 69 curated profiles,
 \DeclareWriting{name}{config} only saves the configuration. \Font{name}[overrides]{text}
 and \Writing{config}{text} force one local font/renderer throughout the supplied
 text and need no earlier \UseWriting or \UseFont call.
-Use \UseFont{preset}[local|global] to retain the existing preset loading model.
+Use \UseFont{preset} for automatic routing. Local shortcuts need no activation.
 The existing shorthand commands (\SA, \JP, \MOv, etc.) remain supported.
 
-**Only CJK** participates in automatic glyph-miss fallback. The IMPE backend
+Overlapping routes try eligible fonts in declaration order. CJK also has a broader fallback pool. The IMPE backend
 checks a missing character in explicitly available faces according to the
 Serif/Sans × Regular/Bold × Upright/Italic (2×2×2) Style Matrix. It first
 tries the active font resource's ranked faces, then registered fonts with the
@@ -172,7 +172,6 @@ behavior:
 ```tex
 \FontRegisterFamily{
   id = test,
-  defaultmode = local,
   local = {
     command = TEST,
     name = test_local,
@@ -266,7 +265,6 @@ An ordinary local entry looks like:
 ```tex
 \FontRegisterFamily{
   id = hebrew,
-  defaultmode = local,
   local = {
     command = HE,
     name = hebrew_local,
@@ -319,7 +317,7 @@ Automatic family-loading example:
 Deliberate global override:
 
 ```tex
-\UseFont{libertinus}[global]
+\UseFont{libertinus}
 ```
 
 This means:
@@ -327,75 +325,70 @@ This means:
 - mode-free `fonts = {...}` follows each family's registered behavior
 - `cmu` and `shanggu` apply their registered global behavior
 - `hebrew` and `arabic` define their registered local commands
-- an explicit `[global]` mode deliberately overrides that behavior
 
 ## Registered Families
 
-The current catalog registers the following families. `fonts = {...}` follows
-each family's registered automatic behavior; `\UseFont{...}[global]` is an
-explicit request for global bindings; a family lacking a global definition
-reports an error.
 
-| Family id | Local command | Default mode | Global available | Notes |
-|---|---|---|---|---|
-| `cmu` | `-` | `global` | yes | CMU Latin family; global binding |
-| `noto` | `NOT` | `local` | yes | Noto Latin family |
-| `times` | `TIM` | `local` | yes | Windows Times/Arial/Consolas bundle |
-| `gentium` | `GEN` | `local` | yes | Gentium Plus Latin family |
-| `charis` | `CHA` | `local` | yes | Charis SIL Latin family |
-| `libertinus` | `LIB` | `local` | yes | TeX Live Libertinus Serif/Sans/Mono family |
-| `mlmodern` | `MLM` | `local` | no | MLModern legacy package route; math follows through the `math` feature |
-| `anatolian` | `CA` | `local` | no | Carian |
-| `coptic` | `CO` | `local` | no | Coptic |
-| `bopomofo` | `ZY` | `local` | no | Bopomofo / Zhuyin |
-| `cuneiform` | `CU` | `local` | no | Cuneiform |
-| `glagolitic` | `GL` | `local` | no | Glagolitic |
-| `italic` | `OI` | `local` | no | Old Italic |
-| `hungarian` | `OH` | `local` | no | Old Hungarian |
-| `runic` | `RU` | `local` | no | Runic |
-| `armenian` | `HY` | `local` | no | Armenian |
-| `hindi` | `HI` | `local` | yes | Hindi; global applies to Devanagari Unicode blocks with Hindi line-breaking behavior |
-| `sanskrit` | `SA` | `local` | yes | Sanskrit; global applies only to Devanagari and Vedic Unicode blocks |
-| `devanagari` | `DEV` | `local` | no | Devanagari generic family |
-| `tamil` | `TA` | `local` | no | Tamil |
-| `brahmi` | `BR` | `local` | no | Brahmi |
-| `georgian` | `KA` | `local` | no | Georgian |
-| `tibetan` | `TI` | `local` | yes | Tibetan; global applies only to the Tibetan Unicode block |
-| `arabic` | `AR` | `local` | no | Arabic |
-| `urdu` | `UR` | `local` | no | Urdu |
-| `aramaic` | `IA` | `local` | no | Imperial Aramaic |
-| `nabataean` | `NB` | `local` | no | Nabataean |
-| `hebrew` | `HE` | `local` | no | Hebrew |
-| `syriac` | `SY` | `local` | no | Syriac |
-| `syriac_eastern` | `SYE` | `local` | no | Eastern Syriac |
-| `kharosthi` | `KH` | `local` | no | Kharosthi |
-| `khitan_small` | `KHS` | `local` | no | Khitan Small Script |
-| `pahlavi_parthian` | `PAR` | `local` | no | Inscriptional Parthian |
-| `pahlavi_inscriptional` | `PAH` | `local` | no | Inscriptional Pahlavi |
-| `pahlavi_psalter` | `PSP` | `local` | no | Psalter Pahlavi |
-| `avestan` | `AV` | `local` | no | Avestan |
-| `manichaean` | `MA` | `local` | no | Manichaean |
-| `phoenician` | `PH` | `local` | no | Phoenician |
-| `samaritan` | `SM` | `local` | no | Samaritan |
-| `sogdian` | `SG` | `local` | no | Sogdian |
-| `sogdian_old` | `SGO` | `local` | no | Old Sogdian |
-| `chinese_simplified` | `SC` | `local` | no | Simplified Chinese |
-| `chinese_traditional` | `TC` | `local` | no | Traditional Chinese |
-| `japanese` | `JP` | `local` | yes | Japanese; global uses the IMPE CJK font channels |
-| `wenjin` | `WJ` | `local` | yes | WenJin Mincho with P0 primary and P2/P3 IMPE fallback |
-| `shanggu` | `-` | `global` | yes | Global CJK family for Han text |
-| `sim` | `-` | `global` | yes | Windows CJK family |
-| `korean` | `KR` | `local` | no | Korean |
-| `tangut` | `TG` | `local` | no | Tangut |
-| `mongolian` | `MO` | `local` | no | Mongolian |
-| `mongolian_baiti` | `MOb` | `local` | no | Mongolian Baiti |
-| `manchu` | `MC` | `local` | no | Manchu |
-| `segoe` | `SEG` | `local` | no | Segoe UI Historic |
-| `thai` | `TH` | `local` | no | Thai |
-| `turkic` | `OT` | `local` | no | Old Turkic |
-| `uyghur` | `UY` | `local` | no | Old Uyghur |
-| `vietnamese_quocngu` | `VI` | `local` | no | Vietnamese Quoc Ngu |
-| `vietnamese_hannom` | `HN` | `local` | no | Vietnamese Han-Nom |
+| Family id | Local command | Global available | Notes |
+|---|---|---|---|
+| `cmu` | `-` | yes | CMU Latin family; global binding |
+| `noto` | `NOT` | yes | Noto Latin family |
+| `times` | `TIM` | yes | Windows Times/Arial/Consolas bundle |
+| `gentium` | `GEN` | yes | Gentium Plus Latin family |
+| `charis` | `CHA` | yes | Charis SIL Latin family |
+| `libertinus` | `LIB` | yes | TeX Live Libertinus Serif/Sans/Mono family |
+| `mlmodern` | `MLM` | no | MLModern legacy package route; math follows through the `math` feature |
+| `anatolian` | `CA` | no | Carian |
+| `coptic` | `CO` | no | Coptic |
+| `bopomofo` | `ZY` | no | Bopomofo / Zhuyin |
+| `cuneiform` | `CU` | no | Cuneiform |
+| `glagolitic` | `GL` | no | Glagolitic |
+| `italic` | `OI` | no | Old Italic |
+| `hungarian` | `OH` | no | Old Hungarian |
+| `runic` | `RU` | no | Runic |
+| `armenian` | `HY` | no | Armenian |
+| `hindi` | `HI` | yes | Hindi; global applies to Devanagari Unicode blocks with Hindi line-breaking behavior |
+| `sanskrit` | `SA` | yes | Sanskrit; global applies only to Devanagari and Vedic Unicode blocks |
+| `devanagari` | `DEV` | no | Devanagari generic family |
+| `tamil` | `TA` | no | Tamil |
+| `brahmi` | `BR` | no | Brahmi |
+| `georgian` | `KA` | no | Georgian |
+| `tibetan` | `TI` | yes | Tibetan; global applies only to the Tibetan Unicode block |
+| `arabic` | `AR` | no | Arabic |
+| `urdu` | `UR` | no | Urdu |
+| `aramaic` | `IA` | no | Imperial Aramaic |
+| `nabataean` | `NB` | no | Nabataean |
+| `hebrew` | `HE` | no | Hebrew |
+| `syriac` | `SY` | no | Syriac |
+| `syriac_eastern` | `SYE` | no | Eastern Syriac |
+| `kharosthi` | `KH` | no | Kharosthi |
+| `khitan_small` | `KHS` | no | Khitan Small Script |
+| `pahlavi_parthian` | `PAR` | no | Inscriptional Parthian |
+| `pahlavi_inscriptional` | `PAH` | no | Inscriptional Pahlavi |
+| `pahlavi_psalter` | `PSP` | no | Psalter Pahlavi |
+| `avestan` | `AV` | no | Avestan |
+| `manichaean` | `MA` | no | Manichaean |
+| `phoenician` | `PH` | no | Phoenician |
+| `samaritan` | `SM` | no | Samaritan |
+| `sogdian` | `SG` | no | Sogdian |
+| `sogdian_old` | `SGO` | no | Old Sogdian |
+| `chinese_simplified` | `SC` | no | Simplified Chinese |
+| `chinese_traditional` | `TC` | no | Traditional Chinese |
+| `japanese` | `JP` | yes | Japanese; global uses the IMPE CJK font channels |
+| `wenjin` | `WJ` | yes | WenJin Mincho with P0 primary and P2/P3 IMPE fallback |
+| `shanggu` | `-` | yes | Global CJK family for Han text |
+| `sim` | `-` | yes | Windows CJK family |
+| `korean` | `KR` | no | Korean |
+| `tangut` | `TG` | no | Tangut |
+| `mongolian` | `MO` | no | Mongolian |
+| `mongolian_baiti` | `MOb` | no | Mongolian Baiti |
+| `manchu` | `MC` | no | Manchu |
+| `segoe` | `SEG` | no | Segoe UI Historic |
+| `thai` | `TH` | no | Thai |
+| `turkic` | `OT` | no | Old Turkic |
+| `uyghur` | `UY` | no | Old Uyghur |
+| `vietnamese_quocngu` | `VI` | no | Vietnamese Quoc Ngu |
+| `vietnamese_hannom` | `HN` | no | Vietnamese Han-Nom |
 
 For the current Arabic-script split:
 - `arabic` uses Naskh for regular/bold, Ruqaa for italic/bolditalic, Noto Sans Arabic for `sans` / `sansbold`, and Noto Kufi Arabic for `sansitalic` / `sansbolditalic`.

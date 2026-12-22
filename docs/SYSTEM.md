@@ -109,12 +109,9 @@ Equivalent focused commands include:
 \UseFeature{headers,hyperlinks}
 \UseFont{libertinus}
 \UseFont{arabic,tibetan}
-\UseFont{arabic,tibetan}[local]
-\UseFont{libertinus}[global]
 ```
 
-The default calls to `\UseFont` and the `fonts` key follow each
-family's registered behavior. Use `[local]` or `[global]` for explicit overrides.
+Use \Font{arabic}{...} for a local passage. The fonts key and \UseFont share activation order.
 
 ## Wrapper Defaults
 

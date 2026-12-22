@@ -11,7 +11,7 @@ for name, preamble in (
     ("article", r"\documentclass{article}"),
     ("fontspec", r"\documentclass{article}\usepackage{fontspec}\setmainfont{LibertinusSerif-Regular.otf}"),
     ("impe", r"\documentclass{impeart}"),
-    ("override", r"\documentclass{impeart}\UseFont{cmu}[global]"),
+    ("override", r"\documentclass{impeart}\UseFont{cmu}"),
 ):
     source = out / (name + ".tex")
     source.write_text(preamble + r"\begin{document}Hello.\end{document}")

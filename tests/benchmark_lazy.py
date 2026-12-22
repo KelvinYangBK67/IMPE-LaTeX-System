@@ -16,7 +16,7 @@ def workloads(out):
     scripts = "arabic hebrew sanskrit tibetan mongolian egyptian khitan_small cuneiform thai armenian".split()
     local = ["noto", "times", "gentium", "charis", "libertinus", "mlmodern"]
     scripts += [x for x in ids if x not in scripts + local + ["cmu", "sim"]]
-    all_fonts = (r"\UseFont{%s}\UseFont{%s}[local]" %
+    all_fonts = (r"\UseFont{%s}\UseFont{%s}" %
                  (",".join(scripts), ",".join(local)))
     features = r"\UseFeature{math,tables,image,drawing,glyphs,headers,index,citations,hyperlinks}"
     setups = [
@@ -30,7 +30,7 @@ def workloads(out):
     for name, setup in zip("ABCDEFGHIJ", setups):
         cls = "{article}" if name in "AB" else ("[lang=zh]{impeart}" if name == "J" else "{impeart}")
         yield name, cls, setup, "Hello world."
-    yield "styles", "{impeart}", r"\UseFont{noto}[local]", (
+    yield "styles", "{impeart}", r"\UseFont{noto}", (
         r"\Font{noto}{A \textbf{B} \textit{C} \textsf{D} \texttt{E}} " * 120)
     for name, setup, body in cases(out):
         yield name, "{impeart}", setup, body

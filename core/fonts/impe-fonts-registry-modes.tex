@@ -1,8 +1,4 @@
-% Font family registry with on-demand local/global loading.
-% Public interface:
-%   \FontRegisterFamily{ id=..., local={...}, global={...}, ... }
-%   \UseFont{id}[local|global]
-
+% Font family resources and automatic routing.
 \RequirePackage{expl3}
 \RequirePackage{xparse}
 
@@ -10,7 +6,7 @@
 
 \prop_new:N \g__font_family_local_prop
 \prop_new:N \g__font_family_global_prop
-\prop_new:N \g__font_family_default_prop
+\prop_new:N \g__font_family_registered_prop
 \prop_new:N \g__font_family_loaded_prop
 \prop_new:N \g__font_family_loaded_default_prop
 \prop_new:N \g__font_family_command_prop
@@ -21,13 +17,11 @@
 \prop_new:N \g__font_range_key_owner_prop
 \prop_new:N \g__font_range_key_origin_prop
 \bool_new:N \l__font_family_range_key_take_bool
-\bool_new:N \l__font_family_has_range_bool
 \prop_new:N \g__font_range_key_chain_prop
 
 \tl_new:N \l__font_family_id_tl
 \tl_new:N \l__font_family_local_tl
 \tl_new:N \l__font_family_global_tl
-\tl_new:N \l__font_family_default_mode_tl
 \tl_new:N \l__font_family_range_profile_tl
 \tl_new:N \l__font_family_global_route_tl
 \tl_new:N \l__font_family_owned_range_keys_tl
@@ -39,7 +33,6 @@
     \tl_clear:N \l__font_family_id_tl
     \tl_clear:N \l__font_family_local_tl
     \tl_clear:N \l__font_family_global_tl
-    \tl_clear:N \l__font_family_default_mode_tl
     \tl_clear:N \l__font_family_range_profile_tl
     \tl_clear:N \l__font_family_global_route_tl
     \tl_clear:N \l__font_family_flat_decl_tl
@@ -56,7 +49,6 @@
     id           .tl_set:N = \l__font_family_id_tl,
     local        .tl_set:N = \l__font_family_local_tl,
     global       .tl_set:N = \l__font_family_global_tl,
-    defaultmode  .tl_set:N = \l__font_family_default_mode_tl,
     rangeprofile .tl_set:N = \l__font_family_range_profile_tl,
     globalroute  .tl_set:N = \l__font_family_global_route_tl,
     command      .code:n = { \__font_family_flat_append:nn { command } {#1} },
@@ -94,7 +86,6 @@
     specialbuilder .code:n = { \__font_family_flat_append:nn { specialbuilder } {#1} },
   }
 
-\cs_new_protected:Npn \__font_family_validate_mode:n #1 { }
 
 \NewDocumentCommand{\DeclareUnicodeBlock}{mmm}
   { \__font_declare_unicode_block:nnn {#1} {#2} {#3} }
@@ -124,14 +115,7 @@
       }
       { }
 
-    \tl_if_blank:VTF \l__font_family_default_mode_tl
-      { \tl_set:Nn \l__font_family_default_mode_tl { local } }
-      { }
-
-    \__font_family_validate_mode:n { \tl_use:N \l__font_family_default_mode_tl }
-
-    \prop_put:NVV \g__font_family_default_prop \l__font_family_id_tl \l__font_family_default_mode_tl
-
+    \prop_put:NVn \g__font_family_registered_prop \l__font_family_id_tl {}
     \tl_if_blank:VTF \l__font_family_local_tl
       {
         \tl_if_blank:VF \l__font_family_flat_decl_tl
@@ -185,11 +169,7 @@
         \tl_set:Nx \l_tmpb_tl { scope = #2, familyid = #1, \exp_not:n {#3} }
         \exp_args:NV \FontDeclare \l_tmpb_tl
         \str_if_eq:nnT {#2} {local}
-          {
-            \prop_put:NnV \g__font_family_command_prop {#1} \l__font_command_tl
-            \cs_if_exist:NT \__writing_wrap_legacy_local:n
-              { \__writing_wrap_legacy_local:n {#1} }
-          }
+          { \prop_put:NnV \g__font_family_command_prop {#1} \l__font_command_tl }
         \prop_put:Nnn \g__font_family_loaded_prop { #1 / #2 } { loaded }
         \str_if_eq:nnT {#2} {global}
           {
@@ -203,7 +183,6 @@
   }
 
 \cs_generate_variant:Nn \__font_family_use_declaration:nnn { nnV }
-\cs_generate_variant:Nn \__font_family_use_loader:nn { nV }
 
 \cs_new_protected:Npn \__font_family_append_range_chain:nn #1#2
   {
@@ -225,12 +204,6 @@
   {
     \tl_if_blank:nF {#2}
       {
-        % A registered range remains valid even when a prior owner wins.
-        \prop_get:NnNT \g__font_range_key_blocks_prop {#2} \l_tmpa_tl
-          {
-            \tl_if_blank:VF \l_tmpa_tl
-              { \bool_set_true:N \l__font_family_has_range_bool }
-          }
         \__font_family_append_range_chain:nn {#1} {#2}
         \bool_set_false:N \l__font_family_range_key_take_bool
         \prop_if_in:NnTF \g__font_range_key_owner_prop {#2}
@@ -249,15 +222,16 @@
             \bool_if:NTF \g__font_registering_defaults_bool
               { \prop_gput:Nnn \g__font_range_key_origin_prop {#2} {default} }
               { \prop_gput:Nnn \g__font_range_key_origin_prop {#2} {user} }
-            \tl_if_blank:VTF \l__font_family_owned_range_keys_tl
-              { \tl_set:Nn \l__font_family_owned_range_keys_tl {#2} }
-              { \tl_put_right:Nn \l__font_family_owned_range_keys_tl { , #2 } }
-            \prop_get:NnNT \g__font_range_key_blocks_prop {#2} \l_tmpa_tl
-              {
-                \tl_if_blank:VTF \l__font_family_owned_unicode_blocks_tl
-                  { \tl_set:NV \l__font_family_owned_unicode_blocks_tl \l_tmpa_tl }
-                  { \tl_put_right:Nx \l__font_family_owned_unicode_blocks_tl { , \exp_not:V \l_tmpa_tl } }
-              }
+          }
+        % Later candidates still need their ranges for glyph fallback.
+        \tl_if_blank:VTF \l__font_family_owned_range_keys_tl
+          { \tl_set:Nn \l__font_family_owned_range_keys_tl {#2} }
+          { \tl_put_right:Nn \l__font_family_owned_range_keys_tl { , #2 } }
+        \prop_get:NnNT \g__font_range_key_blocks_prop {#2} \l_tmpa_tl
+          {
+            \tl_if_blank:VTF \l__font_family_owned_unicode_blocks_tl
+              { \tl_set:NV \l__font_family_owned_unicode_blocks_tl \l_tmpa_tl }
+              { \tl_put_right:Nx \l__font_family_owned_unicode_blocks_tl { , \exp_not:V \l_tmpa_tl } }
           }
       }
   }
@@ -287,50 +261,8 @@
       }
   }
 
-\cs_new_protected:Npn \__font_family_use_range_key_global:nn #1#2
-  {
-    \prop_if_in:NnF \g__font_range_key_owner_prop {#2}
-      {
-        \__font_family_append_range_chain:nn {#1} {#2}
-        \prop_gput:Nnn \g__font_range_key_owner_prop {#2} {#1}
-        \bool_if:NTF \g__font_registering_defaults_bool
-          { \prop_gput:Nnn \g__font_range_key_origin_prop {#2} {default} }
-          { \prop_gput:Nnn \g__font_range_key_origin_prop {#2} {user} }
-        \prop_get:NnNT \g__font_range_key_blocks_prop {#2} \l_tmpa_tl
-          {
-            \prop_if_in:NnF \g__font_family_loaded_prop { #1 / auto-range / #2 }
-              {
-                \prop_get:NnNTF \g__font_family_global_prop {#1} \l_tmpb_tl
-                  {
-                    \tl_set:Nx \l_tmpc_tl
-                      {
-                        scope = global, familyid = #1,
-                        \exp_not:V \l_tmpb_tl
-                        , unicodeblocks = { \exp_not:V \l_tmpa_tl }
-                      }
-                    \exp_args:NV \FontDeclare \l_tmpc_tl
-                    \prop_put:Nnn \g__font_family_loaded_prop { #1 / auto-range / #2 } { loaded }
-                  }
-                  {
-                    \PackageWarning{font-family-registry}
-                      {Family~`#1'~cannot~provide~range~`#2'~because~it~has~no~global~declaration}
-                  }
-              }
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__font_family_apply_auto_companions:n #1
-  {
-    \str_if_eq:nnT {#1} { tangut }
-      {
-        \__font_family_use_range_key_global:nn { shanggu } { cjk-punctuation }
-      }
-  }
-
 \cs_new_protected:Npn \__font_family_use_auto_global:n #1
   {
-    \bool_set_false:N \l__font_family_has_range_bool
     \prop_get:NnNTF \g__font_family_global_route_prop {#1} \l_tmpa_tl
       { }
       { \tl_set:Nn \l_tmpa_tl { fontspec-range } }
@@ -375,95 +307,64 @@
       }
   }
 
-\cs_new_protected:Npn \__font_family_use_auto:n #1
+% Build private renderers so a package owning a short name remains intact.
+\keys_define:nn {font/shortcut}
   {
-    \prop_if_in:NnTF \g__font_family_default_prop {#1}
-      {
-        \prop_if_in:NnT \g__font_family_local_prop {#1}
-          {
-            \prop_get:NnN \g__font_family_local_prop {#1} \l_tmpa_tl
-            \__font_family_use_declaration:nnV {#1} { local } \l_tmpa_tl
-          }
-        \prop_get:NnN \g__font_family_default_prop {#1} \l_tmpa_tl
-        \str_if_eq:VnT \l_tmpa_tl { global }
-          {
-            \prop_if_in:NnT \g__font_family_global_prop {#1}
-              {
-                \prop_get:NnN \g__font_family_global_prop {#1} \l_tmpb_tl
-                \__font_family_use_declaration:nnV {#1} { global } \l_tmpb_tl
-              }
-          }
-        \__font_family_use_auto_global:n {#1}
-        \tl_if_blank:VT \l__font_family_owned_unicode_blocks_tl
-          {
-            \str_if_eq:VnF \l_tmpa_tl { global }
-              {
-                \prop_if_in:NnT \g__font_family_global_prop {#1}
-                  {
-                    \prop_get:NnN \g__font_family_global_prop {#1} \l_tmpb_tl
-                    \__font_family_use_declaration:nnV {#1} { global } \l_tmpb_tl
-                  }
-              }
-          }
-      }
-      {
-        \PackageError{font-family-registry}
-          {Unknown~font~family~id}
-          {Register~family~`#1'~with~\string\FontRegisterFamily\ first.}
-      }
+    command .tl_set:N = \l__font_command_tl,
+    layout .tl_set:N = \l__font_layout_tl,
   }
-
-\cs_new_protected:Npn \__font_family_use_loader:nn #1#2
+\cs_new_protected:Npn \__font_shortcut:nn #1#2
   {
-    \str_if_eq:nnTF {#2} { local }
+    \cs_if_exist:cF {#2}
+      { \exp_args:Nc \NewDocumentCommand {#2} {+m} { \Font{#1}{##1} } }
+    \str_if_eq:VnT \l__font_layout_tl {vertical}
       {
-        \prop_if_in:NnTF \g__font_family_local_prop {#1}
+        \cs_if_exist:cF {#2v}
           {
-            \prop_get:NnN \g__font_family_local_prop {#1} \l_tmpa_tl
-            \__font_family_use_declaration:nnV {#1} { local } \l_tmpa_tl
-          }
-          {
-            \PackageError{font-family-registry}
-              {Unknown~font~family~mode}
-              {Family~`#1'~does~not~provide~mode~`local'.}
-          }
-      }
-      {
-        \str_if_eq:nnTF {#2} { global }
-          {
-            \prop_if_in:NnTF \g__font_family_global_prop {#1}
-              {
-                \prop_get:NnN \g__font_family_global_prop {#1} \l_tmpa_tl
-                \__font_family_use_declaration:nnV {#1} { global } \l_tmpa_tl
-              }
-              {
-                \prop_if_in:NnTF \g__font_family_default_prop {#1}
-                  {
-                    \__font_family_use_auto_global:n {#1}
-                    \bool_if:NF \l__font_family_has_range_bool
-                      {
-                        \PackageError{font-family-registry}
-                          {Font~family~has~no~global~mode}
-                          {Family~`#1'~does~not~provide~a~global~block~or~rangeprofile.}
-                      }
-                  }
-                  {
-                    \PackageError{font-family-registry}
-                      {Unknown~font~family~id}
-                      {Register~family~`#1'~with~\string\FontRegisterFamily\ first.}
-                  }
-              }
-          }
-          {
-            \PackageError{font-family-registry}
-              {Unknown~font~family~mode}
-              {Use~local~or~global.}
+            \exp_args:Nc \NewDocumentCommand {#2v} {O{0pt} m}
+              { \Font{#1}[writing=vertical,vertical-offset={##1}]{##2} }
           }
       }
   }
+\cs_new_protected:Npn \__font_read_shortcut:nn #1#2
+  {
+    \tl_clear:N \l__font_command_tl
+    \tl_clear:N \l__font_layout_tl
+    \keys_set_known:nnN {font/shortcut} {#2} \l_tmpa_tl
+    \tl_if_blank:VF \l__font_command_tl
+      { \exp_args:NnV \__font_shortcut:nn {#1} \l__font_command_tl }
+  }
+% Let packages loaded later in the preamble claim their commands first.
+\AddToHook{begindocument/end}
+  { \prop_map_function:NN \g__font_family_local_prop \__font_read_shortcut:nn }
 
-\cs_new_protected:Npn \__font_family_use_default:n #1
-  { \__font_family_use_auto:n {#1} }
+\cs_new_protected:Npn \__font_load_local:n #1
+  {
+    \prop_if_in:NnF \g__font_family_loaded_prop {#1/local}
+      {
+        \prop_get:NnNT \g__font_family_local_prop {#1} \l_tmpb_tl
+          {
+            \exp_args:NnV \__font_read_shortcut:nn {#1} \l_tmpb_tl
+            \tl_put_right:Nx \l_tmpb_tl { ,command=__writing_raw_\l__font_command_tl }
+            \__font_family_use_declaration:nnV {#1}{local} \l_tmpb_tl
+          }
+      }
+  }
+\cs_new_protected:Npn \__font_activate:n #1
+  {
+    \__font_load_local:n {#1}
+    \__font_family_use_auto_global:n {#1}
+    \tl_if_blank:VT \l__font_family_owned_unicode_blocks_tl
+      {
+        \prop_get:NnNT \g__font_family_global_prop {#1} \l_tmpb_tl
+          { \__font_family_use_declaration:nnV {#1}{global} \l_tmpb_tl }
+      }
+    \str_case:nn {#1}
+      {
+        {egyptian}{\directlua{impe.activate_special("egyptian_local")}}
+        {khitan_small}{\directlua{impe.activate_special("khitan_small_local")}}
+      }
+  }
 
 \cs_new_protected:Npn \NextFontFamilyLoadedTF #1#2#3
   {
@@ -480,30 +381,10 @@
       }
   }
 
-\cs_new_protected:Npn \__font_use_one:nn #1#2
+\NewDocumentCommand{\UseFont}{m}
   {
-    % Legacy fallback works before the new writing engine has been loaded.
-    % Thereafter both public APIs dispatch through its single preset entry.
-    \cs_if_exist:NTF \__writing_legacy_preset:nn
-      { \__writing_legacy_preset:nn {#1} {#2} }
-      {
-        \tl_if_blank:nTF {#2}
-          { \__font_family_use_default:n {#1} }
-          { \__font_family_use_loader:nn {#1} {#2} }
-      }
+    \exp_args:Ne \clist_map_inline:nn {#1} { \__font_use_one:n {##1} }
+    \peek_regex_remove_once:nT { \[ (local|global) \] }
+      { \PackageError{impe-writing}{Removed~UseFont~scope}{Use~Font~for~local~text~or~omit~the~scope.} }
   }
-
-\NewDocumentCommand{\UseFont}{m O{}}
-  { \exp_args:Ne \clist_map_inline:nn {#1} { \__font_use_one:nn {##1} {#2} } }
-
-% Dispatch through the registered public command, including special builders.
-% No fontspec shortcut: this is the same local override/behavior path as HI, SA,
-% CHA, etc. UseFont keeps its activation semantics.
-\NewDocumentCommand{\Font}{m +m}
-  {
-    \__font_family_use_loader:nn {#1} {local}
-    \prop_get:NnNT \g__font_family_command_prop {#1} \l_tmpa_tl
-      { \use:c { \l_tmpa_tl } {#2} }
-  }
-
 \ExplSyntaxOff

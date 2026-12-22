@@ -3,7 +3,7 @@
 [English](FONTS.md)
 
 四個類別的西文文字預設使用 Libertinus，中文模式另用尙古，斜體使用霞鶩文楷 TC。
-數學字體配置不變。要恢復 1.1.5 的西文字體，請先宣告 `\UseFont{cmu}[global]`。
+數學字體配置不變。要恢復 1.1.5 的西文字體，請先宣告 `\UseFont{cmu}`。
 Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文文件另需
 在字體根目錄的 shanggu/ 安裝尙古與[文楷 TC Regular 和 Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530)，
 在 wenjin/ 安裝[文津 TTF P0、P2、P3](https://github.com/takushun-wu/WenJinMincho/releases/tag/v2.010)，或選用其他中文字體。
@@ -43,10 +43,10 @@ Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文�
 \DeclareWriting{名稱}{設定} 只保存設定，不立即修改字體。
 \Font{名稱}[覆寫]{內容} 與 \Writing{設定}{內容} 在參數內強制選擇一個
 局部字體／Renderer，無需先呼叫 \UseFont 或 \UseWriting。
-\UseFont{preset}[local|global] 仍維持原有載入模型，
+以 \UseFont{preset} 啟用自動路由。局部命令無需預先啟用。
 \SA、\JP、\MOv 等舊捷徑也繼續相容。
 
-**自動缺字備援只限 CJK。** IMPE 以 Serif/Sans × Regular/Bold ×
+相同範圍內的候選字體依宣告順序備援。CJK 另有跨字體備援。 IMPE 以 Serif/Sans × Regular/Bold ×
 Upright/Italic 的 2×2×2 矩陣按逐字字形覆蓋選擇：
 先找目前字體資源中實際存在的其他字體樣式，再找相同書寫系統設定檔，
 中文、日文與韓文分別備援。字體樣式存在但缺少該字時繼續尋找；
@@ -155,7 +155,6 @@ core/fonts/impe-fonts-system.tex
 ```tex
 \FontRegisterFamily{
   id = test,
-  defaultmode = local,
   local = {
     command = TEST,
     name = test_local,
@@ -235,7 +234,6 @@ catalog/impe-fonts-catalog.tex
 ```tex
 \FontRegisterFamily{
   id = hebrew,
-  defaultmode = local,
   local = {
     command = HE,
     name = hebrew_local,
@@ -284,7 +282,7 @@ Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使�
 明確指定全域模式的例子：
 
 ```tex
-\UseFont{libertinus}[global]
+\UseFont{libertinus}
 ```
 
 這代表：
@@ -292,74 +290,70 @@ Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使�
 - 省略 mode 的 `fonts = {...}` 會依每個字族的註冊行為載入
 - `cmu` 與 `shanggu` 會採用其註冊的 global 行為
 - `hebrew` 與 `arabic` 會建立其註冊的 local 命令
-- 明確的 `[global]` mode 會刻意覆寫註冊行為
 
 ## 已註冊字族
 
-目前 catalog 中已註冊的字族如下。`fonts = {...}` 會依各字族註冊的
-自動行為載入；`\UseFont{...}[global]` 是明確的 global 綁定要求，字族
-沒有 global 定義時會直接報錯。
 
-| 字族 id | Local 命令 | 預設模式 | 提供 global | 說明 |
-|---|---|---|---|---|
-| `cmu` | `-` | `global` | 是 | CMU 拉丁字族；全域綁定 |
-| `noto` | `NOT` | `local` | 是 | Noto 拉丁字族 |
-| `times` | `TIM` | `local` | 是 | Windows Times/Arial/Consolas 組合 |
-| `gentium` | `GEN` | `local` | 是 | Gentium Plus 拉丁字族 |
-| `charis` | `CHA` | `local` | 是 | Charis SIL 拉丁字族 |
-| `libertinus` | `LIB` | `local` | 是 | TeX Live Libertinus Serif/Sans/Mono 字族 |
-| `mlmodern` | `MLM` | `local` | 否 | MLModern 傳統 package 路線；數學由 `math` feature 跟隨 |
-| `anatolian` | `CA` | `local` | 否 | Carian |
-| `coptic` | `CO` | `local` | 否 | 科普特文 |
-| `bopomofo` | `ZY` | `local` | 否 | 注音 / Bopomofo |
-| `cuneiform` | `CU` | `local` | 否 | 楔形文字 |
-| `glagolitic` | `GL` | `local` | 否 | 格拉哥里文 |
-| `italic` | `OI` | `local` | 否 | 古義大利文 |
-| `hungarian` | `OH` | `local` | 否 | 古匈牙利文 |
-| `runic` | `RU` | `local` | 否 | 盧恩文 |
-| `armenian` | `HY` | `local` | 否 | 亞美尼亞文 |
-| `hindi` | `HI` | `local` | 是 | 天城文；global 套用於 Devanagari Unicode 區段及印地語斷行行為 |
-| `sanskrit` | `SA` | `local` | 是 | 天城文（梵語）；global 套用於 Devanagari 與 Vedic Unicode 區段 |
-| `devanagari` | `DEV` | `local` | 否 | 通用天城文字族 |
-| `tamil` | `TA` | `local` | 否 | 泰米爾文 |
-| `brahmi` | `BR` | `local` | 否 | 婆羅米文 |
-| `georgian` | `KA` | `local` | 否 | 格魯吉亞文 |
-| `tibetan` | `TI` | `local` | 是 | 藏文；global 套用於 Tibetan Unicode 區段 |
-| `arabic` | `AR` | `local` | 否 | 阿拉伯文 |
-| `urdu` | `UR` | `local` | 否 | 阿拉伯文（波斯體） |
-| `aramaic` | `IA` | `local` | 否 | 帝國亞蘭文 |
-| `nabataean` | `NB` | `local` | 否 | 納巴泰文 |
-| `hebrew` | `HE` | `local` | 否 | 希伯來文 |
-| `syriac` | `SY` | `local` | 否 | 敘利亞文 |
-| `syriac_eastern` | `SYE` | `local` | 否 | 東敘利亞文 |
-| `kharosthi` | `KH` | `local` | 否 | 佉盧文 |
-| `khitan_small` | `KHS` | `local` | 否 | 契丹小字 |
-| `pahlavi_parthian` | `PAR` | `local` | 否 | 碑銘安息文 |
-| `pahlavi_inscriptional` | `PAH` | `local` | 否 | 碑銘缽羅婆文 |
-| `pahlavi_psalter` | `PSP` | `local` | 否 | 詩篇缽羅婆文 |
-| `avestan` | `AV` | `local` | 否 | 阿維斯陀文 |
-| `manichaean` | `MA` | `local` | 否 | 摩尼文 |
-| `phoenician` | `PH` | `local` | 否 | 腓尼基文 |
-| `samaritan` | `SM` | `local` | 否 | 撒馬利亞文 |
-| `sogdian` | `SG` | `local` | 否 | 粟特文 |
-| `sogdian_old` | `SGO` | `local` | 否 | 古粟特文 |
-| `chinese_simplified` | `SC` | `local` | 否 | 簡體中文 |
-| `chinese_traditional` | `TC` | `local` | 否 | 繁體中文 |
-| `japanese` | `JP` | `local` | 是 | 日文；global 使用 IMPE 的 CJK 字體通道 |
-| `wenjin` | `WJ` | `local` | 是 | 文津宋體，P0 爲主字體，P2/P3 作 IMPE 備援 |
-| `shanggu` | `-` | `global` | 是 | 尙古字體（明體／黑體），全域 CJK 字族 |
-| `sim` | `-` | `global` | 是 | Windows CJK 字族 |
-| `korean` | `KR` | `local` | 否 | 朝鮮文 |
-| `tangut` | `TG` | `local` | 否 | 番文（西夏文） |
-| `mongolian` | `MO` | `local` | 否 | 蒙古文 |
-| `mongolian_baiti` | `MOb` | `local` | 否 | Mongolian Baiti |
-| `manchu` | `MC` | `local` | 否 | 滿文 |
-| `segoe` | `SEG` | `local` | 否 | Segoe UI Historic |
-| `thai` | `TH` | `local` | 否 | 泰文 |
-| `turkic` | `OT` | `local` | 否 | 古突厥文 |
-| `uyghur` | `UY` | `local` | 否 | 回鶻文 |
-| `vietnamese_quocngu` | `VI` | `local` | 否 | 越南文（國語字） |
-| `vietnamese_hannom` | `HN` | `local` | 否 | 越南文（漢喃文） |
+| 字族 id | Local 命令 | 提供 global | 說明 |
+|---|---|---|---|
+| `cmu` | `-` | 是 | CMU 拉丁字族；全域綁定 |
+| `noto` | `NOT` | 是 | Noto 拉丁字族 |
+| `times` | `TIM` | 是 | Windows Times/Arial/Consolas 組合 |
+| `gentium` | `GEN` | 是 | Gentium Plus 拉丁字族 |
+| `charis` | `CHA` | 是 | Charis SIL 拉丁字族 |
+| `libertinus` | `LIB` | 是 | TeX Live Libertinus Serif/Sans/Mono 字族 |
+| `mlmodern` | `MLM` | 否 | MLModern 傳統 package 路線；數學由 `math` feature 跟隨 |
+| `anatolian` | `CA` | 否 | Carian |
+| `coptic` | `CO` | 否 | 科普特文 |
+| `bopomofo` | `ZY` | 否 | 注音 / Bopomofo |
+| `cuneiform` | `CU` | 否 | 楔形文字 |
+| `glagolitic` | `GL` | 否 | 格拉哥里文 |
+| `italic` | `OI` | 否 | 古義大利文 |
+| `hungarian` | `OH` | 否 | 古匈牙利文 |
+| `runic` | `RU` | 否 | 盧恩文 |
+| `armenian` | `HY` | 否 | 亞美尼亞文 |
+| `hindi` | `HI` | 是 | 天城文；global 套用於 Devanagari Unicode 區段及印地語斷行行為 |
+| `sanskrit` | `SA` | 是 | 天城文（梵語）；global 套用於 Devanagari 與 Vedic Unicode 區段 |
+| `devanagari` | `DEV` | 否 | 通用天城文字族 |
+| `tamil` | `TA` | 否 | 泰米爾文 |
+| `brahmi` | `BR` | 否 | 婆羅米文 |
+| `georgian` | `KA` | 否 | 格魯吉亞文 |
+| `tibetan` | `TI` | 是 | 藏文；global 套用於 Tibetan Unicode 區段 |
+| `arabic` | `AR` | 否 | 阿拉伯文 |
+| `urdu` | `UR` | 否 | 阿拉伯文（波斯體） |
+| `aramaic` | `IA` | 否 | 帝國亞蘭文 |
+| `nabataean` | `NB` | 否 | 納巴泰文 |
+| `hebrew` | `HE` | 否 | 希伯來文 |
+| `syriac` | `SY` | 否 | 敘利亞文 |
+| `syriac_eastern` | `SYE` | 否 | 東敘利亞文 |
+| `kharosthi` | `KH` | 否 | 佉盧文 |
+| `khitan_small` | `KHS` | 否 | 契丹小字 |
+| `pahlavi_parthian` | `PAR` | 否 | 碑銘安息文 |
+| `pahlavi_inscriptional` | `PAH` | 否 | 碑銘缽羅婆文 |
+| `pahlavi_psalter` | `PSP` | 否 | 詩篇缽羅婆文 |
+| `avestan` | `AV` | 否 | 阿維斯陀文 |
+| `manichaean` | `MA` | 否 | 摩尼文 |
+| `phoenician` | `PH` | 否 | 腓尼基文 |
+| `samaritan` | `SM` | 否 | 撒馬利亞文 |
+| `sogdian` | `SG` | 否 | 粟特文 |
+| `sogdian_old` | `SGO` | 否 | 古粟特文 |
+| `chinese_simplified` | `SC` | 否 | 簡體中文 |
+| `chinese_traditional` | `TC` | 否 | 繁體中文 |
+| `japanese` | `JP` | 是 | 日文；global 使用 IMPE 的 CJK 字體通道 |
+| `wenjin` | `WJ` | 是 | 文津宋體，P0 爲主字體，P2/P3 作 IMPE 備援 |
+| `shanggu` | `-` | 是 | 尙古字體（明體／黑體），全域 CJK 字族 |
+| `sim` | `-` | 是 | Windows CJK 字族 |
+| `korean` | `KR` | 否 | 朝鮮文 |
+| `tangut` | `TG` | 否 | 番文（西夏文） |
+| `mongolian` | `MO` | 否 | 蒙古文 |
+| `mongolian_baiti` | `MOb` | 否 | Mongolian Baiti |
+| `manchu` | `MC` | 否 | 滿文 |
+| `segoe` | `SEG` | 否 | Segoe UI Historic |
+| `thai` | `TH` | 否 | 泰文 |
+| `turkic` | `OT` | 否 | 古突厥文 |
+| `uyghur` | `UY` | 否 | 回鶻文 |
+| `vietnamese_quocngu` | `VI` | 否 | 越南文（國語字） |
+| `vietnamese_hannom` | `HN` | 否 | 越南文（漢喃文） |
 
 目前阿拉伯文相關字族的分工為：
 - `arabic`：regular/bold 使用 Naskh，italic/bolditalic 使用 Ruqaa，`sans` / `sansbold` 使用 Noto Sans Arabic，`sansitalic` / `sansbolditalic` 使用 Noto Kufi Arabic；局部字體樣式涵蓋正文與 sans 通道。

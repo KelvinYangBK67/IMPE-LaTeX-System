@@ -8,7 +8,7 @@
 ## 新增一般字族
 
 在 `catalog/impe-fonts-catalog.tex` 加入 `\FontRegisterFamily{...}`，設定
-`id`、`defaultmode` 與所需的 `local`／`global` metadata。優先使用既有的
+`id` 與所需的 `local`／`global` metadata。優先使用既有的
 `script`、`language`、`features`、`unicodeblocks`、`inlinebehavior` 與 `layout`
 欄位。選用本地字體庫中的檔案應透過 `\CatalogFontRoot` 定位。
 

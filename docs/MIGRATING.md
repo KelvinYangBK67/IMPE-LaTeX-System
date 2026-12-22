@@ -33,7 +33,7 @@ check the resulting pagination before adjusting dimensions.
 \end{document}
 ```
 
-The class Latin face is Libertinus. To retain CMU, put `\UseFont{cmu}[global]`
+The class Latin face is Libertinus. To retain CMU, put `\UseFont{cmu}`
 before other explicit global fonts. Check text widths, running heads, math,
 mixed-direction numbers and PDF copy order. Select regional Han forms
 explicitly where the same code points occur in multiple languages.
@@ -43,3 +43,9 @@ examples of each script and local style. If a font is missing, verify the
 root, spelling, and installed files. A glyph-coverage warning means the
 file loaded but another face was needed. Review the [Core font list](FONTS.md)
 and [installation instructions](RELEASE.md) before distributing your project.
+
+## Font activation in 2.0
+Replace \UseFont{sanskrit}[global] with \UseFont{sanskrit}. Remove
+\UseFont{hindi}[local] and use \HI{...} or \Font{hindi}{...} directly.
+Shortcuts are available at document start if the name is free. Use the full
+command on collision. Resources without a profile or main binding stay local.

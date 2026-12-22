@@ -2,7 +2,7 @@
 \documentclass[11pt,lang=zh]{impeart}
 
 % 使用標準文件類別的 lang=zh 選項；中文用 Shanggu，拉丁文字用 Libertinus。
-\UseFont{libertinus}[global]
+\UseFont{libertinus}
 \UseFont{sanskrit,arabic}
 
 \setmonofont[
@@ -322,7 +322,7 @@ IMPE 也可以作為套件載入到標準 \LaTeX{} 類別之下：
   \item[\texttt{features}] 載入選用的功能模組。
 \end{description}
 
-以 \verb|\UseFont{libertinus}[global]| 明確指定全域字體。
+以 \verb|\UseFont{libertinus}| 明確指定全域字體。
 
 範本介面提供一個可預期的位置，讓完整設定集中表達。包裝類別本身已經套用各自的
 版面與全域字體預設，因此文件可以單獨指定額外功能清單。
@@ -338,8 +338,6 @@ IMPE 也可以作為套件載入到標準 \LaTeX{} 類別之下：
 \UseFont{libertinus}
 \UseFont{arabic,tibetan}
 
-\UseFont{arabic,tibetan}[local] % 明確局部覆寫
-\UseFont{libertinus}[global]    % 明確全域覆寫
 
 \UseFeature{hyperlinks}
 \UseFeature{math,hyperlinks,tables}
@@ -394,16 +392,11 @@ IMPE 提供兩種公開字體選擇方式：簡單的已註冊字體預設，
 \begin{verbatim}
 \UseFont{libertinus}
 \UseFont{sanskrit,tibetan,arabic}
-\UseFont{libertinus}[local]
-\UseFont{libertinus}[global]
 \end{verbatim}
 
 第一個命令既提供 \verb|\LIB|，也把 Libertinus
 註冊為使用者明確指定的全域拉丁字體候選。
 此時 Libertinus 具有使用者指定的優先級。
-\texttt{[local]} 只建立局部設定；
-\texttt{[global]} 明確要求全域模式。
-指定的模式適用於逗號分隔清單中的每個字族。
 
 像 \verb|\SA{...}| 這類既有命令，
 可在文字參數內套用相應字體及專用排版處理。
@@ -489,7 +482,7 @@ Unicode 範圍及文字處理方式，字體資源決定字形來源；
 Full 包含這些字體。Core 使用者可安裝 TeX Live 的
 \texttt{libertinus-fonts}，並在字體根目錄的 \texttt{shanggu/}
 放置尙古與文楷 TC，並將文津三個平面放在 \texttt{wenjin/}，或指定其他中文字體。若要恢復 1.1.5 的西文字體，
-請在其他全域字體宣告前使用 \verb|\UseFont{cmu}[global]|。
+請在其他全域字體宣告前使用 \verb|\UseFont{cmu}|。
 
 中文預設只從尙古備援至文津，仍缺字時會提示。
 文楷 TC 使用 Regular 與 Medium。若其中一字缺失，同段落同一斜體範圍的
@@ -506,12 +499,12 @@ Full 包含這些字體。Core 使用者可安裝 TeX Live 的
 共用範圍則遵循中文先於日文、日文先於朝鮮文的既有規則。
 
 \begin{verbatim}
-\UseFont{cmu,libertinus}[global]
+\UseFont{cmu,libertinus}
 \end{verbatim}
 
 這個例子裏，CMU 是第一套明確指定的拉丁主字體，
 後面的 Libertinus 不會自動取代它；
-只有類別預設時，\verb|\UseFont{cmu}[global]| 則可改用舊版的西文字體。
+只有類別預設時，\verb|\UseFont{cmu}| 則可改用舊版的西文字體。
 
 自動逐字形缺字回退目前用於 CJK 字體。
 IMPE 檢查「襯線／無襯線」、
@@ -897,7 +890,7 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \midrule
 \endhead
 \texttt{\string\UseTemplateSet} & 集中設定版面、字體與功能。 \\
-\texttt{\string\UseFont} & 使用已註冊字體預設；可指定 \texttt{[local]} 或 \texttt{[global]}。 \\
+\texttt{\string\UseFont} & 依宣告順序啟用字體預設。 \\
 \texttt{\string\UseLayout} & 選擇已註冊版面。 \\
 \texttt{\string\UseFeature} & 載入功能模組。 \\
 \texttt{\string\SetCatalogFontRoot} & 指定本機字體根目錄。 \\

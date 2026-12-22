@@ -2,14 +2,14 @@
 % Both public APIs must contribute to the same ordered CJK fallback pool.
 \documentclass[lang=zh]{impeart}
 \FontRegisterFamily{
-  id=priority-roman-a,defaultmode=global,
+  id=priority-roman-a,
   global={regular=lmroman10-regular.otf}
 }
 \FontRegisterFamily{
-  id=priority-roman-b,defaultmode=global,
+  id=priority-roman-b,
   global={regular=lmroman10-bold.otf}
 }
-\UseFont{priority-roman-a,priority-roman-b}[global]
+\UseFont{priority-roman-a,priority-roman-b}
 \ExplSyntaxOn
 \str_if_eq:eeF {\g__font_latin_main_resource_tl} {lmroman10-regular.otf}
   { \PackageError{impe-test}{Later~Latin~global~font~replaced~first~user~choice}{} }
@@ -17,10 +17,10 @@
   { \PackageError{impe-test}{Class~default~was~not~overridden~by~user}{} }
 \ExplSyntaxOff
 % Promote the preloaded Libertinus explicitly; it must *not* jump ahead of A/B.
-\UseFont{libertinus}[global]
+\UseFont{libertinus}
 \UseTemplateSet{fonts={cmu, sanskrit}}
-\UseFont{arabic,hebrew}[local]
-\UseFont{arabic,devanagari,arabic}[global]
+\UseFont{arabic,hebrew}
+\UseFont{arabic,devanagari,arabic}
 \ExplSyntaxOn
 \clist_map_inline:nn
   {cmu/global, sanskrit/local, arabic/local, hebrew/local,

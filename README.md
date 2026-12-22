@@ -8,7 +8,7 @@ multilingual typesetting, and optional document features.
 **IMPE 2.0.0** uses LuaLaTeX for font routing, Egyptian and Khitan composition and inline graphics. Moving from 1.x? Start with the [migration guide](docs/MIGRATING.md) and [version notes](CHANGELOG.md).
 
 The four classes use Libertinus for Latin text. Chinese mode adds Shanggu
-with LXGW WenKai TC emphasis and WenJin fallback. Math settings are unchanged. Put `\UseFont{cmu}[global]`
+with LXGW WenKai TC emphasis and WenJin fallback. Math settings are unchanged. Put `\UseFont{cmu}`
 before other global choices to restore 1.1.5 Latin text. Full bundles the
 defaults. For Core install TeX Live libertinus-fonts and, for Chinese,
 put Shanggu and [WenKai TC Regular and Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530)

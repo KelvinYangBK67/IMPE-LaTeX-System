@@ -195,6 +195,7 @@ Copy-Item -LiteralPath ((& kpsewhich lmsans10-regular.otf).Trim()) `
 try {
     $tests = @(
         "canonical-entry",
+        "font-shortcuts",
         "font-mode-aliases",
         "rtl-writing-model",
         "rtl-auto-runs",
@@ -354,8 +355,8 @@ try {
         'feature-negative-header' = 'Unknown feature id'
         'font-negative-globalfonts' = 'nextsystem/setup/globalfonts'
         'font-negative-mainfonts' = 'nextsystem/setup/mainfonts'
-        'font-negative-global' = 'Font family has no global mode'
-        'font-negative-mode' = 'Unknown font family mode'
+        'font-negative-global' = 'Removed UseFont scope'
+        'font-negative-mode' = 'Removed UseFont scope'
         'font-negative-preset' = 'Unknown font preset'
         'layout-negative-subtitle' = 'Unknown subtitle style'
         'layout-negative-subtitle-key' = 'nextsystem/setup/subtitle-style'
@@ -448,7 +449,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'PDF internal link integrity audit failed.' }
     & $lualatex.Source -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" tests/font-unknown.tex | Out-Null
     if ($LASTEXITCODE -eq 0 -or
-        (Get-Content (Join-Path $BuildRoot 'font-unknown.log') -Raw) -notmatch 'Unknown font family mode') {
+        (Get-Content (Join-Path $BuildRoot 'font-unknown.log') -Raw) -notmatch 'Unknown font family id') {
         throw 'Unknown generic family did not report the registry error.'
     }
     foreach ($name in @('font-sources-api', 'font-bundled-priority', 'drawing', 'hyperlink-anchors')) {

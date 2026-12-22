@@ -70,7 +70,7 @@ def main():
         if args.only and name not in args.only:
             continue
         if args.cmu:
-            setup = r"\UseFont{cmu}[global]" + setup
+            setup = r"\UseFont{cmu}" + setup
         src = args.out / (name + ".tex")
         src.write_text("\\documentclass{impeart}\n" + setup + "\n\\begin{document}\n"
                        + body + "\n\\end{document}\n", encoding="utf8")

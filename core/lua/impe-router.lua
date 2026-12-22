@@ -24,12 +24,25 @@ function M.register(name,profile,script,class,special,scope,priority,planes,wenj
   for path,file in planes:gmatch("Path%s*=%s*{([^}]+)}%s*%]%s*{([^}]+)}") do
     current.planes[#current.planes+1]=path..file
   end
-  if not resources[name] then order[#order+1]=name end
+  if current.global then
+    local old=resources[name]
+    if old and old.global and old.priority<priority then
+      for i,key in ipairs(order) do
+        if key==name then table.remove(order,i) break end
+      end
+    end
+    if not old or not old.global or old.priority<priority then order[#order+1]=name end
+  end
   if current.cjk then
     current.binding=#bindings+4
     bindings[#bindings+1]=current
   end
   resources[name]=current
+  if current.global then M.activate_special(name) end
+end
+function M.activate_special(name)
+  local current=resources[name]
+  local special=current and current.special
   if special=="egyptian" or special=="khitan_small" then
     M[special]=M[special] or current
   end
@@ -62,11 +75,14 @@ local function lookup(cp)
     local last
     for _,x in ipairs(points) do
       if x~=last then
-        local best
-        for _,r in ipairs(ranges) do
-          if x>=r.lo and x<=r.hi and (not best or r.priority>best.priority) then best=r end
+        local chain={}
+        for priority=2,1,-1 do
+          for _,r in ipairs(ranges) do
+            if r.priority==priority and x>=r.lo and x<=r.hi then chain[#chain+1]=r.name end
+          end
         end
-        intervals[#intervals+1]={x,best and best.name}
+        intervals[#intervals+1]=chain
+        chain.start=x
         last=x
       end
     end
@@ -74,9 +90,9 @@ local function lookup(cp)
   local lo,hi=1,#intervals
   while lo<=hi do
     local mid=(lo+hi)//2
-    if intervals[mid][1]<=cp then lo=mid+1 else hi=mid-1 end
+    if intervals[mid].start<=cp then lo=mid+1 else hi=mid-1 end
   end
-  return hi>0 and resources[intervals[hi][2]] or nil
+  if hi>0 then return resources[intervals[hi][1]],intervals[hi] end
 end
 -- Cache by the actual luaotfload request and scaled size. File and family
 -- selectors are distinct even when their spelling happens to match.
@@ -207,7 +223,7 @@ local function wenjin_path(r,c)
   end
   return r.wj[plane]
 end
-local function choose(r,size,s,c,allow)
+local function choose(r,size,s,c,allow,chain)
   -- Direct hit for a previously selected face at the same size.
   -- No per-character cache and no extra entry for fallback misses.
   local last=r.last
@@ -254,7 +270,16 @@ local function choose(r,size,s,c,allow)
   end
   local id=candidate(r)
   if id then return id end
-  if allow then
+  if chain then
+    for i=2,#chain do
+      local f=resources[chain[i]]
+      if f and f~=r and f.global then
+        id=candidate(f)
+        if id then return id end
+      end
+    end
+  end
+  if allow and r.cjk then
     for same=1,0,-1 do
       for priority=2,1,-1 do
         for _,name in ipairs(order) do
@@ -473,7 +498,11 @@ local function route(head,group,direction)
         head,nextnode=M.renderer.replace(head,n,id,egypt,forced,lock,special,r)
         prev=nil
       else
-        local face=not lock and (lookup(cp) or cjk(cp) and resources[M.primary])
+        local face,chain
+        if not lock then
+          face,chain=lookup(cp)
+          if not face and cjk(cp) then face=resources[M.primary] end
+        end
         if lock and lock>=4 and cjk(cp) and not font.getfont(n.font).characters[cp] then
           face=bindings[lock-3]
         end
@@ -489,7 +518,7 @@ local function route(head,group,direction)
               coordinate=coordinate-1
             end
           end
-          local selected=choose(face,actual,coordinate,cp,cjk(cp) and face.cjk)
+          local selected=choose(face,actual,coordinate,cp,cjk(cp) and face.cjk or chain and #chain>1,chain)
           if selected then
             n.font=selected
           elseif face.exhausted~=M.revision then

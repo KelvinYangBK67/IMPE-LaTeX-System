@@ -8,7 +8,7 @@ Use `core/` for mechanisms shared across multiple families or scripts.
 ## Adding an Ordinary Font Family
 
 Add a `\FontRegisterFamily{...}` entry to
-`catalog/impe-fonts-catalog.tex`. Define an `id`, `defaultmode`, and the needed
+`catalog/impe-fonts-catalog.tex`. Define an `id`, and the needed
 `local` and/or `global` metadata. Reuse existing fields such as `script`,
 `language`, `features`, `unicodeblocks`, `inlinebehavior`, and `layout`. Font files
 under the optional local library are addressed through `\CatalogFontRoot`.
