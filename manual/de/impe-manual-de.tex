@@ -3,7 +3,7 @@
 
 % Das Handbuch verwendet bewusst einen globalen Hausstil. Gewöhnliche Dokumente
 % sollten normalerweise das registrierte automatische Verhalten von \UseFont oder den Template-Schlüssel `fonts` verwenden.
-\UseFont{libertinus}[global]
+\UseFont{libertinus}
 \UseWriting{[shanggu]chinese}
 \UseFont{sanskrit,arabic}
 
@@ -378,7 +378,7 @@ Die drei Schlüssel haben unterschiedliche Aufgaben.
   \item[\texttt{features}] lädt optionale Funktionsmodule.
 \end{description}
 
-Mit \verb|\UseFont{libertinus}[global]| wählen Sie eine globale Schrift.
+Mit \verb|\UseFont{libertinus}| wählen Sie eine globale Schrift.
 
 Die Einrichtungsschnittstelle bietet einen vorhersehbaren Ort für die vollständige
 Konfiguration. IMPE-Klassen wenden bereits ihre eigenen Layout- und globalen
@@ -397,8 +397,6 @@ einzelnen Subsysteme:
 \UseFont{libertinus}
 \UseFont{arabic,tibetan}
 
-\UseFont{arabic,tibetan}[local] % ausdrücklich lokal
-\UseFont{libertinus}[global]    % ausdrücklich global
 
 \UseFeature{hyperlinks}
 \UseFeature{math,hyperlinks,tables}
@@ -463,17 +461,12 @@ anmelden oder bestimmten Unicode-Bereichen eine Schrift zuweisen.
 \begin{verbatim}
 \UseFont{libertinus}
 \UseFont{sanskrit,tibetan,arabic}
-\UseFont{libertinus}[local]
-\UseFont{libertinus}[global]
 \end{verbatim}
 
 \verb|\UseFont{libertinus}| stellt \verb|\LIB| bereit und
 meldet Libertinus zugleich als ausdrücklich gewählte
 lateinische Hauptschrift an. Diese Anmeldung hat Vorrang vor den
-Vorgaben der Klasse. Mit
-\texttt{[local]} wird nur die lokale Bindung angelegt;
-\texttt{[global]} verlangt eine global verwendbare
-Voreinstellung. Der Modus gilt für alle IDs der kommagetrennten Liste.
+Vorgaben der Klasse.
 
 Lokale Befehle wie \verb|\SA{...}| übernehmen die
 Schriftgestaltung innerhalb ihres Textarguments.
@@ -579,7 +572,7 @@ installiert man \texttt{libertinus-fonts} aus TeX Live und legt Shanggu
 und WenKai TC unter \texttt{shanggu/} sowie WenJin P0, P2 und P3
 unter \texttt{wenjin/} im Schriftverzeichnis ab
 oder wählt eine andere chinesische Schrift. Für die lateinische Schrift
-aus 1.1.5 setzt man \verb|\UseFont{cmu}[global]| vor weitere globale Auswahlen.
+aus 1.1.5 setzt man \verb|\UseFont{cmu}| vor weitere globale Auswahlen.
 
 
 Für Chinesisch folgt auf Shanggu nur WenJin, dann eine Warnung.
@@ -605,13 +598,13 @@ einer Stufe weiterhin Chinesisch vor Japanisch
 vor Koreanisch.
 
 \begin{verbatim}
-\UseFont{cmu,libertinus}[global]
+\UseFont{cmu,libertinus}
 \end{verbatim}
 
 Hier bleibt CMU die erste ausdrücklich gewählte
 lateinische Hauptschrift; eine spätere Anmeldung von
 Libertinus ersetzt sie nicht automatisch. Dagegen
-kann \verb|\UseFont{cmu}[global]| die bloß implizite
+kann \verb|\UseFont{cmu}| die bloß implizite
 Libertinus-Vorgabe der Klasse übersteuern.
 
 Der automatische \emph{zeichenweise Glyphenersatz}
@@ -1061,7 +1054,7 @@ Bei einer Verlagsklasse genügt \verb|\usepackage{impe}|.
 \midrule
 \endhead
 \texttt{\string\UseTemplateSet} & Satzspiegel, Schriften und Funktionen zusammen auswählen. \\
-\texttt{\string\UseFont} & Voreinstellungen automatisch oder mit \texttt{[local]} und \texttt{[global]} laden. \\
+\texttt{\string\UseFont} & Schriftvorgaben in der angegebenen Reihenfolge aktivieren. \\
 \texttt{\string\UseLayout} & Eingetragene Satzspiegel wählen. \\
 \texttt{\string\UseFeature} & Zusatzfunktionen aktivieren. \\
 \texttt{\string\SetCatalogFontRoot} & Verzeichnis lokaler Schriftdateien festlegen. \\

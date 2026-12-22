@@ -2,8 +2,8 @@
 % when a locally selected Chinese font does not contain the target glyph.
 \documentclass{article}
 \usepackage{impe}
-\UseWriting{[file=FandolHei-Regular.otf]chinese}
-\UseWriting{[file=FandolSong-Regular.otf]japanese}
+\UseWriting{[file=tests/build/cjk/IMPEFixture2.otf]chinese}
+\UseWriting{[file=tests/build/cjk/IMPEFixture1.otf]japanese}
 \begin{document}
 \Writing{[file=lmroman10-regular.otf]chinese}{漢字}
 \typeout{IMPE-TEST-FALLBACK-PRECEDENCE-PASS}

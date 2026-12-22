@@ -8,8 +8,10 @@ IMPE 是一套模組化 LuaLaTeX 框架，提供可重用的版面、字體路�
 
 **IMPE 2.0.0** 使用 LuaLaTeX。字體路由、聖書文和契丹小字堆疊、行內圖像均在引擎內處理。從 1.x 升級時，請先查看[遷移指南](docs/MIGRATING-zh.md)與[版本說明](CHANGELOG-zh.md)。
 
+兩種版本均依賴 [unibidi-lua](https://ctan.org/pkg/unibidi-lua) 和 luakeyval。精簡安裝可執行 <code>tlmgr install unibidi-lua luakeyval</code>。詳見[雙向排版接入說明](docs/RELEASE.md#unicode-bidi)。
+
 四個類別的西文文字預設使用 Libertinus，中文模式另用尙古，斜體使用霞鶩文楷 TC。
-數學字體配置不變。要恢復 1.1.5 的西文字體，請先宣告 `\UseFont{cmu}[global]`。
+數學字體配置不變。要恢復 1.1.5 的西文字體，請先宣告 `\UseFont{cmu}`。
 Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文文件另需
 在字體根目錄的 shanggu/ 安裝尙古與[文楷 TC Regular 和 Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530)，
 在 wenjin/ 安裝[文津 TTF P0、P2、P3](https://github.com/takushun-wu/WenJinMincho/releases/tag/v2.010)，或選用其他中文字體。

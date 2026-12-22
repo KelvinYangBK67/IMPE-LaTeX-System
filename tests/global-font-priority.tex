@@ -2,14 +2,14 @@
 % Both public APIs must contribute to the same ordered CJK fallback pool.
 \documentclass[lang=zh]{impeart}
 \FontRegisterFamily{
-  id=priority-roman-a,defaultmode=global,
+  id=priority-roman-a,
   global={regular=lmroman10-regular.otf}
 }
 \FontRegisterFamily{
-  id=priority-roman-b,defaultmode=global,
+  id=priority-roman-b,
   global={regular=lmroman10-bold.otf}
 }
-\UseFont{priority-roman-a,priority-roman-b}[global]
+\UseFont{priority-roman-a,priority-roman-b}
 \ExplSyntaxOn
 \str_if_eq:eeF {\g__font_latin_main_resource_tl} {lmroman10-regular.otf}
   { \PackageError{impe-test}{Later~Latin~global~font~replaced~first~user~choice}{} }
@@ -17,10 +17,10 @@
   { \PackageError{impe-test}{Class~default~was~not~overridden~by~user}{} }
 \ExplSyntaxOff
 % Promote the preloaded Libertinus explicitly; it must *not* jump ahead of A/B.
-\UseFont{libertinus}[global]
+\UseFont{libertinus}
 \UseTemplateSet{fonts={cmu, sanskrit}}
-\UseFont{arabic,hebrew}[local]
-\UseFont{arabic,devanagari,arabic}[global]
+\UseFont{arabic,hebrew}
+\UseFont{arabic,devanagari,arabic}
 \ExplSyntaxOn
 \clist_map_inline:nn
   {cmu/global, sanskrit/local, arabic/local, hebrew/local,
@@ -39,14 +39,14 @@
   { \PackageError{impe-test}{Promoted~Libertinus~reordered~existing~user~fonts}{} }
 \ExplSyntaxOff
 
-\UseWriting{[file=FandolHei-Regular.otf]chinese}
-\UseWriting{[file=FandolSong-Regular.otf]chinese}
+\UseWriting{[file=tests/build/cjk/IMPEFixture2.otf]chinese}
+\UseWriting{[shanggu]chinese}
 \ExplSyntaxOn
-\str_if_eq:eeF {\g__font_cjk_main_resource_tl} {FandolHei-Regular.otf}
+\str_if_eq:eeF {\g__font_cjk_main_resource_tl} {tests/build/cjk/IMPEFixture2.otf}
   { \PackageError{impe-test}{Later~Chinese~global~font~replaced~primary}{} }
 \int_new:N \l__impe_test_pool_position_int
-\int_new:N \l__impe_test_hei_position_int
-\int_new:N \l__impe_test_song_position_int
+\int_new:N \l__impe_test_first_position_int
+\int_new:N \l__impe_test_shanggu_position_int
 \bool_new:N \l__impe_test_seen_default_bool
 \seq_map_inline:Nn \g__writing_pool_order_seq
   {
@@ -59,17 +59,18 @@
           { \PackageError{impe-test}{Default~appears~before~user~fallback}{} }
       }
     \prop_get:NnN \g__writing_pool_font_prop {#1} \l_tmpb_tl
-    \str_if_eq:VnT \l_tmpb_tl {FandolHei-Regular.otf}
-      { \int_set_eq:NN \l__impe_test_hei_position_int \l__impe_test_pool_position_int }
-    \str_if_eq:VnT \l_tmpb_tl {FandolSong-Regular.otf}
-      { \int_set_eq:NN \l__impe_test_song_position_int \l__impe_test_pool_position_int }
+    \str_if_eq:VnT \l_tmpb_tl {tests/build/cjk/IMPEFixture2.otf}
+      { \int_set_eq:NN \l__impe_test_first_position_int \l__impe_test_pool_position_int }
+    \str_if_eq:VnT \l_tmpa_tl {user}
+      { \str_if_eq:VnT \l_tmpb_tl {ShangguSerif-Regular.ttf}
+      { \int_set_eq:NN \l__impe_test_shanggu_position_int \l__impe_test_pool_position_int } }
   }
 \bool_if:NF \l__impe_test_seen_default_bool
   { \errmessage{Missing~class~fallback} }
-\int_compare:nNnF {\l__impe_test_hei_position_int} > {0}
+\int_compare:nNnF {\l__impe_test_first_position_int} > {0}
   { \PackageError{impe-test}{First~CJK~resource~missing~from~pool}{} }
-\int_compare:nNnF {\l__impe_test_song_position_int} >
-  {\l__impe_test_hei_position_int}
+\int_compare:nNnF {\l__impe_test_shanggu_position_int} >
+  {\l__impe_test_first_position_int}
   { \PackageError{impe-test}{CJK~pool~lost~first-in~first-out~order}{} }
 \ExplSyntaxOff
 \begin{document}

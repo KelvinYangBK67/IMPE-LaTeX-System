@@ -7,25 +7,20 @@
   { \cs_if_exist:cT {#1} { \errmessage{Removed~command~#1~still~defined} } }
 % Observe the actual ordered dispatch, including template forwarding.
 \seq_new:N \l__test_modes_seq
-\cs_set_protected:Npn \__font_use_one:nn #1#2
-  { \seq_put_right:Nn \l__test_modes_seq {#1/#2} }
+\cs_set_protected:Npn \__font_use_one:n #1
+  { \seq_put_right:Nn \l__test_modes_seq {#1} }
 \ExplSyntaxOff
 \newcommand{\TestPresets}{ auto-a , {auto-b} }
 \UseFont{auto-single}
 \UseFont{\TestPresets}
-\UseFont{local-single}[local]
-\UseFont{ local-a, local-b }[local]
-\UseFont{global-single}[global]
-\UseFont{global-a,global-b}[global]
 \UseTemplateSet{fonts={template-a, template-b}}
 \ExplSyntaxOn
 \seq_set_from_clist:Nn \l_tmpa_seq
-  { auto-single/,auto-a/,auto-b/,local-single/local,local-a/local,local-b/local,
-    global-single/global,global-a/global,global-b/global,template-a/,template-b/ }
+  { auto-single,auto-a,auto-b,template-a,template-b }
 \tl_if_eq:NNTF \l_tmpa_seq \l__test_modes_seq
   { \typeout{IMPE-TEST-FONT-MODE-ALIASES-PASS} }
   { \errmessage{Incorrect~font~dispatch~order~or~mode} }
 \ExplSyntaxOff
 \begin{document}
-Font mode dispatch.
+\UseFont{}[ordinary text]
 \end{document}

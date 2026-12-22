@@ -1,0 +1,32 @@
+\documentclass{article}
+\usepackage{impe}
+\newcommand{\AR}{occupied}
+\begin{document}
+\ExplSyntaxOn
+\str_if_eq:eeF {\AR}{occupied}{\errmessage{Command~collision}}
+\seq_new:N \g_test_pool_seq
+\seq_gset_eq:NN \g_test_pool_seq \g__writing_pool_order_seq
+\ExplSyntaxOff
+\SA{ज\HI{प}ल}\JP{日}\Font{hindi}{प}\Writing{[tiro]devanagari}{ज}\par
+\ExplSyntaxOn
+\tl_if_eq:NNF \g_test_pool_seq \g__writing_pool_order_seq {\errmessage{Local~pool~leak}}
+\prop_if_in:NnT \g__font_range_key_owner_prop {devanagari}{\errmessage{Route~leak}}
+\ExplSyntaxOff
+\UseFont{hindi,sanskrit,hindi}
+\directlua{
+  luatexbase.add_to_callback("pre_shaping_filter",function(head)
+    local found=""
+    for n in node.traverse_id(node.id("glyph"),head) do
+      if n.char==0x91c then
+        local path=font.getfont(n.font).filename
+        found=found..(path:find("TiroDevanagariSanskrit") and "S" or
+          path:find("NotoSerifDevanagari") and "H" or "?")
+      end
+    end
+    if not (found=="") then assert(found=="HSHSH",found) checked=true end
+    return head
+  end,"test.shortcuts")
+}
+ज\SA{ज\HI{ज}ज}ज\par
+\directlua{assert(checked)}
+\end{document}

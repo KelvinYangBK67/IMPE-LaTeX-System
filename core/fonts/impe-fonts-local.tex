@@ -20,7 +20,7 @@
         \bool_set_false:N \l__writing_valid_bool
         \prop_if_in:NnT \g__writing_named_prop {#1}
           { \bool_set_true:N \l__writing_valid_bool }
-        \prop_if_in:NnT \g__font_family_default_prop {#1}
+        \prop_if_in:NnT \g__font_family_registered_prop {#1}
           { \bool_set_true:N \l__writing_valid_bool }
         \prop_if_in:NnT \g__writing_pack_source_prop {#1}
           { \bool_set_true:N \l__writing_valid_bool }
@@ -177,38 +177,16 @@
     offset .tl_set:N = \l__writing_legacy_offset_tl,
     vertical-offset .tl_set:N = \l__writing_legacy_offset_tl,
   }
-\cs_new_protected:Npn \__writing_wrap_legacy_local:n #1
-  {
-    \prop_get:NnNT \g__font_family_command_prop {#1} \l_tmpa_tl
-      {
-        \tl_if_blank:VF \l_tmpa_tl
-          {
-            \tl_set:Nx \l_tmpb_tl { __writing_raw_\l_tmpa_tl }
-            \exp_args:Ncc \NewCommandCopy {\l_tmpb_tl} {\l_tmpa_tl}
-            \exp_args:Nc \RenewDocumentCommand {\l_tmpa_tl} {+m}
-              { \Font{#1}{##1} }
-            \tl_set:Nx \l_tmpc_tl { \l_tmpa_tl v }
-            \exp_args:NV \cs_if_exist:cT \l_tmpc_tl
-              {
-                \tl_set:Nx \l_tmpb_tl { __writing_raw_\l_tmpc_tl }
-                \exp_args:Ncc \NewCommandCopy {\l_tmpb_tl} {\l_tmpc_tl}
-                \exp_args:Nc \RenewDocumentCommand {\l_tmpc_tl} { O{0pt} m }
-                  { \Font{#1}[writing=vertical,vertical-offset={##1}]{##2} }
-              }
-          }
-      }
-  }
-
 % Vertical legacy calls use the existing rotation renderer verbatim.
 % The optional offset is carried through without changing 1.0.1 semantics.
 \cs_new_protected:Npn \__writing_font_legacy_vertical:nnn #1#2#3
   {
-    \__font_family_use_loader:nn {#1} {local}
+    \__font_load_local:n {#1}
     \tl_set:Nn \l__writing_legacy_offset_tl {0pt}
     \keys_set:nn {impe/legacy-vertical} {#2}
     \prop_get:NnNT \g__font_family_command_prop {#1} \l_tmpa_tl
       {
-        \tl_set:Nx \l_tmpb_tl {__writing_raw_\l_tmpa_tl v}
+        \tl_set:Nx \l_tmpb_tl {\l_tmpa_tl v}
         \exp_args:NV \cs_if_exist:cTF \l_tmpb_tl
           { \use:c {\l_tmpb_tl}[\l__writing_legacy_offset_tl]{#3} }
           {
@@ -225,7 +203,7 @@
     \prop_get:NnNTF \g__writing_named_prop {#1} \l_tmpa_tl
       { \exp_args:NV \__writing_typeset:nnn \l_tmpa_tl {#2} {#3} }
       {
-        \prop_if_in:NnTF \g__font_family_default_prop {#1}
+        \prop_if_in:NnTF \g__font_family_registered_prop {#1}
           {
             \tl_if_blank:nTF {#2}
               {
@@ -233,13 +211,10 @@
                   {
                     % The 1.0.1 local builder remains the compatibility
                     % backend for historical presets and special renderers.
-                    \__font_family_use_loader:nn {#1} {local}
+                    \__font_load_local:n {#1}
                     \prop_get:NnNT \g__font_family_command_prop {#1} \l_tmpa_tl
                       {
-                        \tl_set:Nx \l_tmpb_tl {__writing_raw_\l_tmpa_tl}
-                        \exp_args:NV \cs_if_exist:cTF \l_tmpb_tl
-                          { \use:c {\l_tmpb_tl} {#3} }
-                          { \use:c {\l_tmpa_tl} {#3} }
+                        \use:c {\l_tmpa_tl} {#3}
                       }
                   }
                   {
@@ -267,45 +242,34 @@
                   { \exp_args:NV \__writing_typeset:nnn \l_tmpa_tl {} {#3} }
               }
               {
-                % Preserve the 1.0.1 diagnostic for an unknown family ID.
-                \__font_family_use_loader:nn {#1} {local}
+                \PackageError{impe-writing}{Unknown~font~family~id}{Check~preset~'#1'.}
               }
           }
       }
   }
 
-\RenewDocumentCommand \Font { m O{} +m }
+\NewDocumentCommand \Font { m O{} +m }
   { \__writing_font_local:nnn {#1} {#2} {#3} }
 
-% A named preset may also be activated via UseFont. Only explicit [local]
-% prepares a local-only configuration; global activation validates scope.
-\cs_new_eq:NN \__writing_original_legacy_preset:nn \__writing_legacy_preset:nn
-\cs_set_protected:Npn \__writing_legacy_preset:nn #1#2
+\cs_new_protected:Npn \__font_use_one:n #1
   {
     \prop_get:NnNTF \g__writing_named_prop {#1} \l_tmpa_tl
       {
-        \str_case:nnF {#2}
+        \bool_set_true:N \l__writing_force_global_bool
+        \exp_args:NV \__writing_parse:n \l_tmpa_tl
+        \bool_set_false:N \l__writing_force_global_bool
+      }
+      {
+        \prop_if_in:NnTF \g__font_family_registered_prop {#1}
+          { \__font_activate:n {#1} }
           {
-            {local}
-              { \exp_args:NV \__writing_typeset:nnn \l_tmpa_tl {} {} }
-            {global}
+            \prop_get:NnNTF \g__writing_legacy_profile_prop {#1} \l__writing_profile_tl
               {
-                \bool_set_true:N \l__writing_force_global_bool
-                \exp_args:NV \__writing_parse:n \l_tmpa_tl
-                \bool_set_false:N \l__writing_force_global_bool
+                \tl_set:Nn \l__writing_options_tl {#1}
+                \__writing_apply:
               }
-            {}
-              {
-                \bool_set_true:N \l__writing_force_global_bool
-                \exp_args:NV \__writing_parse:n \l_tmpa_tl
-                \bool_set_false:N \l__writing_force_global_bool
-              }
-          }
-          {
-            \PackageError{impe-writing}{Unknown~UseFont~mode~'#2'}
-              {Choose~[local]~or~[global].}
+              { \PackageError{impe-writing}{Unknown~font~preset~'#1'}{Check~the~preset~name.} }
           }
       }
-      { \__writing_original_legacy_preset:nn {#1} {#2} }
   }
 \ExplSyntaxOff

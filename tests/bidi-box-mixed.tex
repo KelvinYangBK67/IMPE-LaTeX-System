@@ -1,7 +1,10 @@
-\documentclass{article}
-\usepackage{impe}
-\UseWriting{hebrew}
+\documentclass[lang=zh]{impeart}
+\UseFont{arabic,sanskrit,hindi}
+\UseFont{hebrew}
+% The reference row identifies painted bracket glyphs independent of ActualText.
+
 \begin{document}
+\noindent Reference: ( ) [ ]\par
 \noindent Plain: A (אב) B\par
 \begin{RTL}
 \noindent אב (ABC) [DEF] גד\par
@@ -17,4 +20,62 @@
 A \hbox{\hbox{ABC}} B\par & אב [ABC] גד\par
 \end{tabular}\par
 \noindent After table: ABC\par
+
+\begin{itemize}
+\item 中文 English \AR{كَتَبَ الْوَلَدُ} שָׁלוֹם (١٬٢٣٤٫٥٦) $x+2$
+  \footnote{中文 (אב) 12,345.67 \HI{पानी} जलम्}
+\end{itemize}
+\directlua{
+  local lines=0
+  local seen,joined={},{}
+  local hook="pre_shaping_filter"
+  local function control(c)
+    return c==0x61c or c==0x200e or c==0x200f or
+      (c>=0x202a and c<=0x202e) or (c>=0x2066 and c<=0x2069)
+  end
+  luatexbase.add_to_callback(hook,function(head)
+    for n in node.traverse_id(node.id("glyph"),head) do
+      if control(n.char) then seen[n.char]=true end
+    end
+    return head
+  end,"test.logical")
+  luatexbase.declare_callback_rule(hook,"impe.route","before","test.logical")
+  luatexbase.declare_callback_rule(hook,"test.logical","before","unibidi-lua")
+  luatexbase.add_to_callback(hook,function(head)
+    for n in node.traverse_id(node.id("glyph"),head) do
+      assert(not control(n.char),"Bidi_Control reached shaping")
+      if n.char==0x200c or n.char==0x200d then joined[n.char]=true end
+    end
+    return head
+  end,"test.resolved")
+  luatexbase.declare_callback_rule(hook,"impe.bidi.controls","before","test.resolved")
+  luatexbase.add_to_callback("post_linebreak_filter",function(head)
+    for line in node.traverse_id(node.id("hlist"),head) do
+      lines=lines+1
+      for n in node.traverse_id(node.id("glyph"),line.head) do
+        assert(n.char<0x202a or n.char>0x202e)
+        assert(n.char<0x2066 or n.char>0x2069)
+      end
+    end
+    return head
+  end,"test.lines")
+  function verifylines()
+    assert(lines>1)
+    for _,c in ipairs{0x61c,0x200e,0x200f,0x202a,0x202b,0x202c,0x202d,0x202e,
+                      0x2066,0x2067,0x2068,0x2069} do assert(seen[c],c) end
+    assert(joined[0x200c] and joined[0x200d])
+    luatexbase.remove_from_callback(hook,"test.logical")
+    luatexbase.remove_from_callback(hook,"test.resolved")
+    luatexbase.remove_from_callback("post_linebreak_filter","test.lines")
+  end
+}
+{\hsize=14em\noindent
+A ^^^^2068אב ^^^^2066(ABC)^^^^2069 ١٢^^^^2069 B
+^^^^202bאב ^^^^202eABC^^^^202c^^^^202c
+中文 [كَتَبَ (123.45)] \LR{ABC} \RL{אב} \hskip1em\break
+אב 12,345.67 يَكْتُبُ 中文.\par}
+\noindent\hbox{Marks: ^^^^200eL ^^^^200fR ^^^^061cA
+  ^^^^2067אב^^^^2069 ^^^^202aL^^^^202c ^^^^202dX^^^^202c
+  ب^^^^200cب ب^^^^200dب}\par
+\directlua{verifylines()}
 \end{document}

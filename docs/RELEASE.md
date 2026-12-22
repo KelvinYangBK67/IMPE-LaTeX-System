@@ -63,6 +63,14 @@ try `tests/default-fonts.tex` with Full and `tests/default-override.tex` with
 Core, then run `python tests/check_installed_flow.py` against the selected
 installation. Test the Windows and POSIX entry points separately.
 
+Install fonttools alongside PyMuPDF for regression tests. The runner invokes
+<code>python tests/prepare_cjk.py</code> to check cmap coverage and create
+three identifiable test subsets under tests/build/cjk. Run it before
+standalone CJK probes. Local runs use the IMPE Noto TC faces. CI uses the
+existing pinned Noto Serif CJK TC file when local fonts are absent. Its
+Shanggu catalog paths also point to copies of this reference in the public
+fixture only. No test subsets are installed or shipped.
+
 Run `tests/run_regressions.ps1 -SkipRelease -SkipManualBuilds` for runtime
 and template coverage when packaging has already built the manuals. CI
 uses `-PublicFonts` for portable fixtures. Those fixtures exercise behavior
@@ -70,3 +78,28 @@ but cannot certify the release font binaries or reproduce every specimen.
 Before publication review the dated changelog heading, package metadata,
 PDFs, archive checksums, license records and platform results together.
 Building a candidate leaves publication to the maintainer.
+
+## Unicode bidi
+
+Core and Full use the TeX Live packages unibidi-lua and luakeyval.
+Install both with <code>tlmgr install unibidi-lua luakeyval</code> and update
+with <code>tlmgr update --all</code> if the interface lacks reorder or
+resetlines. The tested version is 1.1 (2026-09-18). The runtime checks the
+interface capabilities, without imposing a new engine version.
+
+IMPE routes logical nodes before unibidi-lua runs in pre_shaping_filter.
+The interface uses the TeX paragraph or box direction when supplied (normally
+LTR), falling back to first strong outside isolates when direction is unknown.
+Native direction nodes represent explicit embeddings. After resolution IMPE removes remaining
+Bidi_Control glyphs before shaping. The interface's controls mode retains
+isolates and directional marks in version 1.1. Full removal would also
+discard ZWJ and ZWNJ. The interface leaves mirroring to HarfBuzz for harf/plug fonts.
+It mirrors other glyphs itself. After normal shaping and line breaking,
+resetlines runs in post_linebreak_filter.
+
+The [upstream README](https://mirrors.ctan.org/macros/luatex/generic/unibidi-lua/README.md)
+reports both Unicode 18.0 test suites passing. On dependency updates, check
+the data version and run upstream l3build check with the matching BidiTest.txt
+and BidiCharacterTest.txt in the TeX search path. The IMPE regression suite
+checks callback order, mixed paragraphs, control removal and painted glyphs.
+These checks alone do not establish end-to-end UAX #9 conformance.

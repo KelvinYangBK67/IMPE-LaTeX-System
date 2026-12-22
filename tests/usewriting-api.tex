@@ -67,11 +67,11 @@
 % Third-party legacy family registrations also become usable via new selector.
 % Registration itself and old commands must remain unchanged.
 \FontRegisterFamily{
-  id=writing_custom,defaultmode=local,
+  id=writing_custom,
   local={command=WCU,name=writing_custom_local,
     regular=lmroman10-regular.otf,bold=lmroman10-bold.otf}
 }
-\UseFont{writing_custom}[local]
+\UseFont{writing_custom}
 \UseFont{writing_custom}
 \ExplSyntaxOn
 \prop_if_in:NnF \g__writing_legacy_profile_prop {writing_custom}
@@ -107,8 +107,8 @@
 \UseWriting{[naskh]arabic}
 \UseWriting{[writing=horizontal]mongolian}
 % The old registry and its public controls remain available in the same file.
-\UseFont{cmu}[global]
-\UseFont{gentium}[local]
+\UseFont{cmu}
+\UseFont{gentium}
 % New API must not overwrite an already active legacy \GEN command.
 \ExplSyntaxOn
 \tl_new:N \g__test_legacy_gen_tl
@@ -126,7 +126,7 @@
 \UseFont{tiro}
 % Existing local shortcuts remain callable and act as Font aliases,
 % including the vertical optional-argument form.
-\UseFont{mongolian}[local]
+\UseFont{mongolian}
 \ExplSyntaxOn
 \cs_if_exist:cF {__writing_raw_MO}
   {\PackageError{impe-test}{Legacy~MO~alias~was~not~registered}{}}
@@ -141,11 +141,11 @@
 \DeclareWriting{test-local-devanagari}{[tiro]devanagari}
 \DeclareWriting{test-local-mongolian}{[file=lmroman10-regular.otf,writing=vertical]mongolian}
 \FontRegisterFamily{
-  id=writing_vertical_demo,defaultmode=local,
+  id=writing_vertical_demo,
   local={command=VDE,name=writing_vertical_demo_local,
     regular=lmroman10-regular.otf,layout=vertical}
 }
-\UseFont{writing_vertical_demo}[local]
+\UseFont{writing_vertical_demo}
 \ExplSyntaxOn
 \cs_if_exist:cF {__writing_raw_VDEv}
   {\PackageError{impe-test}{Vertical~local~alias~was~not~registered}{}}

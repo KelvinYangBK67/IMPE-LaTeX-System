@@ -1,11 +1,11 @@
 % A new global font after first glyph use must enter the existing IMPE chain.
 \documentclass{article}
 \usepackage{impe}
-\UseWriting{[file=FandolSong-Regular.otf]han}
+\UseWriting{[file=tests/build/cjk/IMPEFixture1.otf]han}
 \begin{document}
 \Writing{[file=lmroman10-regular.otf]chinese}{漢}
 \par
-\UseWriting{[file=FandolHei-Regular.otf]chinese}
+\UseWriting{[file=tests/build/cjk/IMPEFixture2.otf]chinese}
 \Writing{[file=lmroman10-regular.otf]chinese}{字}
 \typeout{IMPE-TEST-FALLBACK-LATE-REGISTRATION-PASS}
 \end{document}

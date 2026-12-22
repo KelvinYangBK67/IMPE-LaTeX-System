@@ -24,12 +24,25 @@ function M.register(name,profile,script,class,special,scope,priority,planes,wenj
   for path,file in planes:gmatch("Path%s*=%s*{([^}]+)}%s*%]%s*{([^}]+)}") do
     current.planes[#current.planes+1]=path..file
   end
-  if not resources[name] then order[#order+1]=name end
+  if current.global then
+    local old=resources[name]
+    if old and old.global and old.priority<priority then
+      for i,key in ipairs(order) do
+        if key==name then table.remove(order,i) break end
+      end
+    end
+    if not old or not old.global or old.priority<priority then order[#order+1]=name end
+  end
   if current.cjk then
     current.binding=#bindings+4
     bindings[#bindings+1]=current
   end
   resources[name]=current
+  if current.global then M.activate_special(name) end
+end
+function M.activate_special(name)
+  local current=resources[name]
+  local special=current and current.special
   if special=="egyptian" or special=="khitan_small" then
     M[special]=M[special] or current
   end
@@ -62,11 +75,14 @@ local function lookup(cp)
     local last
     for _,x in ipairs(points) do
       if x~=last then
-        local best
-        for _,r in ipairs(ranges) do
-          if x>=r.lo and x<=r.hi and (not best or r.priority>best.priority) then best=r end
+        local chain={}
+        for priority=2,1,-1 do
+          for _,r in ipairs(ranges) do
+            if r.priority==priority and x>=r.lo and x<=r.hi then chain[#chain+1]=r.name end
+          end
         end
-        intervals[#intervals+1]={x,best and best.name}
+        intervals[#intervals+1]=chain
+        chain.start=x
         last=x
       end
     end
@@ -74,9 +90,9 @@ local function lookup(cp)
   local lo,hi=1,#intervals
   while lo<=hi do
     local mid=(lo+hi)//2
-    if intervals[mid][1]<=cp then lo=mid+1 else hi=mid-1 end
+    if intervals[mid].start<=cp then lo=mid+1 else hi=mid-1 end
   end
-  return hi>0 and resources[intervals[hi][2]] or nil
+  if hi>0 then return resources[intervals[hi][1]],intervals[hi] end
 end
 -- Cache by the actual luaotfload request and scaled size. File and family
 -- selectors are distinct even when their spelling happens to match.
@@ -207,7 +223,7 @@ local function wenjin_path(r,c)
   end
   return r.wj[plane]
 end
-local function choose(r,size,s,c,allow)
+local function choose(r,size,s,c,allow,chain)
   -- Direct hit for a previously selected face at the same size.
   -- No per-character cache and no extra entry for fallback misses.
   local last=r.last
@@ -254,7 +270,17 @@ local function choose(r,size,s,c,allow)
   end
   local id=candidate(r)
   if id then return id end
-  if allow then
+  -- CJK candidates go through the regional eligibility checks below.
+  if chain and not r.cjk then
+    for i=2,#chain do
+      local f=resources[chain[i]]
+      if f and f~=r and f.global then
+        id=candidate(f)
+        if id then return id end
+      end
+    end
+  end
+  if allow and r.cjk then
     for same=1,0,-1 do
       for priority=2,1,-1 do
         for _,name in ipairs(order) do
@@ -322,26 +348,6 @@ local function special(c)
   if M.egyptian and c>=0x13000 and c<=0x143ff then return M.egyptian end
   if M.khitan_small and (c>=0x18b00 and c<=0x18cff or c==0x16fe4) then return M.khitan_small end
 end
--- Reuse the generated, sorted Unicode 18 ranges without a scalar table.
-local classes
-function M.direction(cp)
-  if cp<128 and cp>=65 and cp<=122 and (cp<=90 or cp>=97) then return "L" end
-  if not classes then
-    classes={}
-    local path=assert(kpse.find_file("catalog/fonts/impe-unicode-bidi.generated.tex","tex"))
-    for line in io.lines(path) do
-      local a,b,k=line:match('range:nnn%s*{"(%x+)}%s*{"(%x+)}%s*{(%w+)}')
-      if a then classes[#classes+1]={tonumber(a,16),tonumber(b,16),k} end
-    end
-  end
-  local lo,hi=1,#classes
-  while lo<=hi do
-    local mid=(lo+hi)//2
-    local r=classes[mid]
-    if cp<r[1] then hi=mid-1 elseif cp>r[2] then lo=mid+1 else return r[3] end
-  end
-  return "L"
-end
 -- Apply TeX Live Thai patterns before shaping, without visible hyphens.
 -- Each weight describes the boundary before the corresponding scalar.
 local thaiPatterns
@@ -390,9 +396,6 @@ local function thaiBreaks(start)
   end
   return breaks
 end
-local manual=luatexbase.attributes.IMPEDirection
-local linkStart,linkEnd=node.subtype("pdf_start_link"),node.subtype("pdf_end_link")
-local paired={[40]=41,[91]=93,[123]=125}
 local emphasis=luatexbase.attributes.IMPEEmphasis
 local reduced_scale=0.95
 local function kai_style(r,s)
@@ -440,19 +443,9 @@ local function check_runs(n)
   return runs
 end
 
-local function route(head,group,direction)
-  local baseRTL=direction==1 or direction=="TRT"
-  local opposite=baseRTL and "TLT" or "TRT"
-  local n,prev,last,breaks=head
-  local fontid,size,closeBracket,runs
-  local function finish()
-    if last then
-      local d=node.new("dir")
-      d.dir="-"..opposite
-      head=node.insert_after(head,last,d)
-      last,closeBracket=nil,nil
-    end
-  end
+local function route(head)
+  local n,prev,breaks=head
+  local fontid,size,runs
   while n do
     local nextnode=n.next
     if n.id==glyph then
@@ -466,14 +459,17 @@ local function route(head,group,direction)
           cp>=0xe0100 and cp<=0xe01ef) then
         n.font=n.prev.font
       elseif r or lock==2 or lock==3 then
-        finish()
         local egypt=lock==2 or r and r==M.egyptian
         local id=r and load_face(r,0,size) or n.font
         M.renderer=M.renderer or dofile(kpse.find_file("core/lua/impe-render.lua","tex"))
         head,nextnode=M.renderer.replace(head,n,id,egypt,forced,lock,special,r)
         prev=nil
       else
-        local face=not lock and (lookup(cp) or cjk(cp) and resources[M.primary])
+        local face,chain
+        if not lock then
+          face,chain=lookup(cp)
+          if not face and cjk(cp) then face=resources[M.primary] end
+        end
         if lock and lock>=4 and cjk(cp) and not font.getfont(n.font).characters[cp] then
           face=bindings[lock-3]
         end
@@ -489,7 +485,7 @@ local function route(head,group,direction)
               coordinate=coordinate-1
             end
           end
-          local selected=choose(face,actual,coordinate,cp,cjk(cp) and face.cjk)
+          local selected=choose(face,actual,coordinate,cp,cjk(cp) and face.cjk or chain and #chain>1,chain)
           if selected then
             n.font=selected
           elseif face.exhausted~=M.revision then
@@ -509,36 +505,9 @@ local function route(head,group,direction)
           end
         else breaks=nil end
         if prev then head=spacing(head,n,prev,cp,size) end
-        if node.has_attribute(n,manual) then finish()
-        elseif baseRTL or last or cp>=0x590 and not cjk(cp) then
-          local cls=M.direction(cp)
-          if baseRTL and paired[cp] and nextnode and nextnode.id==glyph then
-            local inner=M.direction(nextnode.char)
-            if inner=="L" or inner=="EN" or inner=="AN" then
-              cls,closeBracket="L",paired[cp]
-            end
-          elseif closeBracket==cp then cls,closeBracket="L",nil end
-          local right=cls=="R" or cls=="AL"
-          if right and not baseRTL or baseRTL and (cls=="L" or cls=="EN" or cls=="AN") then
-            if not last then
-              local d=node.new("dir")
-              d.dir="+"..opposite
-              head=node.insert_before(head,n,d)
-            end
-            last=n
-          elseif cls=="L" or right or cls=="EN" or cls=="AN" then finish()
-          elseif baseRTL and last and cp==46 then finish()
-          elseif last and cls=="NSM" then last=n end
-        end
         prev=cp
       end
     else
-      -- A nested box has its own direction. Keep it inside an outer
-      -- opposite-direction run only when that run resumes afterwards.
-      if n.id==node.id("whatsit") and (n.subtype==linkStart or n.subtype==linkEnd) then
-        if last and n.subtype==linkEnd then last=n end
-      elseif n.id~=node.id("glue") and n.id~=node.id("hlist")
-          and n.id~=node.id("disc") and n.id~=node.id("kern") then finish() end
       prev=nil
       if n.id==mathnode and n.subtype==0 then
         local stop=node.end_of_math(n)
@@ -552,7 +521,6 @@ local function route(head,group,direction)
     end
     n=nextnode
   end
-  finish()
   return head
 end
 luatexbase.add_to_callback("pre_shaping_filter",route,"impe.route")

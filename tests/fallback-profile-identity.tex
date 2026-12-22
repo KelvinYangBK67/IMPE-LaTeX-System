@@ -1,12 +1,12 @@
 % Profile identity is independent of the selected resource or resource's legacy id.
 \documentclass{article}
 \usepackage{impe}
-\UseWriting{[file=FandolSong-Regular.otf]japanese}
+\UseWriting{[file=tests/build/cjk/IMPEFixture1.otf]japanese}
 \ExplSyntaxOn
 \int_compare:nNnF {\g__font_cjk_main_priority_int} = {2}
   {\PackageError{impe-test}{Japanese profile lost its global priority}{}}
 \ExplSyntaxOff
-\UseWriting{[file=FandolHei-Regular.otf]chinese}
+\UseWriting{[file=tests/build/cjk/IMPEFixture2.otf]chinese}
 \ExplSyntaxOn
 \int_compare:nNnF {\g__font_cjk_main_priority_int} = {3}
   {\PackageError{impe-test}{Chinese profile lost its global priority}{}}

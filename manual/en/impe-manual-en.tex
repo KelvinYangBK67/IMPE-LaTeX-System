@@ -3,11 +3,11 @@
 
 % The manual deliberately applies a global house style.  Ordinary documents
 % should normally use the registered automatic behavior of \UseFont or the template `fonts` key.
-\UseFont{libertinus}[global]
+\UseFont{libertinus}
 \UseWriting{[shanggu]chinese}
 \UseFont{sanskrit,arabic}
 \DeclareWriting{manual-mongolian}{[mnglwhite,writing=horizontal]mongolian}
-\UseFont{manual-mongolian}[global]
+\UseFont{manual-mongolian}
 \setmonofont[
   BoldFont=lmmonolt10-bold.otf,
   ItalicFont=lmmono10-italic.otf,
@@ -360,7 +360,7 @@ their declaration order can matter.
   \item[\texttt{features}] loads optional functional modules.
 \end{description}
 
-Use \verb|\UseFont{libertinus}[global]| for an explicit global override.
+Use \verb|\UseFont{libertinus}| for an explicit global override.
 
 The template interface provides one predictable place to express a complete
 configuration. Wrapper classes already apply their own layout and global-font
@@ -378,8 +378,6 @@ public shortcuts corresponding to the individual subsystems:
 \UseFont{libertinus}
 \UseFont{arabic,tibetan}
 
-\UseFont{arabic,tibetan}[local] % explicit local override
-\UseFont{libertinus}[global]    % explicit global override
 
 \UseFeature{hyperlinks}
 \UseFeature{math,hyperlinks,tables}
@@ -443,16 +441,11 @@ including its global capability and assigned Unicode ranges.
 \begin{verbatim}
 \UseFont{libertinus}       % automatic: local command plus global candidate
 \UseFont{sanskrit,tibetan,arabic}
-\UseFont{libertinus}[local]   % local declaration only
-\UseFont{libertinus}[global]  % explicit global declaration
 \end{verbatim}
 
 The first call makes \verb|\LIB{...}| available and also registers
 Libertinus as an explicit global Latin candidate. This promotes the
 class default to the explicit user tier.
-An explicit \texttt{[local]} confines the request to the local declaration.
-An explicit \texttt{[global]} requires a global-capable preset.
-The mode applies to every ID in a comma-separated list.
 
 A local command, such as \verb|\SA{...}|, applies to its text argument,
 preserving the script's shaping and special renderer. The generic
@@ -547,7 +540,7 @@ For Core, install TeX Live's \texttt{libertinus-fonts} and place Shanggu
 and WenKai TC in \texttt{shanggu/} and WenJin P0, P2 and P3 in
 \texttt{wenjin/} under your font root or select
 another Chinese family. To restore the Latin text face from 1.1.5,
-use \verb|\UseFont{cmu}[global]| before other global choices.
+use \verb|\UseFont{cmu}| before other global choices.
 
 
 Chinese text falls back only from Shanggu to WenJin, then reports
@@ -572,11 +565,11 @@ priority is retained. Explicitly selecting a previously implicit default can
 promote it to the user tier.
 
 For example, after \verb|\documentclass{impeart}|, calling
-\verb|\UseFont{cmu}[global]| explicitly lets CMU supersede the
+\verb|\UseFont{cmu}| explicitly lets CMU supersede the
 class-provided Libertinus primary. But in
 
 \begin{verbatim}
-\UseFont{cmu,libertinus}[global]
+\UseFont{cmu,libertinus}
 \end{verbatim}
 
 the first explicit Latin primary, CMU, remains primary. This difference is
@@ -1016,9 +1009,9 @@ fonts and features.
 \endhead
 \texttt{\string\UseTemplateSet\{...\}} &
   Declarative layout/fonts/features setup. \\
-\texttt{\string\UseFont\{id\}[mode]} &
-  Registered preset: Auto when omitted, or explicit \texttt{local}/\texttt{global}. \\
-\texttt{\string\UseFont\{ids\}[mode]} &
+\texttt{\string\UseFont\{id\}} &
+  Activate a registered preset. \\
+\texttt{\string\UseFont\{ids\}} &
   The same operation for a comma-separated preset list. \\
 \texttt{\string\UseLayout\{id\}} &
   Select a class-compatible layout preset. \\
@@ -1156,8 +1149,7 @@ The 59 established \verb|\UseFont| IDs remain supported,
 and the mode-free preset API is recommended for straightforward
 font selection. The \textbf{Auto} column records the
 automatic loader's effects, which can include local commands,
-global candidates and Unicode routing beyond the catalog's
-\texttt{defaultmode} metadata:
+global candidates and Unicode routing.
 
 \begin{description}
   \item[\texttt{G}] Global font registration only.
@@ -1169,10 +1161,7 @@ global candidates and Unicode routing beyond the catalog's
 Automatic route ownership can depend on previously declared fonts,
 global precedence and range conflicts. For example,
 \verb|\UseFont{libertinus}| registers both local and global
-capabilities even though its catalog \texttt{defaultmode}
-is \texttt{local}. An explicitly forced
-\texttt{[local]} or \texttt{[global]} request has different
-semantics. A registered global candidate is not guaranteed to
+capabilities. A registered global candidate is not guaranteed to
 become the effective primary font.
 
 \begin{longtable}{@{}p{0.30\linewidth}p{0.11\linewidth}p{0.18\linewidth}p{0.31\linewidth}@{}}

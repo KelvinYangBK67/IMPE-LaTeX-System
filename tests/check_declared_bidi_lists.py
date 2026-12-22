@@ -103,9 +103,23 @@ with fitz.open(path) as pdf:
     close(row_for(page_rows, "OverrideOne")[1][0][0], left + 7 * 72 / 72.27)
     for marker, number in (("RtlOne", ".1"), ("RtlTwelve", ".12"),
                            ("RtlHundred", ".123"), ("ArabicDigits", ".١٢٣"),
-                           ("PersianDigits", ".۱۲۳"), ("CustomLabel", "(123)")):
+                           ("PersianDigits", ".۱۲۳")):
         _, chars = row_for(page_rows, marker)
         assert "".join(content(chars).split()).endswith(number), content(chars)
+    # The PDF Unicode map may encode the logical parenthesis. Compare
+    # painted glyphs with the ordinary LTR (a) label in the same document.
+    def painted_label(sheet, y):
+        return sorted((x, span["font"], gid, chr(cp))
+                      for span in sheet.get_texttrace()
+                      for cp, gid, (x, baseline), _ in span["chars"]
+                      if abs(baseline - y) < 0.15 and chr(cp).strip())
+
+    reference = painted_label(pdf[2], row_for(rows(pdf[2]), "SecondEnum")[0])
+    custom = painted_label(page, row_for(page_rows, "CustomLabel")[0])
+    assert "".join(c[3] for c in custom[:-5]) == "CustomLabel"
+    assert "".join(c[3] for c in custom[-4:-1]) == "123"
+    assert reference[0][1:3] != reference[2][1:3]
+    assert custom[-5][1:3] == reference[0][1:3] and custom[-1][1:3] == reference[2][1:3]
     close(marker_chars(page_rows, "RtlOne")[-1][1], marker_chars(page_rows, "RtlWrap")[-1][1])
     close(marker_chars(page_rows, "RtlOne")[-1][1], marker_chars(page_rows, "RtlTwelve")[-1][1])
     close(marker_chars(page_rows, "NestedLTR")[0][0], left)

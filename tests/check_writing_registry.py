@@ -75,7 +75,7 @@ preset_ids = set(re.findall(
     writing, re.M))
 assert len(legacy_ids) == len(preset_ids) == 59
 assert legacy_ids == preset_ids, sorted(legacy_ids ^ preset_ids)
-assert "cs_if_exist:NTF \\__writing_legacy_preset:nn" in legacy
+assert "__font_use_one:n" in legacy
 assert "g__writing_profile_pack_prop" in writing
 assert "\\__writing_resolve_unicode_coverage:" in writing
 

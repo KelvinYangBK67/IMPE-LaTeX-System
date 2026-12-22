@@ -16,26 +16,31 @@
 
 \begin{document}
 \directlua{
-  assert(impe.direction(32)=="WS" and impe.direction(44)=="CS")
-  for _,c in ipairs{65,0x4e2d,0x20000,0x3042,0x915} do assert(impe.direction(c)=="L") end
-  assert(impe.direction(0x627)=="AL" and impe.direction(0x5d0)=="R")
   function checkruns(head)
     local opens,closes=0,0
     for d in node.traverse_id(node.id("dir"),head) do
       if d.dir=="+TRT" then opens=opens+1 elseif d.dir=="-TRT" then closes=closes+1 end
     end
     assert(opens==closes,"Unbalanced automatic direction")
-    runs=runs+opens
+    local rtl=false
+    for n in node.traverse_id(node.id("glyph"),head) do
+      if n.char>=0x590 and n.char<=0x74f then rtl=true end
+    end
+    if rtl then
+      assert(opens==1,"Expected a single RTL span, saw "..opens)
+      runs=runs+1
+    end
     return head
   end
   runs=0
   luatexbase.add_to_callback("pre_shaping_filter",checkruns,"impe.test.runs")
+  luatexbase.declare_callback_rule("pre_shaping_filter","impe.test.runs","after","unibidi-lua")
 }
 \begin{tabular}{p{.18\linewidth}p{.68\linewidth}}
   動詞 & فِعْلٌ \\
   & كَتَبَ، يَكْتُبُ، اُكْتُبْ \\
 \end{tabular}
-\par\directlua{assert(runs==2,"Expected two table runs")}
+\par\directlua{assert(runs==2,"Expected two table runs, saw "..runs)}
 \directlua{runs=0}
 \noindent كَتَبَ، يَكْتُبُ، اُكْتُبْ\par
 \directlua{assert(runs==1,"Expected one automatic RTL run")}

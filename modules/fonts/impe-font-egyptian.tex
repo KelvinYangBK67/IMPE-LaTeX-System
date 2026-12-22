@@ -2,11 +2,8 @@
 \cs_new_protected:Npn \__font_define_special_egyptian:
   {
     \__font_special_use_generic:
-    \bool_if:NT \l__writing_local_call_bool
-      {
-        \cs_set_protected:cpn { __font_space_policy_\l__font_name_tl : }
-          { \IMPEForced=2\scan_stop: }
-      }
+    \cs_set_protected:cpn { __font_space_policy_\l__font_name_tl : }
+      { \IMPEForced=2\scan_stop: }
     \cs_if_exist:NF \IMPEEgyptianText
       {
         \cs_new_protected:Npx \IMPEEgyptianText ##1

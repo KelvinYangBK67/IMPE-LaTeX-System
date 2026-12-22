@@ -10,6 +10,8 @@ import traceback
 
 import pymupdf
 
+from prepare_cjk import fixtures, prepare
+
 root = Path.cwd()
 build = root / "tests/build"
 build.mkdir(exist_ok=True)
@@ -19,6 +21,10 @@ print(out)
     r"\SetCatalogFontRoot{" + (root / "assets/fonts").as_posix() + "}\n", encoding="utf8")
 env = dict(os.environ, TEXINPUTS=os.pathsep.join(
     [(root / d).as_posix() for d in (out, "package", ".")] + [""]))
+
+prepare()
+for face in fixtures.glob("IMPEFixture*.otf"):
+    (out / face.name).write_bytes(face.read_bytes())
 
 cases = {
     "book": r"""\documentclass{impebook}
@@ -35,7 +41,7 @@ cases = {
 \backmatter\chapter{Afterword}End
 """,
     "zh": r"""\documentclass[lang=zh]{impebook}
-\UseWriting{[file=FandolSong-Regular.otf]chinese}
+\UseWriting{[file=IMPEFixture1.otf]chinese}
 \title{文字學}\date{}
 \begin{document}\maketitle
 \noindent Inner \thepage
@@ -62,14 +68,14 @@ cases = {
 \hbox to 5pt{\kern 11pt}
 """,
     "aliases": r"""\documentclass{impeart}
-\UseWriting{[file=FandolSong-Regular.otf]chinese}
+\UseWriting{[file=IMPEFixture1.otf]chinese}
 \pagestyle{empty}
 \begin{document}
 凉凉\par
 {\Large 凉凉\par}
 """,
     "first": r"""\documentclass{impebook}
-\UseWriting{[file=FandolSong-Regular.otf]chinese}
+\UseWriting{[file=IMPEFixture1.otf]chinese}
 \begin{document}
 \chapter{漢}Text\footnote{字}
 """,
@@ -108,13 +114,13 @@ cases = {
   luaotfload.define_font=function(spec,...)
     if tostring(spec):find("Probe.Family",1,true) then
       texio.write_nl("term and log","SELECTOR "..spec)
-      return original("[FandolSong-Regular.otf]:mode=harf;script=dflt;",...)
+      return original("[IMPEFixture1.otf]:mode=harf;script=dflt;",...)
     end
     return original(spec,...)
   end
 }
 \char"6F22\par
-\Writing{[file=FandolFang-Regular.otf]chinese}{\char"6F22}
+\Writing{[file=IMPEFixture3.otf]chinese}{\char"6F22}
 """,
     "rotation": r"""\documentclass{impeart}
 \UseFont{egyptian,khitan_small}
@@ -168,7 +174,7 @@ def check(name):
                 assert "Overfull" not in log
             elif name == "zh":
                 assert pages[0] == "文字學" and "Inner 2" in pages[1], pages
-                assert abs(spans[0]["size"] * 72.27 / 72 - 26) < .02 and "FandolSong" in spans[0]["font"], families
+                assert abs(spans[0]["size"] * 72.27 / 72 - 26) < .02 and "IMPEFixture1" in spans[0]["font"], families
             elif name == "subtitle":
                 assert pdf.metadata["title"] == "Title Line: Subtitle", pdf.metadata
                 assert "—" in pages[0] and "Subtitle" in pages[0]
@@ -186,10 +192,10 @@ def check(name):
                 assert pages == ["\u51c9\uf979\n\u51c9\uf979"], ascii(pages)
                 assert len(chars) == 4 and len({c[1] for c in chars}) == 1, chars
                 assert len({round(s["size"]) for s in spans}) == 2
-                assert all("FandolSong" in f for f in families), families
+                assert all("IMPEFixture1" in f for f in families), families
             elif name == "first":
                 assert "漢" in pages[0] and "字" in pages[0], pages
-                assert len({round(s["size"]) for s in spans if "FandolSong" in s["font"]}) == 2, families
+                assert len({round(s["size"]) for s in spans if "IMPEFixture1" in s["font"]}) == 2, families
             elif name == "gap":
                 assert "Missing character:" in log and "lmroman10" in log and "Gap" in pages[0]
             elif name == "sizes":
@@ -198,7 +204,7 @@ def check(name):
                 assert count == 32 and sum(t.count("Sample") for t in pages) == 64
             elif name == "selectors":
                 assert "SELECTOR name:Probe.Family:" in log
-                assert all(any(k in f for f in families) for k in ("FandolSong", "FandolFang")), families
+                assert all(any(k in f for f in families) for k in ("IMPEFixture1", "IMPEFixture3")), families
             elif name == "rotation":
                 assert "approximate sign" not in log and "Missing character:" not in log
                 assert all(t in pages[0] for t in ("𓀒︃", "𓆓𓐳𓂧", "𘬁𘬂𘬃")), ascii(pages)

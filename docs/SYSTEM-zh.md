@@ -101,12 +101,10 @@ checkout 內的文件可載入 package 層原始碼：
 \UseFeature{headers,hyperlinks}
 \UseFont{libertinus}
 \UseFont{arabic,tibetan}
-\UseFont{arabic,tibetan}[local]
-\UseFont{libertinus}[global]
 ```
 
 `\UseFont` 與 `fonts` key 預設遵循各字族的註冊行為。
-以 `[local]` 或 `[global]` 明確指定模式。
+局部覆寫可直接使用 \Font{arabic}{...}。
 
 ## Wrapper 預設值
 
