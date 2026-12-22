@@ -70,3 +70,26 @@ but cannot certify the release font binaries or reproduce every specimen.
 Before publication review the dated changelog heading, package metadata,
 PDFs, archive checksums, license records and platform results together.
 Building a candidate leaves publication to the maintainer.
+
+## Unicode bidi
+
+Core and Full use the TeX Live packages unibidi-lua and luakeyval.
+Install both with <code>tlmgr install unibidi-lua luakeyval</code> and update
+with <code>tlmgr update --all</code> if the interface lacks reorder or
+resetlines. The tested version is 1.1 (2026-09-18). The runtime checks the
+interface capabilities, without imposing a new engine version.
+
+IMPE routes logical nodes before unibidi-lua runs in pre_shaping_filter.
+The interface uses the TeX paragraph or box direction when supplied (normally
+LTR), falling back to first strong outside isolates when direction is unknown.
+Native direction nodes represent explicit embeddings. The interface removes
+formatting controls and leaves mirroring to HarfBuzz for harf/plug fonts.
+It mirrors other glyphs itself. After normal shaping and line breaking,
+resetlines runs in post_linebreak_filter.
+
+The [upstream README](https://mirrors.ctan.org/macros/luatex/generic/unibidi-lua/README.md)
+reports both Unicode 18.0 test suites passing. On dependency updates, check
+the data version and run upstream l3build check with the matching BidiTest.txt
+and BidiCharacterTest.txt in the TeX search path. The IMPE regression suite
+checks callback order, mixed paragraphs, control removal and painted glyphs.
+These checks alone do not establish end-to-end UAX #9 conformance.

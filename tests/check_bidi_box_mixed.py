@@ -1,17 +1,23 @@
-"""Check the left-to-right coordinates of visible glyphs in the mixed bidi PDF."""
+"""Check painted glyphs. ActualText preserves the logical bracket in RTL runs."""
+from collections import defaultdict
 import sys
 
 import fitz
 
+rows = defaultdict(list)
 with fitz.open(sys.argv[1]) as pdf:
-    page = pdf[0]
-    lines = []
-    for block in page.get_text("rawdict")["blocks"]:
-        for line in block.get("lines", []):
-            glyphs = [char for span in line["spans"] for char in span["chars"]]
-            lines.append("".join(char["c"] for char in sorted(glyphs, key=lambda char: char["bbox"][0])))
+    for span in pdf[0].get_texttrace():
+        for cp, gid, (x, y), _ in span["chars"]:
+            if chr(cp).strip():
+                rows[round(y, 1)].append((x, (span["font"], gid), chr(cp)))
 
-visual_order = "".join("".join(lines).split())
+reference = next(row for row in rows.values()
+                 if "".join(c for _, _, c in sorted(row, key=lambda item: item[0])).startswith("Reference"))
+brackets = {key: c for _, key, c in reference if c in "()[]"}
+assert len(brackets) == 4
+lines = ["".join(brackets.get(key, c) for _, key, c in sorted(row, key=lambda item: item[0]))
+         for _, row in sorted(rows.items())]
+visual_order = "".join(lines)
 for expected in (
     "Plain:A(בא)B",
     "דג[DEF](ABC)בא",

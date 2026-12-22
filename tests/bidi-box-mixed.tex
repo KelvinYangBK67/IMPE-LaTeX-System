@@ -1,7 +1,10 @@
-\documentclass{article}
-\usepackage{impe}
-\UseWriting{hebrew}
+\documentclass[lang=zh]{impeart}
+\UseFont{arabic,sanskrit,hindi}
+\UseFont{hebrew}
+% The reference row identifies painted bracket glyphs independent of ActualText.
+
 \begin{document}
+\noindent Reference: ( ) [ ]\par
 \noindent Plain: A (אב) B\par
 \begin{RTL}
 \noindent אב (ABC) [DEF] גד\par
@@ -17,4 +20,32 @@
 A \hbox{\hbox{ABC}} B\par & אב [ABC] גד\par
 \end{tabular}\par
 \noindent After table: ABC\par
+
+\begin{itemize}
+\item 中文 English \AR{كَتَبَ الْوَلَدُ} שָׁלוֹם (١٬٢٣٤٫٥٦) $x+2$
+  \footnote{中文 (אב) 12,345.67 \HI{पानी} जलम्}
+\end{itemize}
+\directlua{
+  local lines=0
+  luatexbase.add_to_callback("post_linebreak_filter",function(head)
+    for line in node.traverse_id(node.id("hlist"),head) do
+      lines=lines+1
+      for n in node.traverse_id(node.id("glyph"),line.head) do
+        assert(n.char<0x202a or n.char>0x202e)
+        assert(n.char<0x2066 or n.char>0x2069)
+      end
+    end
+    return head
+  end,"test.lines")
+  function verifylines()
+    assert(lines>1)
+    luatexbase.remove_from_callback("post_linebreak_filter","test.lines")
+  end
+}
+{\hsize=14em\noindent
+A ^^^^2068אב ^^^^2066(ABC)^^^^2069 ١٢^^^^2069 B
+^^^^202bאב ^^^^202eABC^^^^202c^^^^202c
+中文 [كَتَبَ (123.45)] \LR{ABC} \RL{אב} \hskip1em\break
+אב 12,345.67 يَكْتُبُ 中文.\par}
+\directlua{verifylines()}
 \end{document}

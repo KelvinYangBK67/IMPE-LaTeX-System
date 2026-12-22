@@ -206,6 +206,7 @@ try {
         "zh-contents-book",
         "zh-contents-report",
         "bidi-engine-independence",
+        "bidi-box-mixed",
         "usewriting-api",
         "global-font-priority",
         "usewriting-local-first-use",
@@ -385,6 +386,8 @@ try {
         $enumitemWidthLog -match 'Negative labelwidth|Package impe Warning: Cannot (adapt|defer)') {
         throw "enumitem width regression failed or reported a list adaptation warning."
     }
+    & python (Join-Path $TestRoot "check_bidi_box_mixed.py") (Join-Path $BuildRoot "bidi-box-mixed.pdf")
+    if ($LASTEXITCODE -ne 0) { throw 'Bidi glyph order or mirroring failed.' }
     & python (Join-Path $TestRoot "check_declared_bidi_lists.py") (Join-Path $BuildRoot "declared-bidi-lists.pdf")
     if ($LASTEXITCODE -ne 0) { throw "Declared direction and list geometry PDF regression failed." }
     & python (Join-Path $TestRoot "check_declared_bidi_audit.py") (Join-Path $BuildRoot "declared-bidi-audit.pdf")

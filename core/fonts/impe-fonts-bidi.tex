@@ -3,9 +3,8 @@
 \providecommand\setRTL{\par\@RTLtrue\pardir TRT \textdir TRT }
 \providecommand\setLTR{\par\@RTLfalse\pardir TLT \textdir TLT }
 \makeatother
-\newattribute\IMPEDirection
-\providecommand\RL[1]{\leavevmode{\IMPEDirection=1\relax\textdir TRT #1}}
-\providecommand\LR[1]{\leavevmode{\IMPEDirection=1\relax\textdir TLT #1}}
+\providecommand\RL[1]{\leavevmode{\textdir TRT #1}}
+\providecommand\LR[1]{\leavevmode{\textdir TLT #1}}
 \newenvironment{RTL}{\setRTL}{\par}
 \newenvironment{LTR}{\setLTR}{\par}
 \newattribute\IMPEForced
@@ -13,7 +12,25 @@
 \newattribute\IMPEEmphasis
 \newcount\IMPEEmphasisSerial
 \newattribute\IMPESans
-\directlua{impe=dofile(kpse.find_file("core/lua/impe-router.lua","tex"))}
+\directlua{
+  impe=dofile(kpse.find_file("core/lua/impe-router.lua","tex"))
+  local ok,bidi=pcall(require,"unibidi-lua-interface")
+  if not (ok and type(bidi)=="table" and type(bidi.reorder)=="function"
+      and type(bidi.resetlines)=="function") then
+    tex.error("IMPE requires unibidi-lua with reorder and resetlines",
+      {"Run tlmgr install unibidi-lua luakeyval or tlmgr update --all.",
+       tostring(bidi)})
+  else
+    local function install(hook,fn)
+      if not luatexbase.in_callback(hook,"unibidi-lua") then
+        luatexbase.add_to_callback(hook,fn,"unibidi-lua")
+      end
+    end
+    install("pre_shaping_filter",bidi.reorder)
+    luatexbase.declare_callback_rule("pre_shaping_filter","impe.route","before","unibidi-lua")
+    install("post_linebreak_filter",bidi.resetlines)
+  end
+}
 \ExplSyntaxOn
 \AddToHook{selectfont}{
   % Adjacent groups can have identical NFSS coordinates. A local

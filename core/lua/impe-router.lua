@@ -347,26 +347,6 @@ local function special(c)
   if M.egyptian and c>=0x13000 and c<=0x143ff then return M.egyptian end
   if M.khitan_small and (c>=0x18b00 and c<=0x18cff or c==0x16fe4) then return M.khitan_small end
 end
--- Reuse the generated, sorted Unicode 18 ranges without a scalar table.
-local classes
-function M.direction(cp)
-  if cp<128 and cp>=65 and cp<=122 and (cp<=90 or cp>=97) then return "L" end
-  if not classes then
-    classes={}
-    local path=assert(kpse.find_file("catalog/fonts/impe-unicode-bidi.generated.tex","tex"))
-    for line in io.lines(path) do
-      local a,b,k=line:match('range:nnn%s*{"(%x+)}%s*{"(%x+)}%s*{(%w+)}')
-      if a then classes[#classes+1]={tonumber(a,16),tonumber(b,16),k} end
-    end
-  end
-  local lo,hi=1,#classes
-  while lo<=hi do
-    local mid=(lo+hi)//2
-    local r=classes[mid]
-    if cp<r[1] then hi=mid-1 elseif cp>r[2] then lo=mid+1 else return r[3] end
-  end
-  return "L"
-end
 -- Apply TeX Live Thai patterns before shaping, without visible hyphens.
 -- Each weight describes the boundary before the corresponding scalar.
 local thaiPatterns
@@ -415,9 +395,6 @@ local function thaiBreaks(start)
   end
   return breaks
 end
-local manual=luatexbase.attributes.IMPEDirection
-local linkStart,linkEnd=node.subtype("pdf_start_link"),node.subtype("pdf_end_link")
-local paired={[40]=41,[91]=93,[123]=125}
 local emphasis=luatexbase.attributes.IMPEEmphasis
 local reduced_scale=0.95
 local function kai_style(r,s)
@@ -465,19 +442,9 @@ local function check_runs(n)
   return runs
 end
 
-local function route(head,group,direction)
-  local baseRTL=direction==1 or direction=="TRT"
-  local opposite=baseRTL and "TLT" or "TRT"
-  local n,prev,last,breaks=head
-  local fontid,size,closeBracket,runs
-  local function finish()
-    if last then
-      local d=node.new("dir")
-      d.dir="-"..opposite
-      head=node.insert_after(head,last,d)
-      last,closeBracket=nil,nil
-    end
-  end
+local function route(head)
+  local n,prev,breaks=head
+  local fontid,size,runs
   while n do
     local nextnode=n.next
     if n.id==glyph then
@@ -491,7 +458,6 @@ local function route(head,group,direction)
           cp>=0xe0100 and cp<=0xe01ef) then
         n.font=n.prev.font
       elseif r or lock==2 or lock==3 then
-        finish()
         local egypt=lock==2 or r and r==M.egyptian
         local id=r and load_face(r,0,size) or n.font
         M.renderer=M.renderer or dofile(kpse.find_file("core/lua/impe-render.lua","tex"))
@@ -538,36 +504,9 @@ local function route(head,group,direction)
           end
         else breaks=nil end
         if prev then head=spacing(head,n,prev,cp,size) end
-        if node.has_attribute(n,manual) then finish()
-        elseif baseRTL or last or cp>=0x590 and not cjk(cp) then
-          local cls=M.direction(cp)
-          if baseRTL and paired[cp] and nextnode and nextnode.id==glyph then
-            local inner=M.direction(nextnode.char)
-            if inner=="L" or inner=="EN" or inner=="AN" then
-              cls,closeBracket="L",paired[cp]
-            end
-          elseif closeBracket==cp then cls,closeBracket="L",nil end
-          local right=cls=="R" or cls=="AL"
-          if right and not baseRTL or baseRTL and (cls=="L" or cls=="EN" or cls=="AN") then
-            if not last then
-              local d=node.new("dir")
-              d.dir="+"..opposite
-              head=node.insert_before(head,n,d)
-            end
-            last=n
-          elseif cls=="L" or right or cls=="EN" or cls=="AN" then finish()
-          elseif baseRTL and last and cp==46 then finish()
-          elseif last and cls=="NSM" then last=n end
-        end
         prev=cp
       end
     else
-      -- A nested box has its own direction. Keep it inside an outer
-      -- opposite-direction run only when that run resumes afterwards.
-      if n.id==node.id("whatsit") and (n.subtype==linkStart or n.subtype==linkEnd) then
-        if last and n.subtype==linkEnd then last=n end
-      elseif n.id~=node.id("glue") and n.id~=node.id("hlist")
-          and n.id~=node.id("disc") and n.id~=node.id("kern") then finish() end
       prev=nil
       if n.id==mathnode and n.subtype==0 then
         local stop=node.end_of_math(n)
@@ -581,7 +520,6 @@ local function route(head,group,direction)
     end
     n=nextnode
   end
-  finish()
   return head
 end
 luatexbase.add_to_callback("pre_shaping_filter",route,"impe.route")
