@@ -68,6 +68,8 @@ if (Test-Path $BuildRoot) {
 }
 New-Item -ItemType Directory -Force -Path $BuildRoot | Out-Null
 
+& python (Join-Path $TestRoot "prepare_cjk.py")
+if ($LASTEXITCODE) { throw "CJK fixture preparation failed." }
 $lualatex = Get-Command lualatex -ErrorAction Stop
 $oldTexInputs = $env:TEXINPUTS
 $texInputSeparator = [IO.Path]::PathSeparator
@@ -101,7 +103,7 @@ if ($PublicFonts) {
     New-Item -ItemType Directory -Force -Path $publicFontRoot, $publicInputRoot | Out-Null
 
     $publicFontFamilies = @(
-        "cmu", "shanggu", "mongolian", "korean", "sanskrit", "hindi", "armenian",
+        "cmu", "shanggu", "japanese", "mongolian", "korean", "sanskrit", "hindi", "armenian",
         "tamil", "georgian", "tibetan", "arabic", "aramaic", "hebrew",
         "syriac", "avestan", "phoenician", "samaritan", "sogdian", "thai",
         "coptic", "glagolitic", "runic", "cuneiform"
@@ -145,12 +147,15 @@ if ($PublicFonts) {
             }
             New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
             $familyFontSource = if ($familyId -eq "thai") { $publicThaiFontSource } else { $publicFontSource }
-            if ($familyId -eq "shanggu") {
+            if ($familyId -in @("shanggu", "japanese")) {
                 $familyFontSource = Join-Path $RepoRoot "tests/build/NotoSerifCJKtc-Regular.otf"
                 if (!(Test-Path $familyFontSource)) {
                     $familyFontSource = Join-Path $RepoRoot "assets/fonts/shanggu/ShangguSerif-Regular.ttf"
                 }
             }
+            # Exercise real glyphs in the mixed-direction and shortcut probes.
+            if ($familyId -eq "hebrew") { $familyFontSource = (& $kpsewhich.Source "LibertinusSerif-Regular.otf").Trim() }
+            if ($familyId -eq "arabic") { $familyFontSource = (& $kpsewhich.Source "Amiri-Regular.ttf").Trim() }
             foreach ($fontName in $fontNames) {
                 if ($familyId -eq "cmu") { $familyFontSource = (& $kpsewhich.Source $fontName).Trim() }
                 Copy-Item -LiteralPath $familyFontSource -Destination (Join-Path $targetDir $fontName) -Force
@@ -399,7 +404,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Native CJK fallback PDF regression failed.' }
     & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-tangut-system.pdf') HaranoAjiMincho
     if ($LASTEXITCODE -ne 0) { throw 'Tangut punctuation system fallback PDF regression failed.' }
-    & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-late-registration.pdf') FandolHei
+    & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-late-registration.pdf') IMPEFixture2
     if ($LASTEXITCODE -ne 0) { throw 'Late global font must enter existing CJK fallback chain.' }
     & python (Join-Path $TestRoot 'check_fallback_cjk_matrix.py') (Join-Path $BuildRoot 'fallback-cjk-glyph-matrix.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'CJK missing glyph did not honor SansBoldItalic matrix precedence.' }
@@ -408,8 +413,8 @@ try {
     & python (Join-Path $TestRoot 'check_vertical_wrapping.py') (Join-Path $BuildRoot 'vertical-wrapping.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'Inline vertical wrapping PDF check failed.' }
     & python (Join-Path $TestRoot 'check_fallback_late.py') (Join-Path $BuildRoot 'fallback-late-registration.pdf')
-    if ($LASTEXITCODE -ne 0) { throw 'The glyph-level PDF span did not switch from Song to Hei after late registration.' }
-    & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-precedence.pdf') FandolHei
+    if ($LASTEXITCODE -ne 0) { throw 'The glyph-level PDF span did not switch from fixture 1 to fixture 2 after late registration.' }
+    & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-precedence.pdf') IMPEFixture2
     if ($LASTEXITCODE -ne 0) { throw 'Same-profile fallback precedence PDF regression failed.' }
     # Verify that actual glyph substitution emits an actionable warning,
     # and repeated occurrences of the same substitution are deduplicated.
@@ -420,13 +425,13 @@ try {
     $nativeFallbackLog = Get-Content -LiteralPath (Join-Path $BuildRoot 'fallback-native.log') -Raw
     $nativeFallbackWarnings = [regex]::Matches($nativeFallbackLog, 'Glyph fallback for').Count
     if ($nativeFallbackWarnings -ne 4 -or
-        $nativeFallbackLog -notmatch 'FandolSong-Regular\.otf') {
-        throw "Native CJK fallback warning regression: expected 4 distinct-source deduplicated Fandol warnings, got $nativeFallbackWarnings."
+        $nativeFallbackLog -notmatch 'IMPEFixture3\.otf') {
+        throw "Native CJK fallback warning regression: expected 4 distinct-source deduplicated CJK warnings, got $nativeFallbackWarnings."
     }
     $precedenceFallbackLog = Get-Content -LiteralPath (Join-Path $BuildRoot 'fallback-precedence.log') -Raw
     if ($precedenceFallbackLog -notmatch 'Glyph fallback for' -or
-        $precedenceFallbackLog -notmatch 'FandolHei-Regular\.otf') {
-        throw 'CJK fallback must use the same-profile FandolHei ahead of cross-profile FandolSong.'
+        $precedenceFallbackLog -notmatch 'IMPEFixture2\.otf') {
+        throw 'CJK fallback must use the same-profile IMPEFixture2 ahead of cross-profile IMPEFixture1.'
     }
     $tangutFallbackLog = Get-Content -LiteralPath (Join-Path $BuildRoot 'fallback-tangut-system.log') -Raw
     if ([regex]::Matches($tangutFallbackLog, 'Glyph fallback for').Count -ne 1 -or

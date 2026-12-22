@@ -8,6 +8,8 @@ from tempfile import TemporaryDirectory
 
 import pymupdf
 
+from prepare_cjk import fixtures, prepare
+
 
 def check(project, engine):
     stem = "main 書"
@@ -15,7 +17,7 @@ def check(project, engine):
     chapters = project / "chapters"
     (output / "chapters").mkdir(parents=True)
     chapters.mkdir()
-    font = subprocess.check_output(["kpsewhich", "FandolSong-Regular.otf"], text=True).strip()
+    font = fixtures / "IMPEFixture1.otf"
     shutil.copyfile(font, project / "\u5b57\u9ad4 1.otf")
     image = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 16, 16), False)
     image.clear_with(0)
@@ -159,6 +161,7 @@ def check_missing_fonts(project):
 
 
 if __name__ == "__main__":
+    prepare()
     failures = []
     for engine in ("lualatex", "latexmk"):
         with TemporaryDirectory(prefix="IMPE \u6e2c\u8a66 ") as folder:

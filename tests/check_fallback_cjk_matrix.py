@@ -5,12 +5,12 @@ import fitz
 doc = fitz.open(sys.argv[1])
 by_character = {}
 target = {
-    "\u6f22": "FandolHei",   # Sans Bold, coordinate 6
-    "\u5b57": "FandolSong",  # Sans Italic, coordinate 5
-    "\u4e2d": "FandolFang",  # Serif Bold Italic, coordinate 3
-    "\u6587": "FandolFang",  # Same family: upright, first pass
-    "\u570b": "FandolHei",   # Same family: bolditalic fallback
-    "\u5b78": "FandolFang",  # Same family: upright again
+    "\u6f22": "IMPEFixture2",   # Sans Bold, coordinate 6
+    "\u5b57": "IMPEFixture1",  # Sans Italic, coordinate 5
+    "\u4e2d": "IMPEFixture3",  # Serif Bold Italic, coordinate 3
+    "\u6587": "IMPEFixture3",  # Same family: upright, first pass
+    "\u570b": "IMPEFixture2",   # Same family: bolditalic fallback
+    "\u5b78": "IMPEFixture3",  # Same family: upright again
 }
 for page in doc:
     for block in page.get_text("dict")["blocks"]:

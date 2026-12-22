@@ -63,6 +63,14 @@ try `tests/default-fonts.tex` with Full and `tests/default-override.tex` with
 Core, then run `python tests/check_installed_flow.py` against the selected
 installation. Test the Windows and POSIX entry points separately.
 
+Install fonttools alongside PyMuPDF for regression tests. The runner invokes
+<code>python tests/prepare_cjk.py</code> to check cmap coverage and create
+three identifiable test subsets under tests/build/cjk. Run it before
+standalone CJK probes. Local runs use the IMPE Noto TC faces. CI uses the
+existing pinned Noto Serif CJK TC file when local fonts are absent. Its
+Shanggu catalog paths also point to copies of this reference in the public
+fixture only. No test subsets are installed or shipped.
+
 Run `tests/run_regressions.ps1 -SkipRelease -SkipManualBuilds` for runtime
 and template coverage when packaging has already built the manuals. CI
 uses `-PublicFonts` for portable fixtures. Those fixtures exercise behavior
