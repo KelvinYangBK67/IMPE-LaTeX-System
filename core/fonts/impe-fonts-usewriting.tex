@@ -1022,6 +1022,8 @@
                 % fallback pool even for a legacy local-only resource.
                 \bool_if:NF \l__writing_local_call_bool
                   {
+                    \tl_if_blank:VF \l__font_special_module_tl
+                      { \directlua{impe.activate_special("\luaescapestring{\l__font_name_tl}")} }
                     \cs_if_exist:NT \__writing_pool_register_active:n
                       {
                         \exp_args:NV \__writing_pool_register_active:n

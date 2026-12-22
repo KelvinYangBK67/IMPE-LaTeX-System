@@ -270,7 +270,8 @@ local function choose(r,size,s,c,allow,chain)
   end
   local id=candidate(r)
   if id then return id end
-  if chain then
+  -- CJK candidates go through the regional eligibility checks below.
+  if chain and not r.cjk then
     for i=2,#chain do
       local f=resources[chain[i]]
       if f and f~=r and f.global then

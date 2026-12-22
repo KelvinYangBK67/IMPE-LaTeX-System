@@ -117,7 +117,7 @@ Current core files:
 - `impe-fonts-registry.tex`
   Stores low-level declaration entries before they are turned into usable local/global families.
 - `impe-fonts-registry-modes.tex`
-  Tracks family loading mode (`local` / `global`) and performs on-demand family activation.
+  Tracks private renderers separately from automatic range activation.
 - `impe-fonts-helpers.tex`
   Small shared helper primitives used by the font framework.
 
@@ -131,7 +131,7 @@ It declares:
 - command names
 - font file paths
 - script / language / feature metadata
-- real local/global modes
+- local renderers and eligible global bindings
 - optional built-in layout routes and special module hooks
 
 ### `modules/fonts/`

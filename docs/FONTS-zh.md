@@ -102,7 +102,7 @@ core/fonts/impe-fonts-system.tex
 - `impe-fonts-registry.tex`
   保存底層 declaration entry，之後再把它們轉成可使用的 local / global 字族。
 - `impe-fonts-registry-modes.tex`
-  追蹤字族的載入模式（`local` / `global`），並負責 on-demand 字族啟用。
+  分開記錄局部排版命令與已啟用的自動路由。
 - `impe-fonts-helpers.tex`
   提供字體框架共用的小型 helper primitive。
 
@@ -116,7 +116,7 @@ core/fonts/impe-fonts-system.tex
 - command 名稱
 - 字體檔案路徑
 - script / language / feature 中介資料
-- 真正的 local / global 模式
+- 局部排版命令與可用的全域綁定
 - 可選的內建 layout route 與特殊模組 hook
 
 ### `modules/fonts/`
