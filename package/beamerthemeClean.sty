@@ -1,0 +1,27 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemeClean}[2026/12/14 v2.0.0 Minimal presentation theme]
+\mode<presentation>
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{
+  \leavevmode\hbox to \paperwidth{\hfill
+    {\usebeamerfont{page number in head/foot}\insertframenumber
+      \hspace*{3mm}}}
+  \vskip 2mm
+}
+\def\beamer@clean@zh{zh}
+\ifx\IMPEClassLang\beamer@clean@zh
+  \setbeamerfont{normal text}{size*={12pt}{18.5pt}}
+\else
+  \setbeamerfont{normal text}{size*={12pt}{16.5pt}}
+\fi
+\setbeamerfont{title}{family=\sffamily,series=\bfseries,size*={24pt}{28pt}}
+\setbeamerfont{frametitle}{family=\sffamily,series=\bfseries,size*={17pt}{21pt}}
+\setbeamerfont{subtitle}{family=\sffamily,series=\mdseries,size*={14pt}{18pt}}
+\setbeamerfont{page number in head/foot}{size=\scriptsize}
+% Beamer does not select the normal text font for ordinary frame bodies.
+\AddToHook{env/beamer@frameslide/begin}{\usebeamerfont{normal text}}
+\mode<all>

@@ -153,7 +153,12 @@ jobs:
         shell: pwsh
         run: |
           $tree = Join-Path $env:RUNNER_TEMP 'IMPE tree'
+          $runtime = Join-Path $tree 'tex/latex/impe'
+          New-Item -ItemType Directory -Force $runtime | Out-Null
+          New-Item -ItemType File -Force (Join-Path $runtime 'impereport.cls') | Out-Null
           ./scripts/install.ps1 -TexmfRoot $tree -NoRefresh -SkipVSCodePrompt
+          if (Test-Path (Join-Path $runtime 'impereport.cls')) { throw 'Stale report class' }
+          if (!(Test-Path (Join-Path $runtime 'beamerthemeClean.sty'))) { throw 'Missing Clean theme' }
           $env:TEXINPUTS = (Join-Path $tree 'tex/latex/impe').Replace([char]92,[char]47) + [IO.Path]::PathSeparator
           python tests/check_installed_flow.py
 

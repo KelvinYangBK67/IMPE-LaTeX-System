@@ -2,12 +2,8 @@
 \documentclass[lang=zh,oneside,openany]{impebook}
 \makeatletter
 \def\IMPEExpectedZh{zh}
-\def\IMPEExpectedBook{zh_book}
 \ifx\NextSystemUiTag\IMPEExpectedZh\else
   \PackageError{layout-test}{lang=zh did not select Chinese UI}{}
-\fi
-\ifx\NextDefaultLayout\IMPEExpectedBook\else
-  \PackageError{layout-test}{lang=zh did not select zh_book}{}
 \fi
 \if@twoside
   \PackageError{layout-test}{oneside class option was overwritten}{}

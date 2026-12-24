@@ -1,0 +1,11 @@
+\documentclass[lang=zh]{impebeamer}
+\usetheme{Clean}
+\begin{document}
+\makeatletter
+\@ifpackageloaded{beamerthemeYing}{\errmessage{Unexpected Ying theme}}{}
+\begin{frame}
+\ifdim\f@size pt=12pt\else\errmessage{Incorrect Clean body size}\fi
+\ifdim\baselineskip=18.5pt\else\errmessage{Incorrect Clean leading}\fi
+Clean body.
+\end{frame}
+\end{document}

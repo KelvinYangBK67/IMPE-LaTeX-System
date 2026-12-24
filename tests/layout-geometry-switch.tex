@@ -1,9 +1,14 @@
-% Regression: switching distinct page presets must not reload geometry options.
-\documentclass{impebook}
-\UseLayout{en_book}
-\UseLayout{ en_book, {zh_book}, zh_book }
+\documentclass[letterpaper]{impebook}
+\ifdim\paperwidth=8.5in\else\errmessage{Explicit paper size lost}\fi
+\geometry{a5paper}
+\LayoutSet{page.top}{20mm}
+\UseTemplateSet{features={headers}}
+\input{tests/layout-publication-assert.tex}
+\IMPECheckDim{\paperwidth}{148mm}
+\IMPECheckDim{\paperheight}{210mm}
 \begin{document}
+\ifdim\baselineskip=14.5pt\else\errmessage{Expected English book leading}\fi
 \chapter{Geometry}
-Preset selection succeeded without option clash.
+Native geometry survives feature selection.
 \typeout{IMPE-TEST-LAYOUT-GEOMETRY-SWITCH-PASS}
 \end{document}

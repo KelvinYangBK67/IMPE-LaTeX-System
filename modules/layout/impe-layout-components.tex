@@ -1,14 +1,22 @@
 % Internal reusable layout component library.
-% These components are not part of the public registry surface.
 
 \ExplSyntaxOn
 
-\prop_new:N \g__layout_component_loaded_prop
-\providecommand{\NextBeamerRegisterSection}[2]{}
-
 \makeatletter
 
-\newcommand{\NextLayoutSetGeometry}[1]{%
+% geometry reads explicit standard paper options from the class list.
+\newcommand{\NextLayoutSetGeometry}[2]{%
+  \bool_set_false:N \l_tmpa_bool
+  \clist_map_inline:nn {a4paper,a5paper,b5paper,letterpaper,legalpaper,executivepaper}
+    {
+      \exp_args:No \clist_if_in:nnT {\@classoptionslist} {##1}
+        { \bool_set_true:N \l_tmpa_bool }
+    }
+  \bool_if:NTF \l_tmpa_bool
+    { \__layout_geometry:n {#2} }
+    { \__layout_geometry:n {#1,#2} }
+}
+\cs_new_protected:Npn \__layout_geometry:n #1 {
   \@ifpackageloaded{geometry}
     {\geometry{#1}}
     {\RequirePackage[#1]{geometry}}%
@@ -18,28 +26,6 @@
 \let\IMPEBaseNormalSize\normalsize
 \let\IMPEBaseSmallSize\small
 \let\IMPEBaseFootnoteSize\footnotesize
-
-\newcommand{\NextLayoutPageOneIn}{
-  \if@twoside
-    \NextLayoutSetGeometry{a4paper,margin=1in,bindingoffset=0.4cm}
-  \else
-    \NextLayoutSetGeometry{a4paper,margin=1in}
-  \fi
-}
-
-\newcommand{\NextLayoutPageTwentySixMm}{
-  \if@twoside
-    \NextLayoutSetGeometry{a4paper,margin=2.6cm,bindingoffset=0.4cm}
-  \else
-    \NextLayoutSetGeometry{a4paper,margin=2.6cm}
-  \fi
-}
-
-% The headers feature owns all running-head and page-style state.
-\newcommand{\NextLayoutHeadFancyChapter}{\UseFeature{headers}}
-
-% Preserve the class's openright/openany choice, including explicit class options.
-\newcommand{\NextLayoutBookOpenRight}{}
 
 \newcommand{\NextLayoutBookBlankPageEmpty}{
   \renewcommand{\cleardoublepage}{
@@ -111,67 +97,7 @@
 
 \makeatother
 
-\cs_new_protected:cpn { __layout_component_page_a4_1in: }
-  { \NextLayoutPageOneIn }
-
-\cs_new_protected:cpn { __layout_component_page_a4_en_doc_145mm: }
-  {
-    \if@twoside
-      \NextLayoutSetGeometry{a4paper,margin=32.5mm,bindingoffset=4mm}
-    \else
-      \NextLayoutSetGeometry{a4paper,margin=32.5mm}
-    \fi
-  }
-
-\cs_new_protected:cpn { __layout_component_page_a4_26mm: }
-  { \NextLayoutPageTwentySixMm }
-
-\cs_new_protected:cpn { __layout_component_page_a4_book: }
-  {
-    \NextLayoutSetGeometry{
-      a4paper,
-      inner=3.2cm,
-      outer=2.4cm,
-      top=2.6cm,
-      bottom=2.6cm,
-      bindingoffset=0.4cm
-    }
-  }
-
-\cs_new_protected:cpn { __layout_component_page_a4_en_book_145mm: }
-  {
-    \NextLayoutSetGeometry{
-      a4paper,
-      inner=3.6cm,
-      outer=2.5cm,
-      top=2.6cm,
-      bottom=2.6cm,
-      bindingoffset=0.4cm
-    }
-  }
-
-\cs_new_protected:cpn { __layout_component_text_en_doc: }
-  {
-    \NextLayoutDynamicTocLabelSpacing
-    \RequirePackage{setspace}
-    \setstretch{1.40}
-    \setlength{\parindent}{15pt}
-    \setlength{\parskip}{0.25em}
-  }
-
-\cs_new_protected:cpn { __layout_component_text_en_book: }
-  {
-    \NextLayoutDynamicTocLabelSpacing
-    \RequirePackage{setspace}
-    \setstretch{1.42}
-    \setlength{\parindent}{15pt}
-    \setlength{\parskip}{0.25em}
-  }
-
-\cs_new_protected:cpn { __layout_component_text_en: }
-  { \use:c { __layout_component_text_en_doc: } }
-
-\cs_new_protected:cpn { __layout_component_text_zh: }
+\cs_new_protected:Npn \__layout_component_text_zh:
   {
     \NextLayoutDynamicTocLabelSpacing
     \RequirePackage{indentfirst}
@@ -218,20 +144,11 @@
     }
   }
 
-\cs_new_protected:cpn { __layout_component_text_beamer_dense: }
+\cs_new_protected:Npn \__layout_component_text_beamer_dense:
   { \setlength{\parskip}{0.35em} }
 
-\cs_new_protected:cpn { __layout_component_head_fancy_chapter: }
-  { \NextLayoutHeadFancyChapter }
-
-\cs_new_protected:cpn { __layout_component_book_openright: }
-  { \NextLayoutBookOpenRight }
-
-\cs_new_protected:cpn { __layout_component_book_blankpage_empty: }
-  { \NextLayoutBookBlankPageEmpty }
-
 % Beamer convenience interfaces are separate from theme/layout configuration.
-\cs_new_protected:cpn { __layout_component_slides_impe_helpers: }
+\cs_new_protected:Npn \__layout_component_slides_impe_helpers:
   {
     \RequirePackage{multicol}
     \providecommand{\AgendaTitle}{Contents}
@@ -257,36 +174,11 @@
     }
   }
 
-\cs_new_protected:Npn \__layout_apply_component:n #1
-  {
-    \prop_if_in:NnTF \g__layout_component_loaded_prop {#1}
-      { }
-      {
-        \cs_if_exist:cTF { __layout_component_#1: }
-          {
-            \use:c { __layout_component_#1: }
-            \prop_put:Nnn \g__layout_component_loaded_prop {#1} { loaded }
-          }
-          {
-            \PackageError{layout-modules}
-              {Unknown~internal~layout~component~`#1`}
-              {Define~the~component~before~using~it~from~a~preset.}
-          }
-      }
-  }
-
-\cs_new_protected:Npn \__layout_apply_component_list:n #1
-  {
-    \tl_if_blank:nTF {#1}
-      { }
-      { \clist_map_inline:nn {#1} { \__layout_apply_component:n {##1} } }
-  }
-
 \ExplSyntaxOff
 
 
 % --------------------------------------------------------------------------
-% Publication-oriented defaults. Legacy components above remain available.
+% Publication-oriented defaults.
 % These components set defaults only; native geometry/fancyhdr commands
 % issued later in the preamble are deliberately left in charge.
 % --------------------------------------------------------------------------
@@ -385,40 +277,20 @@
       {\fontsize{18pt}{23pt}\selectfont\bfseries ##1\par\nobreak}%
       \vskip 26pt}}%
 }
-\newcommand{\NextLayoutReportChapterHead}{%
-  \def\@makechapterhead##1{%
-    \vspace*{22pt}%
-    {\parindent\z@\raggedright\normalfont
-      \ifnum\c@secnumdepth>\m@ne
-        {\large\@chapapp\space\thechapter\par\nobreak\vskip 10pt}%
-      \fi
-      \interlinepenalty\@M
-      {\fontsize{18pt}{23pt}\selectfont\bfseries ##1\par\nobreak}%
-      \vskip 22pt}}%
-  \def\@makeschapterhead##1{%
-    \vspace*{22pt}%
-    {\parindent\z@\raggedright\normalfont
-      \interlinepenalty\@M
-      {\fontsize{18pt}{23pt}\selectfont\bfseries ##1\par\nobreak}%
-      \vskip 22pt}}%
-}
 \makeatother
 
 \ExplSyntaxOn
 
-\cs_new_protected:cpn { __layout_component_page_book_publication: }
+\cs_new_protected:Npn \__layout_component_page_book_publication:
   {
-    \NextLayoutSetGeometry{
-      b5paper,inner=19mm,outer=31mm,top=22mm,bottom=32mm,
+    \NextLayoutSetGeometry{b5paper}{
+      inner=19mm,outer=31mm,top=22mm,bottom=32mm,
       bindingoffset=3mm
     }
   }
-\cs_new_protected:cpn { __layout_component_page_article_publication: }
-  { \NextLayoutSetGeometry{a4paper,left=29mm,right=29mm,top=28mm,bottom=32mm} }
-\cs_new_protected:cpn { __layout_component_page_report_publication: }
-  { \NextLayoutSetGeometry{a4paper,left=31mm,right=29mm,top=29mm,bottom=34mm} }
-
-\cs_new_protected:cpn { __layout_component_text_book_en_publication: }
+\cs_new_protected:Npn \__layout_component_page_article_publication:
+  { \NextLayoutSetGeometry{a4paper}{left=29mm,right=29mm,top=28mm,bottom=32mm} }
+\cs_new_protected:Npn \__layout_component_text_book_en_publication:
   {
     \NextLayoutTypeDefaults{10.5pt}{14.5pt}{9pt}{12pt}
     \setlength{\parindent}{1.3em}
@@ -426,9 +298,9 @@
     \NextLayoutBookSections{13.5pt}{11.5pt}
     \NextLayoutBookChapterHead
   }
-\cs_new_protected:cpn { __layout_component_text_book_zh_publication: }
+\cs_new_protected:Npn \__layout_component_text_book_zh_publication:
   {
-    \use:c { __layout_component_text_zh: }
+    \__layout_component_text_zh:
     \NextLayoutTypeDefaults{10.5pt}{18pt}{9pt}{13.5pt}
     \renewcommand{\IMPEListLineStretch}{1}
     \setlength{\parindent}{2em}
@@ -436,72 +308,53 @@
     \NextLayoutBookSections{14pt}{12pt}
     \NextLayoutBookChapterHead
   }
-\cs_new_protected:cpn { __layout_component_text_article_en_publication: }
+\cs_new_protected:Npn \__layout_component_text_article_en_publication:
   {
     \NextLayoutTypeDefaults{11pt}{15.5pt}{9pt}{12pt}
     \setlength{\parindent}{1.3em}
     \setlength{\parskip}{0pt}
     \NextLayoutPaperSections{14pt}{12pt}
   }
-\cs_new_protected:cpn { __layout_component_text_article_zh_publication: }
+\cs_new_protected:Npn \__layout_component_text_article_zh_publication:
   {
-    \use:c { __layout_component_text_zh: }
+    \__layout_component_text_zh:
     \NextLayoutTypeDefaults{11pt}{19pt}{9pt}{13.5pt}
     \renewcommand{\IMPEListLineStretch}{1}
     \setlength{\parindent}{2em}
     \setlength{\parskip}{0pt}
     \NextLayoutPaperSections{15pt}{12.5pt}
   }
-\cs_new_protected:cpn { __layout_component_text_report_en_publication: }
-  {
-    \NextLayoutTypeDefaults{11pt}{15.5pt}{9pt}{12pt}
-    \setlength{\parindent}{0pt}
-    \setlength{\parskip}{0.35em}
-    \NextLayoutPaperSections{13.5pt}{12pt}
-    \NextLayoutReportChapterHead
-  }
-\cs_new_protected:cpn { __layout_component_text_report_zh_publication: }
-  {
-    \use:c { __layout_component_text_zh: }
-    \NextLayoutTypeDefaults{11pt}{19pt}{9pt}{13.5pt}
-    \renewcommand{\IMPEListLineStretch}{1}
-    \setlength{\parindent}{2em}
-    \setlength{\parskip}{0pt}
-    \NextLayoutPaperSections{14pt}{12.5pt}
-    \NextLayoutReportChapterHead
-  }
-
-\cs_new_protected:cpn { __layout_component_head_book_publication: }
+\cs_new_protected:Npn \__layout_component_head_book_publication:
   { \UseFeature{headers} \HeaderStyle{running} }
-\cs_new_protected:cpn { __layout_component_head_article_publication: }
+\cs_new_protected:Npn \__layout_component_head_article_publication:
   { \UseFeature{headers} \HeaderStyle{minimal} }
-\cs_new_protected:cpn { __layout_component_head_report_publication: }
-  { \UseFeature{headers} \HeaderStyle{report} }
-
-\cs_new_protected:cpn { __layout_component_slides_academic_clean: }
+% Only IMPE classes install publication defaults, once, before user settings.
+\cs_new_protected:Npn \__layout_apply_class:
   {
-    \mode<presentation>
-    \usetheme{default}
-    \usefonttheme{professionalfonts}
-    \setbeamersize{text~margin~left=9mm,text~margin~right=9mm}
-    \setbeamertemplate{navigation~symbols}{}
-    \setbeamertemplate{headline}{}
-    \setbeamertemplate{footline}{
-      \leavevmode\hbox to \paperwidth{\hfill
-        {\usebeamerfont{page~number~in~head/foot}\insertframenumber
-          \hspace*{3mm}}}
-      \vskip 2mm
-    }
-    \setbeamerfont{normal~text}{size*={12pt}{16.5pt}}
-    \setbeamerfont{title}{family=\sffamily,series=\bfseries,size*={24pt}{28pt}}
-    \setbeamerfont{frametitle}{family=\sffamily,series=\bfseries,size*={17pt}{21pt}}
-    \setbeamerfont{subtitle}{family=\sffamily,series=\mdseries,size*={14pt}{18pt}}
-    \setbeamerfont{page~number~in~head/foot}{size=\scriptsize}
+    \str_case_e:nn { \IMPEClassBase }
+      {
+        { article }
+          {
+            \__layout_component_page_article_publication:
+            \cs_if_eq:NNTF \IMPEClassLang \IMPEZhTag
+              { \__layout_component_text_article_zh_publication: }
+              { \__layout_component_text_article_en_publication: }
+            \__layout_component_head_article_publication:
+          }
+        { book }
+          {
+            \__layout_component_page_book_publication:
+            \cs_if_eq:NNTF \IMPEClassLang \IMPEZhTag
+              { \__layout_component_text_book_zh_publication: }
+              { \__layout_component_text_book_en_publication: }
+            \__layout_component_head_book_publication:
+            \NextLayoutBookBlankPageEmpty
+          }
+        { beamer }
+          {
+            \__layout_component_text_beamer_dense:
+            \__layout_component_slides_impe_helpers:
+          }
+      }
   }
-\cs_new_protected:cpn { __layout_component_slides_academic_clean_zh: }
-  {
-    \use:c { __layout_component_slides_academic_clean: }
-    \setbeamerfont{normal~text}{size*={12pt}{18.5pt}}
-  }
-
 \ExplSyntaxOff

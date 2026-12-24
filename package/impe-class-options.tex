@@ -52,13 +52,11 @@
 \ProcessOptions*\relax
 \edef\NextSystemUiTag{\IMPEClassLang}
 \ifx\IMPEClassLang\IMPEZhTag
-  \edef\NextDefaultLayout{\IMPEClassLayoutZh}
   \def\NextDefaultGlobalFonts{libertinus,shanggu}
   \ifx\IMPEClassBase\IMPEClassBeamerTag\else
     \providecommand{\NextTitleAuthorFont}{\normalfont\large\itshape}
   \fi
 \else
-  \edef\NextDefaultLayout{\IMPEClassLayoutEn}
   \def\NextDefaultGlobalFonts{libertinus}
 \fi
 \makeatother

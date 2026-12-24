@@ -13,7 +13,8 @@ names = 'theorem lemma proposition corollary definition example remark'.split()
 def check(case):
     cls, option = case
     slides = cls == 'beamer'
-    source = rf'\documentclass[{option}]{{impe{cls}}}' + '\n'
+    source = (r'\documentclass{report}\usepackage{impe}' if cls == 'report'
+              else rf'\documentclass[{option}]{{impe{cls}}}') + '\n'
     if option == 'custom':
         source = source.replace('[custom]', '')
         source += (r'\newtheorem{proposition}{Custom}' if slides
@@ -96,7 +97,7 @@ with ThreadPoolExecutor(3) as pool:
         ("manual", r"\documentclass[lang=zh]{impeart}\UseFont{arabic}"
                    r"\UseFeature{hyperlinks,tables}\usepackage{amsmath}", r"\displaystyle"),
         ("legacy", r"\documentclass{impebook}\UseFeature{math}", r"\displaystyle"),
-        ("unicode", r"\documentclass{impereport}\UseMathFont{libertinus}\UseFeature{math}", r"\displaystyle"),
+        ("unicode", r"\documentclass{report}\usepackage{impe}\UseMathFont{libertinus}\UseFeature{math}", r"\displaystyle"),
         ("early", r"\documentclass{impeart}\SetInlineMathStyle{text}\UseMathFont{libertinus}"
                   r"\UseFeature{tables,math}", r"\textstyle"),
         ("ying", r"\documentclass[lang=zh]{impebeamer}", r"\displaystyle"),

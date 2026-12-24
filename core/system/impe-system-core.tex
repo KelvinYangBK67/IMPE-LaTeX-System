@@ -36,12 +36,9 @@
   }
   { \bool_gset_false:N \g__nextsystem_installed_bool }
 
-\tl_new:N \l__nextsystem_layout_tl
 \tl_new:N \l__nextsystem_fonts_tl
 \tl_new:N \l__nextsystem_features_tl
 \tl_new:N \l__nextsystem_ui_tl
-\tl_new:N \l__nextsystem_effective_layout_tl
-\bool_new:N \g__nextsystem_class_defaults_loaded_bool
 \bool_new:N \g__nextsystem_ui_loaded_bool
 
 \providecommand{\NextHeaderTitleText}{}
@@ -81,17 +78,6 @@
   }
 \makeatother
 
-\cs_new_protected:Npn \__nextsystem_resolve_defaults:
-  {
-    \tl_set_eq:NN \l__nextsystem_effective_layout_tl \l__nextsystem_layout_tl
-
-    \tl_if_blank:VT \l__nextsystem_effective_layout_tl
-      {
-        \cs_if_exist:NT \NextDefaultLayout
-          { \tl_set:Nx \l__nextsystem_effective_layout_tl { \NextDefaultLayout } }
-      }
-  }
-
 \cs_new_protected:Npn \__nextsystem_apply_ui:
   {
     \bool_if:NF \g__nextsystem_ui_loaded_bool
@@ -125,37 +111,14 @@
       }
   }
 
-\cs_new_protected:Npn \__nextsystem_apply_class_defaults:
-  {
-    \bool_if:NF \g__nextsystem_class_defaults_loaded_bool
-      {
-        \cs_if_exist:NT \NextDefaultLayout
-          {
-            \tl_set:Nx \l_tmpa_tl { \NextDefaultLayout }
-            \tl_if_blank:VF \l_tmpa_tl
-              { \exp_args:NV \UseLayout \l_tmpa_tl }
-          }
-
-        \__nextsystem_apply_default_fonts:
-        \__nextsystem_apply_ui:
-        \bool_gset_true:N \g__nextsystem_class_defaults_loaded_bool
-      }
-  }
-
 \keys_define:nn { nextsystem/setup }
   {
-    layout .tl_set:N = \l__nextsystem_layout_tl,
     fonts .tl_set:N = \l__nextsystem_fonts_tl,
     features .tl_set:N = \l__nextsystem_features_tl,
   }
 
 \cs_new_protected:Npn \__nextsystem_setup_apply:
   {
-    \__nextsystem_resolve_defaults:
-
-    \tl_if_blank:VF \l__nextsystem_effective_layout_tl
-      { \exp_args:NV \UseLayout \l__nextsystem_effective_layout_tl }
-
     \__nextsystem_apply_default_fonts:
 
     \tl_if_blank:VF \l__nextsystem_fonts_tl
@@ -169,7 +132,6 @@
 
 \NewDocumentCommand{\UseTemplateSet}{m}
   {
-    \tl_clear:N \l__nextsystem_layout_tl
     \tl_clear:N \l__nextsystem_fonts_tl
     \tl_clear:N \l__nextsystem_features_tl
     \keys_set:nn { nextsystem/setup } {#1}
@@ -229,7 +191,6 @@
       \linespread{1}\fontsize{\IMPECoverSize}{\fpeval{1.2*\IMPECoverSize}}\selectfont\bfseries}
   \fi
 \fi
-\@ifclassloaded{report}{\if@titlepage\IMPEBookCovertrue\fi}{}
 \providecommand{\NextTitleFont}{\normalfont\LARGE\bfseries}
 \providecommand{\NextSubtitleFont}{%
   \mdseries
@@ -352,6 +313,8 @@
 
 \ExplSyntaxOn
 
-\__nextsystem_apply_class_defaults:
+\cs_if_exist:NT \IMPEClassBase { \__layout_apply_class: }
+\__nextsystem_apply_default_fonts:
+\__nextsystem_apply_ui:
 
 \ExplSyntaxOff

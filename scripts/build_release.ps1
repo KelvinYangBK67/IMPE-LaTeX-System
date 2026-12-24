@@ -85,7 +85,7 @@ $CanonicalTopLevelFiles = @(
     "impe.sty",
     "impeart.cls",
     "impebook.cls",
-    "impereport.cls",
+    "beamerthemeClean.sty",
     "impebeamer.cls",
     "beamerthemeYing.sty",
     "beamercolorthemeYing.sty",
@@ -450,7 +450,7 @@ function New-ReleasePackage {
         Copy-Item -LiteralPath (Join-Path $RepoRoot "package/$name") -Destination $StageRoot
     }
     # Stage only starter sources, never local PDF or auxiliary files.
-    foreach ($kind in @('article', 'book', 'report', 'beamer')) {
+    foreach ($kind in @('article', 'book', 'beamer')) {
         foreach ($lang in @('en', 'zh')) {
             $folder = "templates/${kind}_$lang"
             $target = Join-Path $StageRoot $folder

@@ -237,7 +237,6 @@ try {
         "enumitem-list-widths",
         "zh-contents-article",
         "zh-contents-book",
-        "zh-contents-report",
         "bidi-engine-independence",
         "bidi-box-mixed",
         "bidi-paragraph",
@@ -274,14 +273,15 @@ try {
         "longtable-links",
         "feature-api-compat",
         "layout-config",
+        "layout-native-report",
+        "layout-clean-en",
+        "layout-clean-zh",
         "lang-option-zh",
         "layout-geometry-switch",
         "layout-publication-book-en",
         "layout-publication-book-zh",
         "layout-publication-article-en",
         "layout-publication-article-zh",
-        "layout-publication-report-en",
-        "layout-publication-report-zh",
         "layout-publication-beamer",
         "layout-publication-beamer-43",
         "layout-publication-beamer-169",
@@ -290,18 +290,14 @@ try {
         "layout-publication-explicit-fontsize",
         "layout-publication-typography-article-zh-default",
         "layout-publication-typography-book-zh-default",
-        "layout-publication-typography-report-zh-default",
         "layout-publication-typography-article-zh-10",
         "layout-publication-typography-article-zh-11",
         "layout-publication-typography-article-zh-12",
         "layout-publication-typography-book-zh-11",
         "layout-publication-typography-book-zh-12",
-        "layout-publication-typography-report-zh-11",
-        "layout-publication-typography-report-zh-12",
         "layout-publication-typography-article-en-11",
         "layout-publication-typography-article-en-12",
         "layout-publication-typography-book-en-12",
-        "layout-publication-typography-report-en-11",
         "citations-preloaded",
         "beamer-hyperlinks",
         "hyperlink-footnote-compat"
@@ -370,7 +366,7 @@ try {
     # the first pass with unresolved citations.
     foreach ($template in @(
         "article_en", "article_zh", "book_en", "book_zh",
-        "beamer_en", "beamer_zh", "report_en", "report_zh"
+        "beamer_en", "beamer_zh"
     )) {
         $templateFile = "templates/$template/main.tex"
         $templateJob = "template-$template"
@@ -414,7 +410,7 @@ try {
         'layout-negative-duplicate-scope' = 'Duplicate local parameter'
         'layout-negative-local-page' = 'is not local'
         'layout-negative-direction' = 'reserved but not implemented'
-        'layout-negative-incompatible' = 'not compatible'
+        'layout-negative-incompatible' = 'nextsystem/setup/layout'
         'enumitem-list-width-negative' = 'No default \value for ''auditcustomi'''
     }
     foreach ($name in @($layoutNegativeTests.Keys | Sort-Object)) {
@@ -443,7 +439,7 @@ try {
     $punctuationMode = if ($PublicFonts) { "--public" } else { "--local" }
     & python (Join-Path $TestRoot "check_cjk_punctuation.py") $BuildRoot $punctuationMode
     if ($LASTEXITCODE -ne 0) { throw "CJK punctuation glyphs, spacing or line breaks failed." }
-    $zhContentsPdfs = @("article", "book", "report") | ForEach-Object { Join-Path $BuildRoot "zh-contents-$_.pdf" }
+    $zhContentsPdfs = @("article", "book") | ForEach-Object { Join-Path $BuildRoot "zh-contents-$_.pdf" }
     & python (Join-Path $TestRoot "check_zh_contents.py") @zhContentsPdfs
     if ($LASTEXITCODE -ne 0) { throw "Chinese contents geometry, links or bookmarks failed PDF regression." }
     & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-native.pdf')
@@ -523,7 +519,7 @@ finally {
     $env:TEXINPUTS = $oldTexInputs
 }
 
-foreach ($name in @("feature-api-compat", "citations-preloaded", "beamer-hyperlinks", "layout-config", "lang-option-zh", "layout-geometry-switch", "layout-publication-book-en", "layout-publication-book-zh", "layout-publication-article-en", "layout-publication-article-zh", "layout-publication-report-en", "layout-publication-report-zh", "layout-publication-beamer", "layout-publication-beamer-43", "layout-publication-beamer-169", "layout-publication-beamer-zh", "layout-publication-native-geometry", "layout-publication-explicit-fontsize")) {
+foreach ($name in @("feature-api-compat", "citations-preloaded", "beamer-hyperlinks", "layout-config", "lang-option-zh", "layout-geometry-switch", "layout-publication-book-en", "layout-publication-book-zh", "layout-publication-article-en", "layout-publication-article-zh", "layout-publication-beamer", "layout-publication-beamer-43", "layout-publication-beamer-169", "layout-publication-beamer-zh", "layout-publication-native-geometry", "layout-publication-explicit-fontsize")) {
     $log = Get-Content -LiteralPath (Join-Path $BuildRoot "$name.log") -Raw
     $marker = "IMPE-TEST-$($name.ToUpperInvariant())-PASS"
     if ($log -notmatch [regex]::Escape($marker)) {
@@ -577,7 +573,7 @@ $packageEntryFiles = @(
     "impe.sty",
     "impeart.cls",
     "impebook.cls",
-    "impereport.cls",
+    "beamerthemeClean.sty",
     "impebeamer.cls",
     "beamerthemeYing.sty", "beamercolorthemeYing.sty", "beamerfontthemeYing.sty",
     "beamerinnerthemeYing.sty", "beamerouterthemeYing.sty"
@@ -916,7 +912,10 @@ if ($RunFormalReleaseChecks) {
 
     $coreInspect = Join-Path $BuildRoot "core-inspect"
     Expand-Archive -LiteralPath $coreZip -DestinationPath $coreInspect -Force
-    foreach ($file in @("templates/report_en/main.tex","templates/report_zh/main.tex",
+    if (Get-ChildItem -LiteralPath $coreInspect -Recurse -Filter impereport.cls) {
+        throw "Retired report class in Core archive."
+    }
+    foreach ($file in @("beamerthemeClean.sty",
                         "core/lua/impe-font-access.lua","core/lua/impe-router.lua","core/lua/impe-render.lua","core/lua/impe-assets.lua","core/lua/impe-svg.lua")) {
         if (-not (Test-Path (Join-Path $coreInspect $file))) { throw "Core archive missing $file" }
     }
@@ -929,6 +928,9 @@ if ($RunFormalReleaseChecks) {
         throw "Core installer regression failed."
     }
     $canonicalInstall = Join-Path $installTexmf "tex/latex/impe"
+    if (Test-Path (Join-Path $canonicalInstall "impereport.cls")) {
+        throw "Retired report class installed."
+    }
     foreach ($required in @(
         "impe-system.tex", "impe-class-options.tex",
         "core/system/impe-system-core.tex",

@@ -72,8 +72,5 @@ with fitz.open(path) as pdf:
         assert len(re.findall(r'\\contentsline\s*\{chapter\}', toc)) >= len(chapters)
         assert ('第一章' if lang == 'zh' else 'Chapter1') in body
         assert any(p.endswith('1') for p in pages[1:]) and any('2' in p for p in pages[1:])
-        if kind == 'report':
-            assert all(pages) and len(pdf) >= 6
-        else:
-            assert not pages[1] and pages[2]
+        assert not pages[1] and pages[2]
     print(f'IMPE-STARTER-PDF-PASS {template} ({len(pdf)} pages)')

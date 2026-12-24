@@ -1,0 +1,14 @@
+\documentclass{report}
+\edef\NativeWidth{\the\textwidth}
+\edef\NativeLeading{\the\baselineskip}
+\usepackage{impe}
+\ifdefined\UseLayout\errmessage{Obsolete layout selector}\fi
+\ifdefined\LayoutPresetRegister\errmessage{Obsolete registry}\fi
+\ifdefined\LayoutPresetDeclare\errmessage{Obsolete preset}\fi
+\UseTemplateSet{fonts=libertinus,features=math}
+\begin{document}
+\ifdim\textwidth=\NativeWidth\else\errmessage{Native width changed}\fi
+\ifdim\baselineskip=\NativeLeading\else\errmessage{Native leading changed}\fi
+\chapter{Native report}
+Inline math $x=1$.
+\end{document}

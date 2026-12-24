@@ -6,8 +6,12 @@ trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 unset TEXINPUTS
 export TEXMFHOME="$tmp/personal tree"
+mkdir -p "$TEXMFHOME/tex/latex/impe"
+touch "$TEXMFHOME/tex/latex/impe/impereport.cls"
 sh "$installer"
 test "$(kpsewhich impebook.cls)" = "$TEXMFHOME/tex/latex/impe/impebook.cls"
+test -f "$TEXMFHOME/tex/latex/impe/beamerthemeClean.sty"
+test ! -e "$TEXMFHOME/tex/latex/impe/impereport.cls"
 for component in '' color font inner outer; do
     file="beamer${component}themeYing.sty"
     test "$(kpsewhich "$file")" = "$TEXMFHOME/tex/latex/impe/$file"

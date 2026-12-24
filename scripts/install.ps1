@@ -19,7 +19,7 @@ $RuntimeFiles = @(
     "impe.sty",
     "impeart.cls",
     "impebook.cls",
-    "impereport.cls",
+    "beamerthemeClean.sty",
     "impebeamer.cls",
     "beamerthemeYing.sty",
     "beamercolorthemeYing.sty",
@@ -139,6 +139,12 @@ foreach ($file in $RuntimeFiles) {
     $source = Join-Path $PackageSourceRoot $file
     $target = Join-Path $PackageRoot $file
     Copy-ManagedFile -Source $source -Target $target
+}
+
+# Directory sync does not cover retired top-level entry files.
+$retiredClass = Join-Path $PackageRoot "impereport.cls"
+if (Test-Path -LiteralPath $retiredClass -PathType Leaf) {
+    Remove-Item -LiteralPath $retiredClass -Force
 }
 
 foreach ($dir in $RuntimeDirs) {

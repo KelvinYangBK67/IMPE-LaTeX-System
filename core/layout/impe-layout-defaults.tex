@@ -5,7 +5,6 @@
 \RequirePackage{xparse}
 \RequirePackage{import}
 
-\providecommand{\LayoutDefaultTargets}{all}
 
 \makeatletter
 \@ifundefined{ifNextSystemInstalled}
@@ -35,13 +34,7 @@
 \makeatother
 
 \ifNextSystemInstalled
-  \input{core/layout/impe-layout-class.tex}
   \input{modules/layout/impe-layout-components.tex}
-  \input{core/layout/impe-layout-preset.tex}
-  \input{core/layout/impe-layout-registry.tex}
 \else
-  \subimport{./}{impe-layout-class.tex}
   \subimport{../../modules/layout/}{impe-layout-components.tex}
-  \subimport{./}{impe-layout-preset.tex}
-  \subimport{./}{impe-layout-registry.tex}
 \fi

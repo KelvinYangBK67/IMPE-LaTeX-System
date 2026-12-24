@@ -112,7 +112,7 @@ else
     echo "  Note: this is a core install; fonts must be provided separately"
 fi
 
-runtime_files="impe-system.tex impe-class-options.tex impe.sty impeart.cls impebook.cls impereport.cls impebeamer.cls"
+runtime_files="impe-system.tex impe-class-options.tex impe.sty impeart.cls impebook.cls beamerthemeClean.sty impebeamer.cls"
 runtime_files="$runtime_files beamerthemeYing.sty beamercolorthemeYing.sty beamerfontthemeYing.sty
                beamerinnerthemeYing.sty beamerouterthemeYing.sty"
 for file in $runtime_files; do
@@ -134,6 +134,10 @@ done
 
 if [ -f "$package_source_root/impe.local.example.tex" ]; then
     copy_managed_file "$package_source_root/impe.local.example.tex" "$package_root/impe.local.example.tex"
+fi
+
+if [ -f "$package_root/impereport.cls" ]; then
+    rm -f "$package_root/impereport.cls" || fail_install "Failed to remove retired report class"
 fi
 
 for directory in core catalog modules assets font_licenses; do

@@ -53,16 +53,6 @@
 \@namedef{NextFeatureHeadersStyle@minimal}{%
   \fancyfoot[C]{\small\thepage}%
 }
-\@namedef{NextFeatureHeadersStyle@report}{%
-  \if@twoside
-    \fancyhead[LE]{\itshape\small\NextFeatureHeaderTitleContent}%
-    \fancyhead[RO]{\itshape\small\leftmark}%
-  \else
-    \fancyhead[L]{\itshape\small\NextFeatureHeaderTitleContent}%
-    \fancyhead[R]{\itshape\small\leftmark}%
-  \fi
-  \fancyfoot[C]{\small\thepage}%
-}
 \@namedef{NextFeatureHeadersStyle@legacy-running}{%
   % Exact 1.0.5 defaults: numbers in the running head, no footer.
   \if@twoside
@@ -120,7 +110,7 @@
     {%
       \PackageError{feature-headers}
         {Unknown header style `\NextHeaderStyleText`}
-        {Use `title`, `running`, `classic`, `minimal` , `report`, `legacy-running` or `legacy-title`.}%
+        {Use `title`, `running`, `classic`, `minimal`, `legacy-running` or `legacy-title`.}%
     }
     {\@nameuse{NextFeatureHeadersStyle@\NextHeaderStyleText}}%
 }

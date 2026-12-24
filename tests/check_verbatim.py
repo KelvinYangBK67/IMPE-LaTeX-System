@@ -85,6 +85,6 @@ def check(cls, lang):
     print(name, round(indent, 3), "bp", flush=True)
 
 
-for case in ("impeart", "impebook", "impereport", "impebeamer"):
+for case in ("impeart", "impebook", "impebeamer"):
     for language in ("zh", "en"):
         check(case, language)
