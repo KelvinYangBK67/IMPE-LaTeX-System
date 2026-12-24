@@ -91,6 +91,17 @@ try {
                 --timeout $TimeoutSeconds --log (Join-Path $OutputRoot "lualatex-pass-$pass.log") -- `
                 lualatex -no-shell-escape -interaction=nonstopmode -halt-on-error "-output-directory=$TexOutputDir" impe-showcase.tex
             if ($LASTEXITCODE -ne 0) { throw "Showcase LuaLaTeX pass $pass failed." }
+            # Biber and the table of contents can change page numbers on pass 2.
+            if ($pass -eq 2) {
+                Push-Location $TexOutputDir
+                try {
+                    & python (Join-Path $ScriptRoot 'run_bounded_command.py') `
+                        --timeout $TimeoutSeconds --log (Join-Path $OutputRoot 'texindy.log') -- `
+                        texindy -L english -C utf8 -M impe-showcase-impe impe-showcase.idx
+                    if ($LASTEXITCODE -ne 0) { throw "Showcase index construction failed." }
+                }
+                finally { Pop-Location }
+            }
             if ($pass -eq 1) {
                 & python (Join-Path $ScriptRoot 'run_bounded_command.py') `
                     --timeout $TimeoutSeconds --log (Join-Path $OutputRoot 'biber.log') -- `

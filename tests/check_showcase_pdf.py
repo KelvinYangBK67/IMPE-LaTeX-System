@@ -11,6 +11,10 @@ assert match, 'TeX did not report a complete output'
 assert 'fontspec Error' not in log and '! Package' not in log
 with fitz.open(pdf) as doc:
     assert len(doc) == int(match[1]), (len(doc), match[1])
+    assert 'No file impe-showcase.ind' not in log
+    assert 'canonical showcase' in ' '.join(doc[-1].get_text().lower().split()), 'missing index entry'
+    index_links = doc[-1].get_links()
+    assert index_links and all(0 <= link.get('page', -1) < len(doc)-1 for link in index_links)
     planes = {0x20000: False, 0x30000: False}
     rtl = vertical = False
     for page in doc:

@@ -60,14 +60,16 @@ jobs:
         run: |
           $ids = @(Get-ChildItem -LiteralPath manual -Directory | ForEach-Object {
             $id = $_.Name
-            if (Test-Path -LiteralPath (Join-Path $_.FullName "impe-manual-$id.tex")) { $id }
+            $file = if ($id -eq 'zh') { "impe-manual.tex" } else { "impe-manual-$id.tex" }
+            if (Test-Path -LiteralPath (Join-Path $_.FullName $file)) { $id }
           })
           if ($ids -notcontains 'zh' -or $ids -contains 'zh-tw' -or
               (Test-Path -LiteralPath 'manual/zh-tw') -or
-              -not (Test-Path -LiteralPath 'manual/zh/impe-manual-zh.pdf')) {
+              -not (Test-Path -LiteralPath 'manual/zh/impe-manual.pdf')) {
             throw "Chinese manual must use the canonical zh directory and file ID. Found: $($ids -join ', ')"
           }
           ./scripts/build_manual.ps1 -ListLanguages
+          python tests/check_documentation.py
 
       # The always() regression step also needs these fonts if an earlier test fails.
       - name: Prepare public regression fonts

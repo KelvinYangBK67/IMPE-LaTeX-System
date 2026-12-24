@@ -24,7 +24,7 @@ if (-not $Version) {
 
 # Discover manuals using the same public convention as build_manual.ps1:
 #
-#   manual/<language>/impe-manual-<language>.tex
+#   manual/zh/impe-manual.tex or manual/<language>/impe-manual-<language>.tex
 #
 # One ordered list drives every release step so adding a language never needs a
 # second release-script edit.
@@ -33,7 +33,7 @@ Get-ChildItem -LiteralPath $ManualRoot -Directory |
     Sort-Object Name |
     ForEach-Object {
         $languageId = $_.Name
-        $manualName = "impe-manual-$languageId"
+        $manualName = if ($languageId -eq "zh") { "impe-manual" } else { "impe-manual-$languageId" }
         $source = Join-Path $_.FullName "$manualName.tex"
 
         if (Test-Path -LiteralPath $source) {
@@ -47,7 +47,7 @@ Get-ChildItem -LiteralPath $ManualRoot -Directory |
     }
 
 if ($Manuals.Count -eq 0) {
-    throw "No manuals were discovered under $ManualRoot. Expected manual/<language>/impe-manual-<language>.tex."
+    throw "No manuals were discovered under $ManualRoot. Expected manual/zh/impe-manual.tex or manual/<language>/impe-manual-<language>.tex."
 }
 
 $ManualLanguages = @($Manuals.Keys)
@@ -438,6 +438,12 @@ function New-ReleasePackage {
         }
     }
 
+    # Manuals ship separately. Keep both starter guides with the projects.
+    New-Item -ItemType Directory -Force -Path (Join-Path $StageRoot "templates") | Out-Null
+    foreach ($name in @("README.md", "README-en.md")) {
+        Copy-Item -LiteralPath (Join-Path $RepoRoot "templates/$name") -Destination (Join-Path $StageRoot "templates")
+        Copy-Item -LiteralPath (Join-Path $RepoRoot "package/$name") -Destination $StageRoot
+    }
     # Stage only starter sources, never local PDF or auxiliary files.
     foreach ($kind in @('article', 'book', 'report', 'beamer')) {
         foreach ($lang in @('en', 'zh')) {
@@ -475,7 +481,7 @@ function New-ReleasePackage {
         }
         if ($AllowedFonts.Count -eq 0) { throw "No fonts approved for public full distribution." }
         & (Join-Path $ScriptRoot "stage_public_fonts.ps1") -RepoRoot $RepoRoot -StageRoot $StageRoot -Paths @($AllowedFonts)
-        foreach ($guide in @("FONT-LIBRARY.md","FONT-LIBRARY-zh.md")) {
+        foreach ($guide in @("FONT-LIBRARY.md","FONT-LIBRARY-en.md")) {
             Copy-Item -LiteralPath (Join-Path $RepoRoot "assets/$guide") -Destination (Join-Path $StageRoot "assets")
         }
     }

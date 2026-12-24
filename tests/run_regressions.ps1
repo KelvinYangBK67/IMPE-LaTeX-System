@@ -14,7 +14,7 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') {
     throw "VERSION must contain a semantic release version: $Version"
 }
 $ChangelogText = Get-Content -LiteralPath (Join-Path $RepoRoot "CHANGELOG.md") -Raw -Encoding UTF8
-$translated = Get-Content -LiteralPath (Join-Path $RepoRoot 'CHANGELOG-zh.md') -Raw -Encoding UTF8
+$translated = Get-Content -LiteralPath (Join-Path $RepoRoot 'CHANGELOG-en.md') -Raw -Encoding UTF8
 $heading = '(?m)^## \[(\d+\.\d+\.\d+)\]'
 $versions = @([regex]::Matches($ChangelogText, $heading) | ForEach-Object { $_.Groups[1].Value })
 $translations = @([regex]::Matches($translated, $heading) | ForEach-Object { $_.Groups[1].Value })
@@ -107,6 +107,12 @@ if ($PublicFonts) {
         "sanskrit" = @("tests/build/NotoSerifDevanagari.ttf", "assets/fonts/hindi/NotoSerifDevanagari-Regular.ttf")
         "mongolian" = @("tests/build/NotoSansMongolian.ttf", "assets/fonts/mongolian/NotoSansMongolian-Regular.ttf")
     }
+    # The paired manual examples render these scripts in both panels.
+    foreach ($id in @('chinese_simplified','chinese_traditional','japanese','korean')) {
+        $sources[$id] = $sources['shanggu']
+    }
+    $sources['egyptian'] = @('assets/fonts/egyptian/NotoSansEgyptianHieroglyphs-Regular.ttf')
+    $sources['khitan_small'] = @('assets/fonts/khitan_small/NotoSerifKhitanSmallScript-Regular.ttf')
     $examples = @{}
     foreach ($family in $sources.Keys) {
         $face = $sources[$family] | Where-Object { $_ } | ForEach-Object {
@@ -123,6 +129,7 @@ if ($PublicFonts) {
     New-Item -ItemType Directory -Force -Path $publicFontRoot, $publicInputRoot | Out-Null
 
     $publicFontFamilies = @(
+        "chinese_simplified", "chinese_traditional", "egyptian", "khitan_small",
         "cmu", "shanggu", "japanese", "mongolian", "korean", "sanskrit", "hindi", "armenian",
         "tamil", "georgian", "tibetan", "arabic", "aramaic", "hebrew",
         "syriac", "avestan", "phoenician", "samaritan", "sogdian", "thai",
@@ -636,7 +643,7 @@ Get-ChildItem -LiteralPath (Join-Path $RepoRoot "manual") -Directory |
     Sort-Object Name |
     ForEach-Object {
         $languageId = $_.Name
-        $manualName = "impe-manual-$languageId"
+        $manualName = if ($languageId -eq "zh") { "impe-manual" } else { "impe-manual-$languageId" }
         $source = Join-Path $_.FullName "$manualName.tex"
         if (Test-Path -LiteralPath $source) {
             $manuals[$languageId] = [PSCustomObject]@{
@@ -696,7 +703,7 @@ foreach ($manualInvocation in $manualInvocations) {
 foreach ($languageId in $manualLanguages) {
     $expectedPdfName = $manuals[$languageId].PdfName
     $actualPdfNames = @(
-        Get-ChildItem -LiteralPath $singleManualBuildRoots[$languageId] -Filter "impe-manual-*.pdf" -File |
+        Get-ChildItem -LiteralPath $singleManualBuildRoots[$languageId] -Filter "impe-manual*.pdf" -File |
             ForEach-Object { $_.Name }
     )
     if ($actualPdfNames.Count -ne 1 -or $actualPdfNames[0] -ne $expectedPdfName) {
@@ -851,7 +858,7 @@ if ($RunFormalReleaseChecks) {
     }
     $expectedReleaseAssets = @(
         foreach ($languageId in $manualLanguages) {
-            "impe-manual-$languageId-$Version.pdf"
+            [IO.Path]::GetFileNameWithoutExtension($manuals[$languageId].PdfName) + "-$Version.pdf"
         }
         "impe-showcase-$Version.pdf"
     )
@@ -931,5 +938,13 @@ if ($RunFormalReleaseChecks) {
 }
 
 $env:TEXINPUTS = $manualPreviousTexInputs
+
+if (-not $PublicFonts) {
+    # These probes inspect actual regional and script-specific faces.
+    foreach ($probe in 'check_route_order.py', 'check_controls.py') {
+        & python (Join-Path $TestRoot $probe)
+        if ($LASTEXITCODE) { throw "Full-library regression failed: $probe" }
+    }
+}
 
 Write-Host "All IMPE regression checks passed."

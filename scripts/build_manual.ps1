@@ -25,7 +25,7 @@ if (-not (Test-Path -LiteralPath $ManualRoot)) {
 # ------------------------------------------------------------
 # Discover manuals by convention:
 #
-#   manual/<language>/impe-manual-<language>.tex
+#   manual/zh/impe-manual.tex or manual/<language>/impe-manual-<language>.tex
 #
 # Adding a new language therefore requires no change to this script.
 # Example:
@@ -41,7 +41,8 @@ Get-ChildItem -LiteralPath $ManualRoot -Directory |
     Sort-Object Name |
     ForEach-Object {
         $languageId = $_.Name
-        $fileName = "impe-manual-$languageId.tex"
+        $manualName = if ($languageId -eq "zh") { "impe-manual" } else { "impe-manual-$languageId" }
+        $fileName = "$manualName.tex"
         $source = Join-Path $_.FullName $fileName
 
         if (Test-Path -LiteralPath $source) {
@@ -51,14 +52,14 @@ Get-ChildItem -LiteralPath $ManualRoot -Directory |
                 Source            = $source
                 RelativeDirectory = "manual/$languageId"
                 FileName          = $fileName
-                PdfName           = "impe-manual-$languageId.pdf"
-                TrackedPdf        = Join-Path $_.FullName "impe-manual-$languageId.pdf"
+                PdfName           = "$manualName.pdf"
+                TrackedPdf        = Join-Path $_.FullName "$manualName.pdf"
             }
         }
     }
 
 if ($Manuals.Count -eq 0) {
-    throw "No manuals were discovered under $ManualRoot. Expected manual/<language>/impe-manual-<language>.tex."
+    throw "No manuals were discovered under $ManualRoot. Expected manual/zh/impe-manual.tex or manual/<language>/impe-manual-<language>.tex."
 }
 
 $AvailableLanguages = @($Manuals.Keys)
@@ -309,7 +310,7 @@ try {
         Push-Location $stagedManualRoot
 
         try {
-            foreach ($pass in 1..2) {
+            foreach ($pass in 1..5) {
                 $passOutput = & $lualatex.Source `
                     -interaction=nonstopmode `
                     -halt-on-error `
@@ -320,6 +321,9 @@ try {
                     $passOutput | Out-Host
                     throw "Failed to build $($manual.PdfName) with LuaLaTeX on pass $pass."
                 }
+                $passLog = [IO.Path]::ChangeExtension($stagedPdf, ".log")
+                if ($pass -ge 2 -and -not (Select-String -LiteralPath $passLog -Quiet -Pattern 'Rerun to|Please rerun|Rerun LaTeX|undefined references')) { break }
+                if ($pass -eq 5) { throw "Manual references did not stabilize: $stagedPdf" }
             }
         }
         finally {

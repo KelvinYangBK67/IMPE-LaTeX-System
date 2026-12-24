@@ -1,5 +1,7 @@
 """Validate the actual candidate archives against sources and font notices."""
 import hashlib
+import posixpath
+from urllib.parse import unquote
 from pathlib import Path
 import re
 import sys
@@ -19,6 +21,10 @@ manifest = {s for s in Path("font_licenses/approved-public-fonts.txt").read_text
 notices = Path("font_licenses/FONT-NOTICES.md").read_text(encoding="utf-8")
 hashes = dict(re.findall(r"^\| \x60(assets/fonts/[^\x60]+)\x60 \| \x60([0-9a-f]{64})\x60 \|$", notices, re.M))
 assert manifest == set(hashes)
+assert (root / f"impe-showcase-{version}.pdf").is_file()
+for source in Path("manual").glob("*/impe-manual*.tex"):
+    assert (root / f"{source.stem}-{version}.pdf").is_file(), source
+assert not list(root.glob("impe-manual-zh-*.pdf"))
 for flavor in ("core", "full"):
     path = root / f"IMPE-LaTeX-System-v{version}-{flavor}.zip"
     with zipfile.ZipFile(path) as archive:
@@ -27,6 +33,19 @@ for flavor in ("core", "full"):
         assert len(names) == len(archive.namelist())
         assert not any(n.startswith("/") or ".." in n.split("/") for n in names)
         assert f"v{version} ({flavor})" in archive.read("RELEASE.txt").decode()
+        for name in ("README.md", "README-en.md"):
+            for folder in ("package", "templates"):
+                key = name if folder == "package" else f"templates/{name}"
+                assert archive.read(key) == release_text(Path(folder) / name)
+        assert not any(n.endswith(("-zh.md", ".log", ".aux", ".bak", ".fls")) for n in names)
+        for entry in names:
+            if not entry.endswith(".md"):
+                continue
+            for link in re.findall(r"\]\(([^) #]+)", archive.read(entry).decode("utf8")):
+                if re.match(r"\w+:", link):
+                    continue
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(entry), unquote(link)))
+                assert target in names or any(n.startswith(target + "/") for n in names), (entry, link)
         for folder in ("core", "catalog", "modules", "package"):
             for src in Path(folder).rglob("*"):
                 if src.suffix not in (".lua", ".tex", ".sty", ".cls"):
