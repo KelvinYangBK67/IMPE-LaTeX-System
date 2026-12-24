@@ -483,12 +483,20 @@ local function check_runs(n)
   return runs
 end
 
+M.bidi_controls={
+  [0x061C]=true, [0x200E]=true, [0x200F]=true,
+  [0x202A]=true, [0x202B]=true, [0x202C]=true, [0x202D]=true, [0x202E]=true,
+  [0x2066]=true, [0x2067]=true, [0x2068]=true, [0x2069]=true
+}
 local function route(head)
   local n,prev,breaks=head
   local fontid,size,runs
   while n do
     local nextnode=n.next
-    if n.id==glyph then
+    if n.id==glyph and M.bidi_controls[n.char] then
+      -- Preserve logical controls for unibidi, without routing them or
+      -- treating them as visible neighbors for inter-script spacing.
+    elseif n.id==glyph then
       local cp=n.char
       if fontid~=n.font then fontid=n.font size=font.getfont(fontid).size end
       local lock=node.has_attribute(n,forced)

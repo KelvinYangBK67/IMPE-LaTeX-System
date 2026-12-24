@@ -31,11 +31,7 @@
     % unibidi-lua 1.1 resolves isolates and marks but leaves their glyphs.
     % "full" would also discard BN characters needed for joining. Remove
     % only Bidi_Control, after direction nodes exist and before shaping.
-    local controls = {
-      [0x061C]=true, [0x200E]=true, [0x200F]=true,
-      [0x202A]=true, [0x202B]=true, [0x202C]=true, [0x202D]=true, [0x202E]=true,
-      [0x2066]=true, [0x2067]=true, [0x2068]=true, [0x2069]=true
-    }
+    local controls=impe.bidi_controls
     local direct=node.direct
     local function strip_controls(head)
       local list=direct.todirect(head)
