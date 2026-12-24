@@ -1,0 +1,28 @@
+% Standalone fixture. Compile twice with only the five Ying files.
+\documentclass{beamer}
+\usetheme{Ying}
+\title[Short title]{Navigation across parts}
+\author{Speaker}
+\date{Today}
+\begin{document}
+\begin{frame}\titlepage\end{frame}
+\section{Start}
+\subsection{Invisible subsection}
+\begin{frame}{Heading}
+  \begin{enumerate}
+    \item First
+    \item<2-> \alert{Second}
+  \end{enumerate}
+\end{frame}
+\section{A very long section name that must fit into its assigned width without clipping}
+\begin{frame}{Contents}\tableofcontents[hideallsubsections]\end{frame}
+\section{End}
+\begin{frame}{Proof}
+  \begin{theorem}For any real number $x$, $x^2\geq 0$.\end{theorem}
+  \begin{block}{Example}$2^2=4$.\end{block}
+\end{frame}
+\part{Next}
+\section{Only}
+\begin{frame}{Next part}One section.\end{frame}
+\begin{frame}[plain]Plain\end{frame}
+\end{document}

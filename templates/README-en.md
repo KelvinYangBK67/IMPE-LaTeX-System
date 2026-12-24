@@ -10,12 +10,12 @@ default typography and page layouts:
 | `article_en/`, `article_zh/` | `impeart` | A4 article |
 | `book_en/`, `book_zh/` | `impebook` | ISO B5 book |
 | `report_en/`, `report_zh/` | `impereport` | A4 report |
-| `beamer_en/`, `beamer_zh/` | `impebeamer` | Madrid 4:3 slides |
+| `beamer_en/`, `beamer_zh/` | `impebeamer` | Ying 16:9 slides |
 
 The article examples develop an invented three-witness textual comparison with
 an abstract, footnotes, citations, a table and a bibliography. The books
 provide continuous three-chapter sample monographs with front and back matter.
-The Beamer examples contain eleven Madrid frames (twelve pages with overlays). All source witnesses and sample
+The Beamer examples contain eleven Ying frames (twelve pages with overlays). All source witnesses and sample
 bibliographic entries are explicitly fictional.
 
 Copy one directory to start a document. These templates assume IMPE is

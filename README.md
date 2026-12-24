@@ -101,7 +101,7 @@ Preamble 中可以同時啓用多種字體。由於 IMPE 採用了按需載入�
 
 其中，`impebook` 預設使用 ISO B5 紙張，`impeart` 和 `impereport` 則均使用 A4 紙張，但在具體的版面設定上有所不同。
 
-`impebeamer` 預設使用 Madrid 主題及 4:3 的畫面比例，也可以通過 Beamer 原有的 `aspectratio=169` 選項切換至 16:9。目前我們尚未對 Beamer 的樣式進行細緻的調整，建議謹慎使用。
+`impebeamer` 預設使用 Ying（郢）主題及 16:9 畫面比例。可用 `aspectratio=43` 選擇 4:3，或在導言區用 `\usetheme{Madrid}` 更換主題。
 
 如果預設的版面不符合需要，可以通過 `\LayoutSetup{...}` 進行全域調整，也可以使用 `LayoutScope` 環境進行局部調整。
 

@@ -8,6 +8,10 @@ unset TEXINPUTS
 export TEXMFHOME="$tmp/personal tree"
 sh "$installer"
 test "$(kpsewhich impebook.cls)" = "$TEXMFHOME/tex/latex/impe/impebook.cls"
+for component in '' color font inner outer; do
+    file="beamer${component}themeYing.sty"
+    test "$(kpsewhich "$file")" = "$TEXMFHOME/tex/latex/impe/$file"
+done
 
 # Fail only one required copy, even when running as root.
 mkdir bin

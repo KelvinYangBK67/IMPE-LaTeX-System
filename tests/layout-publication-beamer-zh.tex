@@ -1,4 +1,3 @@
-% Chinese Beamer defaults to Madrid and 4:3 as well.
 \documentclass[lang=zh]{impebeamer}
 \title{寫本文獻的異文比較}
 \subtitle{從錄文到校訂判斷}
@@ -6,12 +5,12 @@
 \date{\today}
 \UseTemplateSet{features={tables,image}}
 \input{tests/layout-publication-assert.tex}
-\IMPECheckDim{\paperwidth}{128mm}
-\IMPECheckDim{\paperheight}{96mm}
-\makeatletter
-\@ifpackageloaded{beamerthemeMadrid}{}{\PackageError{impe-test}{Madrid theme was not loaded}{}}
-\makeatother
+\IMPECheckDim{\paperwidth}{160mm}
+\IMPECheckDim{\paperheight}{90mm}
 \begin{document}
+\makeatletter
+\@ifpackageloaded{beamerthemeYing}{}{\PackageError{impe-test}{Ying theme was not loaded}{}}
+\makeatother
 \begin{frame}{中文示例}預設主題與版面比例。\end{frame}
 \typeout{IMPE-TEST-LAYOUT-PUBLICATION-BEAMER-ZH-PASS}
 \end{document}

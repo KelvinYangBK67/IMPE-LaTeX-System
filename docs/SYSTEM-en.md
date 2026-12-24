@@ -132,7 +132,7 @@ an explicit `\UseTemplateSet` to select every component manually.
 ## Layout defaults
 
 The canonical layout defaults are book: ISO B5; article/report: distinct A4
-geometries, and Madrid 4:3 for Beamer. Typography follows the language option.
+geometries, and Ying 16:9 for Beamer. Typography follows the language option.
 For paper layouts, use `\geometry{...}` for the text block and `fancyhdr` for headers. Both
 are already loaded by canonical paper layouts. See [Layouts](LAYOUTS-en.md).
 

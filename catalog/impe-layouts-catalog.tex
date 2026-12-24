@@ -59,24 +59,22 @@
   book = { book_openright, book_blankpage_empty }
 }
 
-% Madrid / 4:3 are once again the default for both Beamer languages.
-% Explicit native aspectratio=... options remain authoritative.
+% Only impebeamer supplies the default theme and aspect ratio.
 \LayoutPresetRegister{
   id = beamer,
   targets = { beamer },
   text = text_beamer_dense,
-  slides = { slides_beamer_43, slides_madrid_nav, slides_impe_helpers }
+  slides = { slides_impe_helpers }
 }
 
 \LayoutPresetRegister{
   id = beamer_zh,
   targets = { beamer },
   text = text_beamer_dense,
-  slides = { slides_beamer_43, slides_madrid_nav_zh, slides_impe_helpers }
+  slides = { slides_impe_helpers }
 }
 
 % The 1.0.6 minimalist appearance remains an optional named layout.
-% To use its original widescreen canvas, select aspectratio=169 in the class.
 \LayoutPresetRegister{
   id = beamer_clean,
   targets = { beamer },

@@ -20,7 +20,7 @@ Beamer 等），不為每個原生參數再包裝一層 IMPE 專用 API。
 | impebook（en/zh） | ISO B5（176×250）；雙面、章節右頁開始 | 內 19、外 31、裝訂 3、上 22、下 32 | 123×196 | 偶頁書名／奇頁章名；頁腳中央頁碼 |
 | impeart（en/zh） | A4（210×297）；單面 | 左右 29、上 28、下 32 | 152×237 | 無頁眉，頁腳中央頁碼 |
 | impereport（en/zh） | A4；單面、章節任意頁開始 | 左 31、右 29、上 29、下 34 | 150×234 | 報告短題／章名；頁腳中央頁碼 |
-| impebeamer（en/zh） | 4:3；128×96mm 邏輯畫布 | 由 Beamer／Madrid 主題管理 | 由 Beamer 管理 | Madrid 標題與頁腳；隱藏導航圖示 |
+| impebeamer（en/zh） | 16:9；160×90mm 邏輯畫布 | 由 Beamer／Ying 主題管理 | 由 Beamer 管理 | 章節導航及 infolines 頁尾 |
 
 Book／Report 的章首頁使用 `plain`：不顯示頁眉，但**保留頁腳頁碼**。
 補入的純空白頁使用 `empty`，不顯示頁碼。明確使用
@@ -35,7 +35,7 @@ Book／Report 的章首頁使用 `plain`：不顯示頁眉，但**保留頁腳�
 | Book | 10.5/14.5pt；縮排 1.3em、段後 0 | 10.5/18pt；縮排 2em、段後 0 |
 | Article | 11/15.5pt；縮排 1.3em、段後 0 | 11/19pt；縮排 2em、段後 0 |
 | Report | 11/15.5pt；不縮排、段後 0.35em | 11/19pt；縮排 2em、段後 0 |
-| Beamer | Madrid 原生字號及間距 | Madrid 原生字號及間距 |
+| Beamer | Beamer 正文字號及郢主題標題字號 | Beamer 正文字號及郢主題標題字號 |
 
 未指定字號選項時，IMPE 使用上表經校準的字號及絕對基線距。
 顯式指定 `10pt`、`11pt` 或 `12pt` 時，保留底層類別的正文字號，

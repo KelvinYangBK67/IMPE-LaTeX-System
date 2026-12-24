@@ -113,6 +113,8 @@ else
 fi
 
 runtime_files="impe-system.tex impe-class-options.tex impe.sty impeart.cls impebook.cls impereport.cls impebeamer.cls"
+runtime_files="$runtime_files beamerthemeYing.sty beamercolorthemeYing.sty beamerfontthemeYing.sty
+               beamerinnerthemeYing.sty beamerouterthemeYing.sty"
 for file in $runtime_files; do
     [ -f "$package_source_root/$file" ] || fail_install "Missing $package_source_root/$file"
 done

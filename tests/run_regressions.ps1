@@ -347,6 +347,8 @@ try {
     }
     & python (Join-Path $TestRoot 'test_bounded_command.py')
     if ($LASTEXITCODE -ne 0) { throw 'Build timeout/cancellation cleanup regression failed.' }
+    & python (Join-Path $TestRoot 'check_ying.py') $BuildRoot
+    if ($LASTEXITCODE -ne 0) { throw 'Ying theme regression failed.' }
     # Verify actual MLModern faces, including the former sans/mono recursion.
     # Keep the full LuaLaTeX-to-PDF pipeline inside a bounded subprocess.
     & python (Join-Path $RepoRoot 'scripts/run_bounded_command.py') --timeout 40 --log (Join-Path $BuildRoot 'mlmodern-styles-command.log') -- $lualatex.Source -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" 'tests/mlmodern-styles.tex'
@@ -568,7 +570,9 @@ $packageEntryFiles = @(
     "impeart.cls",
     "impebook.cls",
     "impereport.cls",
-    "impebeamer.cls"
+    "impebeamer.cls",
+    "beamerthemeYing.sty", "beamercolorthemeYing.sty", "beamerfontthemeYing.sty",
+    "beamerinnerthemeYing.sty", "beamerouterthemeYing.sty"
 )
 foreach ($entryFile in $packageEntryFiles) {
     $entryName = [IO.Path]::GetFileNameWithoutExtension($entryFile)
@@ -918,12 +922,11 @@ if ($RunFormalReleaseChecks) {
     }
     $canonicalInstall = Join-Path $installTexmf "tex/latex/impe"
     foreach ($required in @(
-        "impe-system.tex", "impe-class-options.tex", "impe.sty", "impeart.cls",
-        "impebook.cls", "impereport.cls", "impebeamer.cls",
+        "impe-system.tex", "impe-class-options.tex",
         "core/system/impe-system-core.tex",
         "catalog/impe-fonts-catalog.tex", "modules/features/impe-feature-math.tex",
         "core/lua/impe-router.lua"
-    )) {
+    ) + $packageEntryFiles) {
         if (-not (Test-Path (Join-Path $canonicalInstall $required))) {
             throw "Canonical install is missing $required."
         }
@@ -932,7 +935,7 @@ if ($RunFormalReleaseChecks) {
     $portableCanonicalInstall = $canonicalInstall.Replace([char]92, [char]47)
     $env:TEXINPUTS = "$portableCanonicalInstall//$texInputSeparator"
     try {
-        foreach ($name in @("canonical-entry")) {
+        foreach ($name in @("canonical-entry", "ying-navigation")) {
             $installOutput = Join-Path $BuildRoot "installed-$name"
             New-Item -ItemType Directory -Force -Path $installOutput | Out-Null
             & $lualatex.Source `

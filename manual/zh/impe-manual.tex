@@ -785,11 +785,11 @@ IMPE 會自動辨識所使用的記法，無須手動指定，但兩種記法不
 
 \subsection{Beamer}\label{sec:beamer}
 
-我們預設使用 Madrid 主題及 4:3 的畫面比例。若要在寬螢幕上放映，可以像下面這樣加入 Beamer 原有的 \verb|aspectratio=169| 選項。
+我們預設使用 Ying（郢）主題及 16:9 的畫面比例。若要使用 4:3，可以像下面這樣加入 Beamer 原有的 \verb|aspectratio=43| 選項。
 
 \begin{ManualSource}
 \begin{verbatim}
-\documentclass[lang=zh,aspectratio=169]{impebeamer}
+\documentclass[lang=zh,aspectratio=43]{impebeamer}
 \UseFont{sanskrit}
 \UseFeature{math}
 \title{古代數學中的分數}
@@ -1117,7 +1117,7 @@ IMPE Warning: Glyph fallback for U+5E74
 \texttt{impeart} & \texttt{en\_doc}；A4；Libertinus & \texttt{zh\_doc}；A4；Libertinus 與尙古字體 \\
 \texttt{impereport} & \texttt{en\_report}；A4；Libertinus & \texttt{zh\_report}；A4；Libertinus 與尙古字體 \\
 \texttt{impebook} & \texttt{en\_book}；B5；Libertinus & \texttt{zh\_book}；B5；Libertinus 與尙古字體 \\
-\texttt{impebeamer} & \texttt{beamer}；Madrid 4:3；Libertinus & \texttt{beamer\_zh}；Madrid 4:3；Libertinus 與尙古字體 \\
+\texttt{impebeamer} & \texttt{beamer}；Ying 16:9；Libertinus & \texttt{beamer\_zh}；Ying 16:9；Libertinus 與尙古字體 \\
 \bottomrule
 \end{longtable}
 
@@ -1193,7 +1193,7 @@ IMPE Warning: Glyph fallback for U+5E74
 \texttt{en\_doc}、\texttt{zh\_doc} & A4 文章版面。 \\
 \texttt{en\_report}、\texttt{zh\_report} & 獨立的 A4 報告版面。 \\
 \texttt{en\_book}、\texttt{zh\_book} & ISO B5 書籍版面。 \\
-\texttt{beamer}、\texttt{beamer\_zh} & Madrid 4:3 簡報。 \\
+\texttt{beamer}、\texttt{beamer\_zh} & Ying 16:9 簡報。 \\
 \texttt{beamer\_clean}、\allowbreak\texttt{beamer\_clean\_zh} & 選用的簡潔型簡報。 \\
 \texttt{\string\LayoutSetup}、\texttt{\string\LayoutSet} & 調整版面參數。 \\
 \texttt{LayoutScope} & 設定局部段落參數。 \\

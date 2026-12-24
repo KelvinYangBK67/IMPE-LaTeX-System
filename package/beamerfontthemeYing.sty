@@ -1,0 +1,20 @@
+\ProvidesPackage{beamerfontthemeYing}[2026/12/14 v2.0.0 Ying typography]
+\mode<presentation>
+% Text only. The stock serif theme would also select a math family.
+\renewcommand{\familydefault}{\rmdefault}
+\setbeamerfont{structure}{family=\rmfamily}
+\setbeamerfont{tiny structure}{family=\rmfamily}
+\setbeamerfont{title}{family=\rmfamily,series=\bfseries}
+\setbeamerfont{subtitle}{family=\rmfamily,series=\mdseries}
+\setbeamerfont{author}{family=\rmfamily}
+\setbeamerfont{institute}{family=\rmfamily,size=\small}
+\setbeamerfont{block title}{family=\rmfamily,series=\bfseries}
+\setbeamerfont{block body}{family=\rmfamily}
+% Capture the document size before Beamer switches to the headline font.
+\newdimen\ying@base
+\ying@base=\f@size pt
+\setbeamerfont{frametitle}{family=\rmfamily,series=\bfseries,
+  size=\fontsize{1.1111\ying@base}{1.3194\ying@base}\selectfont}
+\setbeamerfont{section in head/foot}{family=\rmfamily,
+  size=\fontsize{.52083\ying@base}{.625\ying@base}\selectfont}
+\mode<all>

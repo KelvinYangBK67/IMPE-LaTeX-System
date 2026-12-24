@@ -21,6 +21,11 @@ $RuntimeFiles = @(
     "impebook.cls",
     "impereport.cls",
     "impebeamer.cls",
+    "beamerthemeYing.sty",
+    "beamercolorthemeYing.sty",
+    "beamerfontthemeYing.sty",
+    "beamerinnerthemeYing.sty",
+    "beamerouterthemeYing.sty",
     "impe.local.example.tex"
 )
 

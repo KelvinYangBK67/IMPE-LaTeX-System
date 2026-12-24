@@ -1,12 +1,11 @@
-% Beamer defaults to the historical Madrid theme on a 4:3 canvas.
 \documentclass{impebeamer}
 \input{tests/layout-publication-assert.tex}
-\IMPECheckDim{\paperwidth}{128mm}
-\IMPECheckDim{\paperheight}{96mm}
-\makeatletter
-\@ifpackageloaded{beamerthemeMadrid}{}{\PackageError{impe-test}{Madrid theme was not loaded}{}}
-\makeatother
+\IMPECheckDim{\paperwidth}{160mm}
+\IMPECheckDim{\paperheight}{90mm}
 \begin{document}
+\makeatletter
+\@ifpackageloaded{beamerthemeYing}{}{\PackageError{impe-test}{Ying theme was not loaded}{}}
+\makeatother
 \begin{frame}{Heading}
 Slide body.
 \end{frame}

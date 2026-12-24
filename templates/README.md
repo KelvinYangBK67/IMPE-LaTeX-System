@@ -9,10 +9,10 @@
 | `article_en/`、`article_zh/` | `impeart` | A4 論文 |
 | `book_en/`、`book_zh/` | `impebook` | ISO B5 書籍 |
 | `report_en/`、`report_zh/` | `impereport` | A4 報告 |
-| `beamer_en/`、`beamer_zh/` | `impebeamer` | Madrid 4:3 簡報 |
+| `beamer_en/`、`beamer_zh/` | `impebeamer` | Ying（郢） 16:9 簡報 |
 
 論文範例使用虛構的三寫本異文研究，完整示範摘要、腳註、引文、表格與
-書目；書稿範例含前後置內容及三章連續正文；Beamer 範例則有十一個影格（含疊頁共十二頁）的 Madrid
+書目；書稿範例含前後置內容及三章連續正文；Beamer 範例則有十一個影格（含疊頁共十二頁）的 Ying（郢）
 投影片。各篇中的寫本與示例書目均為虛構材料。
 
 複製整個目錄即可起稿。模板採用已安裝至 TEXMF 的 IMPE，

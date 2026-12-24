@@ -230,58 +230,6 @@
 \cs_new_protected:cpn { __layout_component_book_blankpage_empty: }
   { \NextLayoutBookBlankPageEmpty }
 
-% The Beamer built-in 'frame number' footer uses beamercolorbox.
-% With XeTeX bidi/xeCJK this can unbalance direction groups while measuring
-% Chinese metadata at \begin{document}. Keep the simple 1.0.5 visual footer
-% (just the number), but implement it without a beamercolorbox.
-\cs_new_protected:cpn { __layout_component_slides_madrid_zh_footer: }
-  {
-    \setbeamertemplate{footline}
-      {
-        \leavevmode
-        \hbox to \paperwidth
-          {
-            \hfill
-            { \usebeamerfont{page number in head/foot}\insertframenumber
-              \hspace*{3mm} }
-          }
-        \vskip 2mm
-      }
-  }
-
-\cs_new_protected:cpn { __layout_component_slides_madrid_nav: }
-  {
-    \RequirePackage{etoolbox}
-    \mode<presentation>
-    \usetheme{Madrid}
-    \usefonttheme{professionalfonts}
-    \setbeamertemplate{navigation symbols}{}
-    \ifdefined\NextSystemUiTag
-      \def\NextLayoutZhTag{zh}%
-      \ifx\NextSystemUiTag\NextLayoutZhTag
-        \use:c { __layout_component_slides_madrid_zh_footer: }
-      \fi
-    \fi
-    \providecommand{\NextBeamerAuthorShape}{\upshape}
-    \setbeamerfont{title}{family=\sffamily,series=\bfseries}
-    \setbeamerfont{subtitle}{family=\sffamily,series=\mdseries,size={\IMPEScaleSubtitle{.85}}}
-    \setbeamerfont{author}{family=\sffamily,series=\mdseries,shape=\NextBeamerAuthorShape}
-    \setbeamerfont{frametitle}{family=\sffamily,series=\bfseries}
-    \setbeamerfont{block title}{family=\sffamily,series=\bfseries}
-    \setbeamerfont{block body}{family=\sffamily}
-    \setbeamerfont{section in head/foot}{family=\sffamily}
-  }
-
-% The Chinese Madrid layout must use a frame-number footer even when the
-% default theme loads before the language-specific presentation metadata.
-% This explicit preset avoids expanding CJK title/author material in the
-% Madrid author/title footer at begin-document time.
-\cs_new_protected:cpn { __layout_component_slides_madrid_nav_zh: }
-  {
-    \use:c { __layout_component_slides_madrid_nav: }
-    \use:c { __layout_component_slides_madrid_zh_footer: }
-  }
-
 % Beamer convenience interfaces are separate from theme/layout configuration.
 \cs_new_protected:cpn { __layout_component_slides_impe_helpers: }
   {
@@ -556,21 +504,4 @@
     \setbeamerfont{normal~text}{size*={12pt}{18.5pt}}
   }
 
-\cs_new_protected:cpn { __layout_component_slides_beamer_43: }
-  {
-    % The Beamer class's 1.0.5 default was 4:3. Respect an explicitly
-    % requested native aspectratio, even when opting into the old style.
-    \cs_if_exist:NTF \ifIMPEClassAspectSeen
-      {
-        \ifIMPEClassAspectSeen
-        \else
-          \geometry{paperwidth=128mm,paperheight=96mm}
-        \fi
-      }
-      { \geometry{paperwidth=128mm,paperheight=96mm} }
-    \setbeamerfont{normal~text}{size=\normalsize}
-    \setbeamerfont{title}{size=\Large}
-    \setbeamerfont{frametitle}{size=\large}
-    \setbeamerfont{subtitle}{size=\normalsize}
-  }
 \ExplSyntaxOff

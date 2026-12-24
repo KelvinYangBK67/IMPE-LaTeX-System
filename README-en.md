@@ -54,7 +54,7 @@ paragraph-local parameters; see [Layouts](docs/LAYOUTS-en.md).
 ## Layout
 
 Book defaults to ISO B5; article and report use distinct A4 layouts;
-Beamer defaults to the traditional Madrid 4:3 theme; native `aspectratio=169` selects widescreen. English and Chinese body
+`impebeamer` defaults to Ying at 16:9. Use `aspectratio=43` for 4:3 or `\usetheme{Madrid}` to switch themes. English and Chinese body
 typography, running heads, footer numbers and chapter-opening pages are
 independently calibrated. Existing public layout API remains available,
 but default PDF pagination is not frozen.

@@ -22,7 +22,7 @@ The book's 3mm binding offset is additional to its 19mm inner margin.
 | impebook, en/zh | ISO B5 (176×250), twoside, openright | inner 19, outer 31, binding 3, top 22, bottom 32 | 123×196 | book title even / chapter odd; page number centered in footer |
 | impeart, en/zh | A4 (210×297), oneside | left/right 29, top 28, bottom 32 | 152×237 | no running head; centered footer page number |
 | impereport, en/zh | A4, oneside, openany | left 31, right 29, top 29, bottom 34 | 150×234 | short report title / current chapter; centered footer page number |
-| impebeamer, en/zh | 4:3 (128×96 mm logical canvas) | Beamer/Madrid theme-managed | Beamer-managed | Madrid heading and footer; navigation symbols hidden |
+| impebeamer, en/zh | 16:9 (160×90 mm logical canvas) | Beamer/Ying theme-managed | Beamer-managed | Section navigation and infolines footer |
 
 For book/report, chapter-opening `plain` pages retain their page number and
 omit the running header. Filler blank pages use `empty` (no visible number).
@@ -39,7 +39,7 @@ setspace stretch factor; paragraph spacing is additional to baseline skip.
 | book | 10.5/14.5pt; 1.3em; 0 | 10.5/18pt; 2em; 0 |
 | article | 11/15.5pt; 1.3em; 0 | 11/19pt; 2em; 0 |
 | report | 11/15.5pt; 0; .35em | 11/19pt; 2em; 0 |
-| beamer | Madrid's native font sizing and spacing | Madrid's native font sizing and spacing |
+| beamer | Beamer body size, Ying heading sizes | Beamer body size, Ying heading sizes |
 
 With no class size option, IMPE applies the curated font sizes and absolute
 baseline skips shown above. An explicit `10pt`, `11pt` or `12pt` preserves the

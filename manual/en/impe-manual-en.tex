@@ -899,8 +899,8 @@ The canonical presets are:
   \item[\texttt{en\_book} / \texttt{zh\_book}] English/Chinese
     book: ISO B5 (176$\times$250\,mm), two-sided with 19\,mm
     inner, 31\,mm outer and 3\,mm binding offset.
-  \item[\texttt{beamer} / \texttt{beamer\_zh}] Madrid
-    theme, 4:3 canvas, no navigation symbols; explicit native
+  \item[\texttt{beamer} / \texttt{beamer\_zh}] Ying
+    theme, 16:9 canvas, no navigation symbols; explicit native
     \texttt{aspectratio} class options remain effective.
 \end{description}
 
@@ -910,8 +910,8 @@ Choose \texttt{en\_report} or \texttt{zh\_report} for a report.
 
 The optional \texttt{beamer\_clean} and \texttt{beamer\_clean\_zh}
 presets select the minimalist presentation appearance introduced in 1.0.6.
-The default \texttt{beamer} presets use Madrid 4:3; set
-\texttt{aspectratio=169} in the class options for widescreen slides.
+The default \texttt{beamer} presets use Ying 16:9; set
+\texttt{aspectratio=43} in the class options for 4:3 slides.
 
 \subsection{Native layout overrides and local settings}
 
@@ -1334,8 +1334,8 @@ Chinese article layout and implicit font defaults.
   \texttt{zh\_report}; A4; Libertinus and Shanggu \\
 \texttt{impebook} & \texttt{en\_book}; ISO B5; Libertinus &
   \texttt{zh\_book}; ISO B5; Libertinus and Shanggu \\
-\texttt{impebeamer} & \texttt{beamer}; Madrid 4:3; Libertinus &
-  \texttt{beamer\_zh}; Madrid 4:3; Libertinus and Shanggu \\
+\texttt{impebeamer} & \texttt{beamer}; Ying 16:9; Libertinus &
+  \texttt{beamer\_zh}; Ying 16:9; Libertinus and Shanggu \\
 \bottomrule
 \end{longtable}
 
@@ -1440,7 +1440,7 @@ and~\ref{app:writing-resource-ids}; see
 \texttt{en\_doc}, \texttt{zh\_doc} & Article A4 typography and page geometry. \\
 \texttt{en\_report}, \texttt{zh\_report} & Independent A4 report presets. \\
 \texttt{en\_book}, \texttt{zh\_book} & ISO B5 book presets. \\
-\texttt{beamer}, \texttt{beamer\_zh} & Madrid 4:3 presentation presets. \\
+\texttt{beamer}, \texttt{beamer\_zh} & Ying 16:9 presentation presets. \\
 \texttt{beamer\_clean}, \texttt{beamer\_clean\_zh} & Optional minimalist presentation look. \\
 \texttt{\string\LayoutSetup\{keys\}} &
   Adjust supported layout component keys. \\

@@ -1,0 +1,56 @@
+\ProvidesPackage{beamerouterthemeYing}[2026/12/14 v2.0.0 Ying outer theme]
+\mode<presentation>
+\useoutertheme{infolines}
+\setbeamertemplate{footline}[infolines theme]
+\setbeamertemplate{navigation symbols}{}
+\ifbeamercolorempty[bg]{section in head/foot active}{%
+  \setbeamercolor{section in head/foot active}{parent=palette secondary}}{}
+
+\newcount\ying@count
+\newdimen\ying@width
+\newsavebox{\ying@label}
+
+\newcommand{\ying@fit}[1]{%
+  \sbox{\ying@label}{#1}%
+  \@tempdima=\dimexpr\ying@width-5pt\relax
+  \ifdim\@tempdima<1pt \@tempdima=\ying@width\fi
+  \ifdim\wd\ying@label>\@tempdima
+    \resizebox{\@tempdima}{!}{\usebox{\ying@label}}%
+  \else
+    \usebox{\ying@label}%
+  \fi}
+
+\newcommand{\ying@entry}[5]{%
+  \ifnum#5=\value{part}\relax
+    \begingroup
+    \ifnum#1=\value{section}\relax
+      \usebeamercolor[fg]{section in head/foot active}%
+    \else
+      \usebeamercolor[fg]{section in head/foot}%
+    \fi
+    \hyperlink{Navigation#3}{%
+      \colorbox{bg}{\makebox[\ying@width][c]{%
+        \raisebox{\dimexpr.75ex-.5\height+.5\depth\relax}[2.6ex][1.1ex]{%
+          \ying@fit{#2}}}}}%
+    \endgroup
+  \fi}
+
+\newcommand{\ying@headline}{%
+  \begingroup
+  \usebeamerfont{section in head/foot}%
+  \ying@count=0
+  \def\slideentry##1##2##3##4##5##6{}%
+  \def\sectionentry##1##2##3##4##5{%
+    \ifnum##5=\value{part}\relax\advance\ying@count by 1\relax\fi}%
+  \dohead
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.1ex]{section in head/foot}%
+    \ifnum\ying@count>0
+      \ying@width=\dimexpr\paperwidth/\ying@count\relax
+      \setlength{\fboxsep}{0pt}%
+      \let\sectionentry\ying@entry
+      \hbox to \paperwidth{\dohead\hss}%
+    \fi
+  \end{beamercolorbox}%
+  \endgroup}
+\defbeamertemplate*{headline}{Ying}{\ying@headline}
+\mode<all>

@@ -15,7 +15,7 @@ template, path = sys.argv[1], Path(sys.argv[2])
 kind, lang = template.split('_')
 root = Path(__file__).resolve().parents[1]
 source = (root / 'templates' / template / 'main.tex').read_text(encoding='utf8')
-expected = {'book': (176, 250), 'beamer': (128, 96)}.get(kind, (210, 297))
+expected = {'book': (176, 250), 'beamer': (160, 90)}.get(kind, (210, 297))
 log = path.with_suffix('.log').read_text(encoding='utf8', errors='replace')
 for problem in ('Missing character:', 'undefined references', 'undefined citations',
                 'Empty bibliography', 'IMPE-FONT-MISSING', 'Rerun to get',
@@ -41,7 +41,7 @@ with fitz.open(path) as pdf:
     pages = [compact(page.get_text()) for page in pdf]
     body = ''.join(pages)
     for field in ('title', 'subtitle'):
-        value = compact(re.search(r'\\' + field + r'\{([^}]+)\}', source)[1])
+        value = compact(re.search(r'\\' + field + r'(?:\[[^\]]*\])?\{([^}]+)\}', source)[1])
         assert value in pages[0] and value in compact(pdf.metadata['title']), (template, value)
     if r'\UseSubtitleStyle{dash}' in source:
         assert '——' in pages[0]
@@ -57,7 +57,7 @@ with fitz.open(path) as pdf:
         spans = [s for b in pdf[2].get_text('dict')['blocks']
                  for line in b.get('lines', []) for s in line['spans']]
         assert all(s['size'] > 8 for s in spans if len(s['text']) > 6 and
-                   s['bbox'][3] < pdf[2].rect.height * .9), spans
+                   pdf[2].rect.height * .05 < s['bbox'][3] < pdf[2].rect.height * .9), spans
         theorem = '定理' if lang == 'zh' else 'Theorem'
         steps = [p for p in pages if theorem in p and 'm=n' in p]
         assert len(steps) == 2 and len(steps[1]) > len(steps[0]), steps
