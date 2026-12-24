@@ -39,7 +39,15 @@
             {\__impe_list_opposite_label:n {ltr}}
         \else
           \bool_if:NTF \l__impe_list_rtl_bool
-            {\__impe_list_opposite_label:n {rtl}} {\box\@labels}
+            {\__impe_list_opposite_label:n {rtl}}
+            {
+              % Automatic paragraph direction is only known at pre-shaping.
+              \ifvoid\@labels\else
+                \directlua{node.set_attribute(tex.box["@labels"],
+                  luatexbase.attributes.IMPELabelOffset,\number\linewidth)}
+              \fi
+              \box\@labels
+            }
         \fi
       }
       {\box\@labels}

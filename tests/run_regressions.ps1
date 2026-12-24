@@ -237,6 +237,7 @@ try {
         "zh-contents-report",
         "bidi-engine-independence",
         "bidi-box-mixed",
+        "bidi-paragraph",
         "usewriting-api",
         "global-font-priority",
         "usewriting-local-first-use",
@@ -418,6 +419,8 @@ try {
     }
     & python (Join-Path $TestRoot "check_bidi_box_mixed.py") (Join-Path $BuildRoot "bidi-box-mixed.pdf")
     if ($LASTEXITCODE -ne 0) { throw 'Bidi glyph order or mirroring failed.' }
+    & python (Join-Path $TestRoot "check_bidi_paragraph.py") (Join-Path $BuildRoot "bidi-paragraph.pdf")
+    if ($LASTEXITCODE -ne 0) { throw 'Paragraph direction or alignment failed.' }
     & python (Join-Path $TestRoot "check_declared_bidi_lists.py") (Join-Path $BuildRoot "declared-bidi-lists.pdf")
     if ($LASTEXITCODE -ne 0) { throw "Declared direction and list geometry PDF regression failed." }
     & python (Join-Path $TestRoot "check_declared_bidi_audit.py") (Join-Path $BuildRoot "declared-bidi-audit.pdf")

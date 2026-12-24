@@ -1,7 +1,9 @@
 \makeatletter
 \newif\if@RTL
-\providecommand\setRTL{\par\@RTLtrue\pardir TRT \textdir TRT }
-\providecommand\setLTR{\par\@RTLfalse\pardir TLT \textdir TLT }
+\newattribute\IMPEExplicitDir
+\newattribute\IMPELabelOffset
+\providecommand\setRTL{\par\@RTLtrue\IMPEExplicitDir=1\relax\pardir TRT \textdir TRT }
+\providecommand\setLTR{\par\@RTLfalse\IMPEExplicitDir=0\relax\pardir TLT \textdir TLT }
 \makeatother
 \providecommand\RL[1]{\leavevmode{\textdir TRT #1}}
 \providecommand\LR[1]{\leavevmode{\textdir TLT #1}}
@@ -29,13 +31,43 @@
         luatexbase.add_to_callback(hook,fn,"unibidi-lua")
       end
     end
+    % A left-hand label was boxed before P2 could select RTL. Move its
+    % contents to the other edge without changing the box width.
+    local function align_label(head)
+      for box in node.traverse_id(node.id("hlist"),head) do
+        local offset=node.has_attribute(box,luatexbase.attributes.IMPELabelOffset)
+        if offset then
+          local kern=node.new("kern")
+          kern.kern=-offset
+          box.head=node.insert_before(box.head,box.head,kern)
+          break
+        end
+      end
+    end
+    % LuaTeX initializes local_par to TLT even without a declaration.
+    % Omit both direction hints for P2/P3, then give the line breaker
+    % the same base level without changing the next paragraph's defaults.
+    local direct=node.direct
+    local par=node.id("local_par")
+    local explicit=luatexbase.attributes.IMPEExplicitDir
+    local engine=require("unibidi-lua")
+    local baselevel=engine.get("baselevel")
+    engine.set("baselevel",function(direction,list,size,where,head)
+      if head and direct.getid(head)==par and direct.getdirection(head)==0
+          and not direct.has_attribute(head,explicit) then
+        local level=baselevel(nil,list,size,where)
+        direct.setdirection(head,level)
+        if level==1 then align_label(direct.tonode(head)) end
+        return level
+      end
+      return baselevel(direction,list,size,where,head)
+    end)
     install("pre_shaping_filter",bidi.reorder)
     luatexbase.declare_callback_rule("pre_shaping_filter","impe.route","before","unibidi-lua")
     % unibidi-lua 1.1 resolves isolates and marks but leaves their glyphs.
     % "full" would also discard BN characters needed for joining. Remove
     % only Bidi_Control, after direction nodes exist and before shaping.
     local controls=impe.bidi_controls
-    local direct=node.direct
     local function strip_controls(head)
       local list=direct.todirect(head)
       local pending
