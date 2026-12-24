@@ -54,3 +54,21 @@
   \subimport{./}{impe-fonts-bidi.tex}
   \subimport{./}{impe-fonts-interface.tex}
 \fi
+
+% Horizontal text marks. Load the shipout handler only on first use.
+\makeatletter
+\newattribute\impe@atom
+\newcommand\impe@mark[2]{%
+  \begingroup
+  \directlua{
+    impe.marks = impe.marks or dofile(kpse.find_file("core/lua/impe-marks.lua","tex"))
+    impe.marks.start(#1,\number\dimexpr1em\relax)
+  }%
+  #2\endgroup}
+\NewDocumentCommand\pnm{+m}{\impe@mark{1}{#1}}
+\NewDocumentCommand\bkt{+m}{\impe@mark{2}{#1}}
+\NewDocumentCommand\edot{+m}{\impe@mark{3}{#1}}
+\AddToHook{package/hyperref/after}{%
+  \pdfstringdefDisableCommands{%
+    \let\pnm\@firstofone\let\bkt\@firstofone\let\edot\@firstofone}}
+\makeatother

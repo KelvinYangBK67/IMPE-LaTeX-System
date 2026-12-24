@@ -240,6 +240,8 @@ try {
         "bidi-paragraph",
         "cjk-punctuation",
         "cjk-punctuation-beamer",
+        "text-marks",
+        "text-marks-beamer",
         "usewriting-api",
         "global-font-priority",
         "usewriting-local-first-use",
@@ -303,7 +305,7 @@ try {
 
     if (!$PublicFonts) { $tests += @("chinese-emphasis", "chinese-scale", "chinese-missing", "chinese-core") }
     foreach ($name in $tests) {
-        $passes = if ($name -like "zh-contents-*" -or $name -in @("hyperlink-anchors", "index-native-preloaded", "index-native-multiple")) { 3 } elseif ($name -in @("feature-api-compat", "declared-bidi-audit", "longtable-links")) { 2 } else { 1 }
+        $passes = if ($name -like "zh-contents-*" -or $name -in @("hyperlink-anchors", "index-native-preloaded", "index-native-multiple")) { 3 } elseif ($name -in @("feature-api-compat", "declared-bidi-audit", "longtable-links", "text-marks", "text-marks-beamer")) { 2 } else { 1 }
         foreach ($pass in 1..$passes) {
             Write-Host "Running $name (pass $pass of $passes)..."
             $texInput = "tests/$name.tex"
@@ -432,6 +434,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Declared direction and list geometry PDF regression failed." }
     & python (Join-Path $TestRoot "check_declared_bidi_audit.py") (Join-Path $BuildRoot "declared-bidi-audit.pdf")
     if ($LASTEXITCODE -ne 0) { throw "Nested labels, serial numbers or counter references failed PDF regression." }
+    & python (Join-Path $TestRoot 'check_text_marks.py') $BuildRoot
+    if ($LASTEXITCODE -ne 0) { throw 'Text mark geometry or extraction failed.' }
     $punctuationMode = if ($PublicFonts) { "--public" } else { "--local" }
     & python (Join-Path $TestRoot "check_cjk_punctuation.py") $BuildRoot $punctuationMode
     if ($LASTEXITCODE -ne 0) { throw "CJK punctuation glyphs, spacing or line breaks failed." }

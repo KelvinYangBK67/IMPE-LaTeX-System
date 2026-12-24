@@ -409,6 +409,7 @@ local function spacing(head,n,prev,cp,size,a,b)
     cp>=0x1100 and cp<=0x11ff then return head end
   local g=node.new("glue")
   g.width=a~=b and size//4 or 0
+  if M.marks then M.marks.spacing(g,n) end
   g.stretch=size//10
   g.shrink=g.width//2
   -- Adjacent full-width Chinese punctuation shares the blank side

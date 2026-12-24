@@ -243,9 +243,17 @@ local function replace(head,n,id,egypt,attr,lock,special,r)
       cache[key],count=items,count+1
     end
   end
+  local source=n
   for i,item in ipairs(items) do
     if i>1 then head=node.insert_before(head,n,node.new("penalty")) end
-    head=node.insert_before(head,n,box(id,item[1],item[2],egypt,egypt and items.height or item[1].h))
+    local unit=box(id,item[1],item[2],egypt,egypt and items.height or item[1].h)
+    if impe.marks then
+      -- The ActualText of a noninitial Khitan block includes its
+      -- preceding separator. Read marks from the first sign instead.
+      impe.marks.atom(not egypt and i>1 and source.next or source,unit)
+      for _=1,utf8.len(item[2]) do source=source.next end
+    end
+    head=node.insert_before(head,n,unit)
   end
   while n~=p do
     local old=n

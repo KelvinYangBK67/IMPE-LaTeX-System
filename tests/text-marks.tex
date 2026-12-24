@@ -1,0 +1,74 @@
+\documentclass[lang=zh]{impeart}
+\usepackage{xcolor}
+\UseFeature{glyphs,hyperlinks}
+\UseFont{egyptian,khitan_small,arabic}
+\IMPEGlyphRegister{a}{manual/showcase/glyphs/01_target-main-glyph.png}
+\newcommand{\signA}{\IMPEGlyph{a}}
+\pagestyle{empty}
+\setlength\parindent{0pt}
+\newcommand{\rowtest}[1]{\noindent#1\par}
+\newcommand{\narrowtest}[1]{\vbox{\hsize=2em\rightskip=0pt plus 1fil #1\par}}
+\begin{document}
+\setbox0=\hbox{漢\signA 王}
+\setbox2=\hbox{\edot{\bkt{\pnm{漢\signA 王}}}}
+\ifdim\wd0=\wd2\else\errmessage{Mark width}\fi
+\ifdim\ht0=\ht2\else\errmessage{Mark height}\fi
+\ifdim\dp0=\dp2\else\errmessage{Mark depth}\fi
+\rowtest{\pnm{漢武帝}\pnm{}\bkt{}\edot{}外}
+\rowtest{\pnm{漢}\pnm{武帝}}
+\rowtest{\pnm{晉}\pnm{楚}\pnm{齊}}
+\rowtest{\pnm{孔子}、\pnm{孟子}\quad\pnm{甲}\hspace{.03em}\pnm{乙}}
+\rowtest{\pnm{孔子}\bkt{春秋}}
+\rowtest{\bkt{詩經}\bkt{尚書}\bkt{周易}}
+\rowtest{\pnm{大\pnm{漢}\textbf{帝}國}\quad\bkt{春秋\mbox{左氏}傳}}
+\rowtest{\pnm{\bkt{\edot{史記}}}\quad\edot{\bkt{\pnm{史記}}}}
+\rowtest{\edot{仁、義、禮、智、信}\edot{，……！？}}
+\rowtest{\edot{A，B；C。 é é 〇 2026年}\edot{\mbox{甲乙丙}}}
+\rowtest{\edot{漢󠄁}\edot{學而\edot{時習}之}}
+{\Large\rowtest{\pnm{春秋}\quad\edot{甲}}}
+\narrowtest{\pnm{甲乙}\pnm{丙丁}}
+\narrowtest{\bkt{甲乙}\bkt{丙丁}}
+\narrowtest{\bkt{甲乙丙丁}}
+\rowtest{\textcolor{red}{\pnm{甲}}\textcolor{blue}{\pnm{乙}}}
+\rowtest{\pnm{西\textbf{周}}\quad\pnm{New York}}
+\rowtest{\pnm{甲}\kern0pt\penalty0\pnm{乙}}
+\rowtest{\pnm{甲}\hskip.04em\pnm{乙}}
+\newpage
+\rowtest{\pnm{\signA}}
+\rowtest{\pnm{楚\signA 王}}
+\rowtest{\pnm{\signA}\pnm{\IMPEGlyph[manual/showcase/glyphs/01_target-main-glyph.png]{b}}}
+\rowtest{\bkt{甲\signA 乙}}
+\rowtest{\edot{\signA}\quad\edot{甲\signA 乙}\quad\edot{\signA\signA}}
+\rowtest{\pnm{\IMPEGlyph[file=manual/showcase/glyphs/01_target-main-glyph.png,scale=1.2]{c}}}
+\rowtest{\edot{\IMPEGlyph[trim={1pt 0pt 1pt 0pt}]{c}}}
+\rowtest{\edot{\IMPEEgyptianText{𓀀𓐰𓁐}}\quad\edot{𓀀𓁐}}
+\rowtest{\edot{\KHS{𘬁𖿤𘬂𘬃}}\quad\edot{\KHS{𘬁​𘬂}}}
+\rowtest{\pnm{𓀀𓁐}\quad\bkt{\KHS{𘬁​𘬂}}}
+\rowtest{\pnm{楚}\pnm{\signA}\pnm{王}}
+\rowtest{\pnm{مرحبا}}
+\rowtest{ABC \pnm{مرحبا} DEF}
+\newpage
+\section{\pnm{孔子}與\bkt{春秋}}
+\href{https://example.org}{\edot{學}}\footnote{\pnm{註}}%
+\begin{tabular}{lp{6em}}\pnm{表}&\bkt{書}\end{tabular}
+\par\leavevmode\setbox4=\hbox{\pnm{甲}}\copy4\quad\copy4
+\par\edot{\fbox{乙丙}}\quad\parbox{4em}{\bkt{史記}}
+% Exercise serial allocation without growing the output.
+\newcount\iterations
+\loop\setbox0=\hbox{\pnm{甲}\bkt{乙}\edot{丙}}\advance\iterations1
+\ifnum\iterations<400\repeat
+\newpage
+% A justified line with .05em per automatic CJK gap, then .15em.
+\hbox to 3.1em{\pnm{甲}\pnm{乙丙}}
+\hbox to 3.3em{\pnm{甲}\pnm{乙丙}}
+\hbox to 3.3em{\bkt{甲乙丙}}
+\rowtest{\edot{Wi}}
+\rowtest{\pnm{ 國 }\quad\pnm{漢}\hspace{1em}\pnm{唐}}
+\rowtest{\edot{fi ffi}}
+\rowtest{\pnm{甲\signA 乙}\quad\edot{甲\signA 乙}}
+\rowtest{甲\signA 乙\quad 甲\signA 乙}
+\bkt{甲乙\pagebreak[4]\newline 丙丁}\par
+\rowtest{\KHS{\pnm{𘬁}​\pnm{𘬂}}}
+\rowtest{\edot{αЯＡ２}\quad\edot{、。　！？}}
+\rowtest{\edot{\IMPEGlyph[tests/fixtures/xsr-square.svg]{svg}\IMPEGlyph{svg}}}
+\end{document}
