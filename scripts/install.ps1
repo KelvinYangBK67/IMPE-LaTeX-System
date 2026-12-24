@@ -8,9 +8,10 @@ param(
 $ErrorActionPreference = "Stop"
 
 $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$IsReleaseRoot = Test-Path (Join-Path $ScriptRoot "impe.sty")
+$IsReleaseRoot = Test-Path -LiteralPath (Join-Path $ScriptRoot "impe.sty")
 $RepoRoot = if ($IsReleaseRoot) { $ScriptRoot } else { Split-Path -Parent $ScriptRoot }
 $PackageSourceRoot = if ($IsReleaseRoot) { $ScriptRoot } else { Join-Path $RepoRoot "package" }
+$TexmfRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($TexmfRoot)
 $PackageRoot = Join-Path $TexmfRoot "tex/latex/impe"
 $RuntimeFiles = @(
     "impe-system.tex",
@@ -48,12 +49,15 @@ function Copy-ManagedFile {
     try {
         $parent = Split-Path -Parent $Target
         if ($parent) {
-            New-Item -ItemType Directory -Force -Path $parent | Out-Null
+            [IO.Directory]::CreateDirectory($parent) | Out-Null
         }
-        Copy-Item -Force $Source $Target
+        if (Test-Path -LiteralPath $Target -PathType Container) {
+            throw "Expected a file, found a directory: $Target"
+        }
+        Copy-Item -LiteralPath $Source -Destination $Target -Force -ErrorAction Stop
     }
     catch {
-        Add-InstallWarning "Failed to copy $Source -> $Target : $($_.Exception.Message)"
+        throw "Failed to copy $Source -> $Target : $($_.Exception.Message)"
     }
 }
 
@@ -61,8 +65,8 @@ function Remove-StaleItem {
     param([string]$Path)
 
     try {
-        if (Test-Path $Path) {
-            Remove-Item -Recurse -Force $Path
+        if (Test-Path -LiteralPath $Path) {
+            Remove-Item -Recurse -Force -LiteralPath $Path
         }
     }
     catch {
@@ -76,50 +80,32 @@ function Sync-ManagedDirectory {
         [string]$TargetRoot
     )
 
-    if (-not (Test-Path $SourceRoot)) {
-        return
+    # Enumerated FullName can expand RUNNER~1 even when TargetRoot is
+    # still short. Match child names at each level, never slice path strings.
+    if ((Test-Path -LiteralPath $TargetRoot) -and
+        ((Get-Item -LiteralPath $TargetRoot -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Refusing to synchronize through a directory link: $TargetRoot"
     }
-
-    New-Item -ItemType Directory -Force -Path $TargetRoot | Out-Null
-
-    $sourceFiles = Get-ChildItem -Path $SourceRoot -Recurse -File
-    $sourceFileMap = @{}
-
-    foreach ($file in $sourceFiles) {
-        $relative = $file.FullName.Substring($SourceRoot.Length).TrimStart('\','/')
-        $sourceFileMap[$relative] = $true
-        $targetFile = Join-Path $TargetRoot $relative
-        Copy-ManagedFile -Source $file.FullName -Target $targetFile
-    }
-
-    $sourceDirs = Get-ChildItem -Path $SourceRoot -Recurse -Directory
-    $sourceDirSet = New-Object 'System.Collections.Generic.HashSet[string]'
-    foreach ($dir in $sourceDirs) {
-        $relative = $dir.FullName.Substring($SourceRoot.Length).TrimStart('\','/')
-        if ($relative) {
-            $sourceDirSet.Add($relative) | Out-Null
-            New-Item -ItemType Directory -Force -Path (Join-Path $TargetRoot $relative) | Out-Null
+    [IO.Directory]::CreateDirectory($TargetRoot) | Out-Null
+    $expected = @{}
+    foreach ($item in (Get-ChildItem -LiteralPath $SourceRoot -Force)) {
+        $target = Join-Path $TargetRoot $item.Name
+        $expected[$item.Name] = $true
+        if ($item.PSIsContainer) {
+            Sync-ManagedDirectory -SourceRoot $item.FullName -TargetRoot $target
+        }
+        else {
+            Copy-ManagedFile -Source $item.FullName -Target $target
         }
     }
-
-    foreach ($file in (Get-ChildItem -Path $TargetRoot -Recurse -File -ErrorAction SilentlyContinue)) {
-        $relative = $file.FullName.Substring($TargetRoot.Length).TrimStart('\','/')
-        if (-not $sourceFileMap.ContainsKey($relative)) {
-            Remove-StaleItem -Path $file.FullName
-        }
-    }
-
-    $targetDirs = Get-ChildItem -Path $TargetRoot -Recurse -Directory -ErrorAction SilentlyContinue |
-        Sort-Object { $_.FullName.Length } -Descending
-    foreach ($dir in $targetDirs) {
-        $relative = $dir.FullName.Substring($TargetRoot.Length).TrimStart('\','/')
-        if ($relative -and -not $sourceDirSet.Contains($relative)) {
-            Remove-StaleItem -Path $dir.FullName
+    foreach ($item in (Get-ChildItem -LiteralPath $TargetRoot)) {
+        if (-not $expected.ContainsKey($item.Name)) {
+            Remove-StaleItem -Path $item.FullName
         }
     }
 }
 
-$HasBundledAssets = Test-Path (Join-Path $RepoRoot "assets/fonts")
+$HasBundledAssets = Test-Path -LiteralPath (Join-Path $RepoRoot "assets/fonts")
 $InstallFlavor = if ($HasBundledAssets) { "full" } else { "core" }
 
 Write-Host "Installing IMPE LaTeX System to user texmf..."
@@ -137,7 +123,12 @@ else {
     Write-Host "  Note: this is a core install; fonts must be provided separately"
 }
 
-New-Item -ItemType Directory -Force -Path $PackageRoot | Out-Null
+foreach ($required in @("core/lua/impe-router.lua", "catalog/impe-fonts-catalog.tex", "modules")) {
+    if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $required))) {
+        throw "Missing runtime source: $required"
+    }
+}
+[IO.Directory]::CreateDirectory($PackageRoot) | Out-Null
 
 foreach ($file in $RuntimeFiles) {
     $source = Join-Path $PackageSourceRoot $file
@@ -148,7 +139,7 @@ foreach ($file in $RuntimeFiles) {
 foreach ($dir in $RuntimeDirs) {
     $source = Join-Path $RepoRoot $dir
     $target = Join-Path $PackageRoot $dir
-    if (-not (Test-Path $source)) {
+    if (-not (Test-Path -LiteralPath $source)) {
         continue
     }
     Sync-ManagedDirectory -SourceRoot $source -TargetRoot $target
@@ -170,14 +161,18 @@ if ($HasBundledAssets) {
             "% Auto-generated during installation."
             "% This file anchors the bundled font root inside the installed texmf tree."
             "\SetCatalogFontRoot{$InstalledFontRoot}"
-        ) | Set-Content -Encoding UTF8 $InstalledLocalOverride
+        ) | Set-Content -Encoding UTF8 -LiteralPath $InstalledLocalOverride
     }
 }
-elseif (Test-Path $InstalledLocalOverride) {
+elseif (Test-Path -LiteralPath $InstalledLocalOverride) {
     $localOverrideText = Get-Content -LiteralPath $InstalledLocalOverride -Raw
     if ($localOverrideText -match "Auto-generated during installation") {
-        Remove-Item -Force $InstalledLocalOverride
+        Remove-Item -Force -LiteralPath $InstalledLocalOverride
     }
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $PackageRoot "core/lua/impe-router.lua") -PathType Leaf)) {
+    throw "Router missing after installation in $PackageRoot"
 }
 
 if (-not $NoRefresh) {

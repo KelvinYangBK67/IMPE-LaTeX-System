@@ -10,17 +10,17 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / "scripts/configure_vscode.ps1"
-PS = Path(shutil.which("powershell.exe" if os.name == "nt" else "pwsh"))
+PS = Path(shutil.which("powershell.exe" if os.name == "nt" else "pwsh")).resolve()
 RECIPE_NAME = "IMPE LuaLaTeX"
 TOOL_NAME = "impe-lualatexmk"
 
 
 def isolated(root):
-    paths = [PS.parent]
-    if os.name == "nt":
-        paths.extend([Path(os.environ["SystemRoot"]) / "System32",
-                      Path(shutil.which("texlua")).parent])
-    env = dict(os.environ, PATH=os.pathsep.join(map(str, paths)), APPDATA=str(root), CI="1")
+    # Launch the shell by absolute path. Its neighbours may include
+    # Python (e.g. /usr/bin on Ubuntu). No refresh tools are needed here.
+    tools = root / "empty-path"
+    tools.mkdir(exist_ok=True)
+    env = dict(os.environ, PATH=str(tools), APPDATA=str(root), CI="1")
     for exe in ("python", "python3", "py", "pip", "pip3"):
         assert not shutil.which(exe, path=env["PATH"]), exe
     return env
@@ -195,15 +195,23 @@ exit $LASTEXITCODE
             self.assertEqual(next(root.glob("*.bak")).read_bytes(), b"{}")
             self.assertFalse(list(root.glob("*.tmp")))
 
+    def test_isolation_excludes_shell_neighbours(self):
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            script = root / "probe.ps1"
+            script.write_text("if (Get-Command python,python3,py,pip,pip3 -ErrorAction SilentlyContinue) { exit 1 }", encoding="ascii")
+            result = run_ps(root, script)
+            self.assertEqual(result.returncode, 0, result.stdout)
+
     @unittest.skipUnless(os.name == "nt", "Windows installer")
     def test_installer_without_python(self):
         with TemporaryDirectory() as d:
             root = Path(d)
-            tree = root / "臨時 texmf"
+            tree = root / "臨時 [IMPE] texmf"
             path = root / "Code/User/settings.json"
             # Stage both release layouts, using a tiny font tree for Full.
             for flavor in ("core", "full"):
-                stage = root / ("測試 " + flavor)
+                stage = root / ("測試 [source] " + flavor)
                 shutil.copytree(ROOT / "package", stage)
                 for folder in ("core", "catalog", "modules"):
                     shutil.copytree(ROOT / folder, stage / folder)
@@ -211,14 +219,32 @@ exit $LASTEXITCODE
                     shutil.copy(ROOT / "scripts" / name, stage)
                 if flavor == "full":
                     (stage / "assets/fonts").mkdir(parents=True)
+                    (stage / "assets/fonts/test.txt").write_bytes(b"fixture")
+                expected = [file.relative_to(stage) for folder in ("core", "catalog", "modules")
+                            for file in (stage / folder).rglob("*") if file.is_file()]
+                expected.extend(file.name for file in stage.iterdir() if file.suffix in (".tex", ".sty", ".cls"))
+                if flavor == "full":
+                    expected.append("assets/fonts/test.txt")
                 def install(*args):
                     result = run_ps(root, stage / "install.ps1", "-TexmfRoot", tree, "-NoRefresh", *args)
-                    self.assertEqual(result.returncode, 0, result.stdout)
-                    self.assertEqual((tree / "tex/latex/impe/core/lua/impe-router.lua").read_bytes(),
-                                     (ROOT / "core/lua/impe-router.lua").read_bytes())
+                    dest = tree / "tex/latex/impe"
+                    def diagnostics():
+                        return (f"{stage} -> {dest}, exit={result.returncode}\n{result.stdout!r}\n"
+                                + "\n".join(str(f.relative_to(root)) for f in root.rglob("*")))
+                    if result.returncode:
+                        self.fail(diagnostics())
+                    for rel in expected:
+                        target = dest / rel
+                        if not target.is_file() or target.read_bytes() != (stage / rel).read_bytes():
+                            self.fail(f"Incorrect installation of {rel}\n{diagnostics()}")
                     return result.stdout
                 install()
+                dest = tree / "tex/latex/impe"
+                local = dest / "impe.local.tex"
+                local.write_bytes(b"% user configuration")
+                (dest / "core/lua/impe-router.lua").write_bytes(b"old")
                 install("-SkipVSCodePrompt")
+                self.assertEqual(local.read_bytes(), b"% user configuration")
                 self.assertFalse(path.exists())
                 self.assertIn(b"configured", install("-ConfigureVSCode"))
                 self.assertIn(b"already current", install("-ConfigureVSCode"))
@@ -227,6 +253,18 @@ exit $LASTEXITCODE
                 self.assertIn(b"configuration failed", install("-ConfigureVSCode"))
                 self.assertEqual(path.read_bytes(), b"{")
                 path.unlink()
+                tree = root / ("ascii-" + flavor)
+                install("-SkipVSCodePrompt")
+                # A directory blocking an essential destination must fail.
+                blocked = tree / "tex/latex/impe/impebook.cls"
+                blocked.unlink()
+                blocked.mkdir()
+                failed = run_ps(root, stage / "install.ps1", "-TexmfRoot", tree,
+                                "-NoRefresh", "-SkipVSCodePrompt")
+                self.assertNotEqual(failed.returncode, 0, failed.stdout)
+                self.assertNotIn(b"Installation complete.", failed.stdout)
+                self.assertIn(b"impebook.cls", failed.stdout)
+                tree = root / "臨時 [IMPE] texmf"
 
 
 if __name__ == "__main__":
