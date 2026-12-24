@@ -4,8 +4,8 @@
 % The manual deliberately applies a global house style.  Ordinary documents
 % should normally use the registered automatic behavior of \UseFont or the template `fonts` key.
 \UseFont{libertinus}
-\UseWriting{[shanggu]chinese}
-\UseFont{sanskrit,arabic}
+\UseFont{shanggu}
+\UseFont{sanskrit,arabic,egyptian,khitan_small}
 \DeclareWriting{manual-mongolian}{[mnglwhite,writing=horizontal]mongolian}
 \UseFont{manual-mongolian}
 \setmonofont[
@@ -18,6 +18,37 @@
 \usepackage{catchfile}
 \usepackage{metalogo}
 \usepackage{pdfpages}
+
+\usepackage{fvextra}
+\newsavebox{\ManualLeft}
+\newsavebox{\ManualRight}
+\newlength{\ManualWidth}
+\newlength{\ManualHeight}
+\newcommand{\ManualPanel}[1]{%
+  \fbox{\vbox to \ManualHeight{\hbox{\usebox{#1}}\vfil}}}
+\newenvironment{ManualPair}
+  {\par\addvspace{.7\baselineskip}%
+   \setlength{\fboxsep}{6pt}\setlength{\fboxrule}{.4pt}%
+   \setlength{\ManualWidth}{\dimexpr.5\linewidth-2\fboxsep-2\fboxrule-5pt\relax}%
+   \begin{lrbox}{\ManualLeft}\begin{minipage}{\ManualWidth}%
+   \small\textbf{Source}\par\smallskip
+   \fvset{fontsize=\footnotesize,breaklines,breakanywhere,breakautoindent=false,
+     breakindent=0pt,breaksymbolleft={},listparameters={\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}}}}
+  {\end{minipage}\end{lrbox}%
+   \setlength{\ManualHeight}{\dimexpr\ht\ManualLeft+\dp\ManualLeft\relax}%
+   \ifdim\dimexpr\ht\ManualRight+\dp\ManualRight\relax>\ManualHeight
+     \setlength{\ManualHeight}{\dimexpr\ht\ManualRight+\dp\ManualRight\relax}%
+   \fi
+   \noindent\ManualPanel{\ManualLeft}\hfill\ManualPanel{\ManualRight}\par
+   \addvspace{.7\baselineskip}}
+\newcommand{\ManualOutput}{%
+  \end{minipage}\end{lrbox}%
+  \begin{lrbox}{\ManualRight}\begin{minipage}{\ManualWidth}%
+  {\small\textbf{Result}\par}\smallskip\noindent\ignorespaces}
+
+\DeclareWriting{mydev}{[tiro]devanagari}
+\DeclareWriting{ms-a}{[tiro]devanagari}
+\usepackage{amsmath}
 
 \newcommand{\IMPEVersionFile}{../../VERSION}
 \newcommand{\IMPEShowcaseFile}{../showcase/impe-showcase.pdf}
@@ -46,15 +77,20 @@
 \maketitle
 
 \begin{center}
-\small English reference edition
+\small English translation from Traditional Chinese
 \end{center}
 
 \tableofcontents
 
 \section{Introduction}
 
-The IMPE \LaTeX{} System is a modular LuaLaTeX{} framework for reusable layouts,
-font routing, multilingual typesetting, and optional document features.
+Is IMPE a \LaTeX{} template? Well, a collection of templates, if you
+like. We wanted to leave the complicated part to IMPE. Suppose I am
+comparing ancient mathematical texts. The sources happen to be in
+Devanagari, Arabic, Chinese and Egyptian hieroglyphs, and I want to
+write a few equations in modern notation. Even if I manage to get the
+preamble right this time, must I carry it all over again when I give a
+talk on the same material? That, in a nutshell, is how IMPE came about.
 
 The system has three principal author-facing components:
 \emph{layouts}, \emph{fonts}, and \emph{features}.  A layout describes the principal visual
@@ -75,8 +111,7 @@ IMPE requires LuaLaTeX. The engine selects OpenType fonts and shapes Unicode tex
 This manual is a user-oriented introduction. Detailed subsystem documentation is maintained in the
 repository under \texttt{docs/}.  In particular, the font, layout, feature, and
 system documents describe registration fields and implementation details that
-would be unnecessarily repetitive here.  This English manual is the reference
-edition: translated manuals should follow its structure and technical content.
+would be unnecessarily repetitive here.
 
 A visual survey is available in the
 \href{\IMPEShowcaseURL}{repository Showcase PDF}.
@@ -130,8 +165,7 @@ The Lua modules run inside the engine. A bibliography or index can require addit
 
 In VS Code, choose the \textbf{IMPE LuaLaTeX} recipe in LaTeX Workshop.
 The Windows installer can add it with \texttt{-ConfigureVSCode} and saves
-a backup before changing existing settings. Only this optional setup step
-uses Python. For a bibliography, run Biber after the first LuaLaTeX{} pass
+a backup before changing existing settings. The installer runs PowerShell. For a bibliography, run Biber after the first LuaLaTeX{} pass
 and compile twice more, or let latexmk manage the passes.
 
 \subsection{Font resources and local configuration}
@@ -169,6 +203,16 @@ IMPE is ready. \LIB{Local Libertinus text.}
 \end{verbatim}
 
 
+
+With \verb|\UseFont{sanskrit}|, try setting the word for a half alongside the fraction itself.
+
+\begin{ManualPair}
+\begin{Verbatim}
+In Sanskrit, ardha (अर्ध) means half, $\frac{1}{2}$.
+\end{Verbatim}
+\ManualOutput
+In Sanskrit, ardha (अर्ध) means half, $\frac{1}{2}$.
+\end{ManualPair}
 
 \section{Quick Start}
 
@@ -251,6 +295,8 @@ The current starter templates are:
 \begin{description}
   \item[\texttt{article\_en/}] English article starter using \texttt{impeart}.
   \item[\texttt{article\_zh/}] Chinese article starter using \texttt{impeart} with \texttt{lang=zh}.
+  \item[\texttt{report\_en/}, \texttt{report\_zh/}] Report starters using \texttt{impereport}.
+
   \item[\texttt{book\_en/}] English book starter using \texttt{impebook}.
   \item[\texttt{book\_zh/}] Chinese book starter using \texttt{impebook} with \texttt{lang=zh}.
   \item[\texttt{beamer\_en/}] English presentation starter using \texttt{impebeamer}.
@@ -527,8 +573,46 @@ cross-family stylistic mappings. Several multi-face Western packs default
 to the full mapping. Style selection and missing-character recovery are
 separate operations: an available Bold face may still lack a particular
 character. The complete option syntax and resource details appear in
-\texttt{docs/USEWRITING-1.0.5.md}; the appendix below includes
+\texttt{docs/USEWRITING-1.0.5-en.md}; the appendix below includes
 the registered names.
+
+What would happen if I put two columns headed Sanskrit and Hindi side by side? Both use Devanagari. How is IMPE to know which is which?
+
+\begin{ManualPair}
+\begin{Verbatim}
+Sanskrit \SA{जलम्}, Hindi \HI{पानी}.
+\end{Verbatim}
+\ManualOutput
+Sanskrit \SA{जलम्}, Hindi \HI{पानी}.
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Sanskrit \Font{sanskrit}{जलम्}, Hindi \Font{hindi}{पानी}.
+\end{Verbatim}
+\ManualOutput
+Sanskrit \Font{sanskrit}{जलम्}, Hindi \Font{hindi}{पानी}.
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+\Writing{[tiro]devanagari}{संस्कृतम्}
+\end{Verbatim}
+\ManualOutput
+\Writing{[tiro]devanagari}{संस्कृतम्}
+\end{ManualPair}
+
+\verb|\DeclareWriting{mydev}{[tiro]devanagari}|
+
+\begin{ManualPair}
+\begin{Verbatim}
+\Font{mydev}{संस्कृतम्}
+\end{Verbatim}
+\ManualOutput
+\Font{mydev}{संस्कृतम्}
+\end{ManualPair}
+
+
 
 \subsection{Global precedence and automatic fallback}
 
@@ -559,10 +643,10 @@ A wrapper's implicit Libertinus (and, for \texttt{lang=zh}, Shanggu) setup suppl
 the default font pool, but \emph{explicit user declarations take priority}
 over those class defaults. Within one priority tier, the first declared
 Latin global primary normally remains primary. A later global registration
-does not automatically replace the earlier explicit primary. For CJK
-cross-profile conflicts within a tier, the existing Chinese--Japanese--Korean
-priority is retained. Explicitly selecting a previously implicit default can
-promote it to the user tier.
+does not automatically replace the earlier explicit primary. The same rule applies separately to each Unicode range.
+The \texttt{fonts} key, \verb|\UseFont| and \verb|\UseWriting| share
+one declaration order. An explicit choice of a class default takes its
+place at that point. Repeating it leaves the order intact.
 
 For example, after \verb|\documentclass{impeart}|, calling
 \verb|\UseFont{cmu}| explicitly lets CMU supersede the
@@ -577,20 +661,11 @@ intentional. It also explains why an \emph{Auto} table entry describes
 registration capabilities and effects, not an unconditional promise that
 every requested font becomes the document's main face.
 
-\emph{Automatic missing-glyph fallback currently applies to CJK only.}
-The IMPE backend searches the active resource's declared faces using the
-Serif/Sans $\times$ Regular/Bold $\times$ Upright/Italic
-(2$\times$2$\times$2) style matrix. It then considers available registered
-resources of the same Writing Profile. Chinese, Japanese and Korean
-keep separate fallback pools.
-The global fallback resource pool places explicit user resources before
-implicit class defaults and maintains first-registration order within a tier.
-Candidates with a valid face but a missing glyph can be skipped; late
-registrations refresh the relevant fallback chains.
-
-When a font declaration cannot be resolved, IMPE's soft fallback
-supplies the configured substitute. Glyph-by-glyph automatic recovery
-is scoped to CJK, preserving whole-run OpenType shaping for other scripts.
+For a missing glyph IMPE first checks the active resource's declared
+faces (serif or sans, regular or bold, upright or italic), then the other
+eligible resources covering that character. Explicit overlapping ranges can
+supply a missing Han glyph across regions. Local selections retain their
+regional fallback policy. Registering a new candidate refreshes the cache.
 
 \subsection{Unicode-range and CJK routing}
 
@@ -599,12 +674,41 @@ unrelated text stays with its existing font. Existing local commands take
 precedence within their argument and suppress the outer automatic range
 router there. Leaving their scope restores global routing.
 
-For CJK, IMPE uses IMPE main/sans/mono channels. Shared Han characters
-retain the active document CJK selection, while kana and Hangul can be
-claimed as distinct script ranges. Use local selection such as
-\verb|\JP{...}| or \verb|\KR{...}| when a regional form of a shared
-Han ideograph must be chosen explicitly. Overlapping global
-Writing Profiles follow the existing route-ownership rules.
+Try \verb|\UseTemplateSet{fonts={shanggu}}| followed by
+\verb|\UseFont{japanese,korean}|. Shanggu supplies Han, while Japanese and
+Korean supply kana and Hangul. Swap the lines and Japanese gets first
+choice of Han too. For a regional comparison try
+\SC{骨直令}, \TC{骨直令}, \JP{骨直令} and \KR{骨直令}.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\SC{骨直令}、\TC{骨直令}、\\
+\JP{骨直令}、\KR{骨直令}
+\end{Verbatim}
+\ManualOutput
+\SC{骨直令}、\TC{骨直令}、\\
+\JP{骨直令}、\KR{骨直令}
+\end{ManualPair}
+
+
+
+Try \verb|\textit| on two chapter titles from the \emph{Nine Chapters on the Mathematical Art}. Imagine a three-character name with only the middle character in a different face and you will see why the whole span falls back together. For a Japanese title, select the regional forms locally. Changing fonts will never turn 國 into 国.
+
+\begin{ManualPair}
+\begin{Verbatim}
+《九章算術》卷一爲\textit{方田}，卷二爲\textit{粟米}。
+\end{Verbatim}
+\ManualOutput
+《九章算術》卷一爲\textit{方田}，卷二爲\textit{粟米}。
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Japanese title: \JP{漢字の研究}.
+\end{Verbatim}
+\ManualOutput
+Japanese title: \JP{漢字の研究}.
+\end{ManualPair}
 
 \subsection{Shaping, line breaking and writing directions}
 
@@ -618,21 +722,163 @@ renderers. For Mongolian, Manchu and Old Uyghur, IMPE supplies local rotated
 vertical forms; these are distinct from page-wide writing-direction
 changes.
 
+Use an ordinary space between Mongolian words. Older texts, including the Showcase, use U+202F before detached suffixes. Unicode 16.0 assigns that role to U+180E. Check font support before converting older material.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\MO{ᠮᠣᠩᠭᠣᠯ} / \MOv{ᠮᠣᠩᠭᠣᠯ}
+\end{Verbatim}
+\ManualOutput
+\MO{ᠮᠣᠩᠭᠣᠯ} / \MOv{ᠮᠣᠩᠭᠣᠯ}
+\end{ManualPair}
+
+
+
+The Latin transcription needs only the Latin font. Once the relevant fonts are loaded, the scripts themselves usually tell IMPE what to do. In the pair of quotations the Arabic full stop is inside an RLI/PDI pair. Ordinary words, fractions and dates often need no marks at all. The digits in the year keep their order.
+
+\begin{ManualPair}
+\begin{Verbatim}
+Sanskrit calls itself संस्कृतम् (saṃskṛtam).
+\end{Verbatim}
+\ManualOutput
+Sanskrit calls itself संस्कृतम् (saṃskṛtam).
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Sanskrit: “विद्या ददाति विनयं।”
+
+Arabic: “⁧الكتاب خير جليس، والعلم نور.⁩”
+\end{Verbatim}
+\ManualOutput
+Sanskrit: “विद्या ददाति विनयं।”
+
+Arabic: “⁧الكتاب خير جليس، والعلم نور.⁩”
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Arabic for half is نِصْفٌ, e.g. $\frac{1}{2}$.
+\end{Verbatim}
+\ManualOutput
+Arabic for half is نِصْفٌ, e.g. $\frac{1}{2}$.
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+In 2026: فِي عَامِ 2026.
+\end{Verbatim}
+\ManualOutput
+In 2026: فِي عَامِ 2026.
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+The text reads “صدر الكتاب عام 2026 في القاهرة”
+\end{Verbatim}
+\ManualOutput
+The text reads “صدر الكتاب عام 2026 في القاهرة”
+\end{ManualPair}
+
+\subsection{Whose full stop is it?}
+A word or a year in a quotation usually needs no help. But who owns the
+full stop in the first line below? In a left-to-right paragraph UAX \#9
+can resolve U+002E with the outer text. The second line adds RLM (U+200F)
+just after the stop. In the third, RLI (U+2067) follows the opening quote
+and PDI (U+2069) precedes the closing quote. Both put the stop on the left.
+
+\begin{ManualPair}
+\begin{Verbatim}
+An Arabic saying: “الكتاب خير جليس، والعلم نور.”
+\end{Verbatim}
+\ManualOutput
+An Arabic saying: “الكتاب خير جليس، والعلم نور.”
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+An Arabic saying: “الكتاب خير جليس، والعلم نور.‏”
+\end{Verbatim}
+\ManualOutput
+An Arabic saying: “الكتاب خير جليس، والعلم نور.‏”
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+An Arabic saying: “⁧الكتاب خير جليس، والعلم نور.⁩”
+\end{Verbatim}
+\ManualOutput
+An Arabic saying: “⁧الكتاب خير جليس، والعلم نور.⁩”
+\end{ManualPair}
+
 \subsection{Egyptian, Khitan and inline glyph images}
 Load \verb|\UseFont{egyptian,khitan_small}| for automatic routing.
 Use \verb|\EG| for linear Egyptian text, \verb|\IMPEEgyptianText| for
 composition and \verb|\KHS| for Khitan clusters. Keep each Egyptian run
 in one notation. Check the original Unicode sequence in PDF ActualText.
 For images, load \verb|\UseFeature{glyphs}| and register an SVG, PNG,
-JPEG or PDF with \verb|\IMPEGlyphRegister{label}{path}|. Use
-\verb|\IMPEGlyphSetup{breakable=true}| for breaks between adjacent glyphs.
+JPEG or PDF with \verb|\IMPEGlyphRegister{label}{path}|. Adjacent glyphs may break by default
+(\texttt{breakable=true}). Group \verb|\IMPEGlyphSetup{breakable=false}|
+with a pair to keep it together. A single image stays intact.
+
+Here is the phrase from \emph{The Tale of the Shipwrecked Sailor}.
+For exchange use Unicode infix notation (first line). U+13433 inserts the
+next sign at the lower left and U+13430 stacks signs vertically. I prefer
+the second, IMPE's Polish notation, because it saves me all those parentheses
+(I hate parentheses). Keep to one notation in each run.
+
+Here is the complete phrase in standard notation, followed by both spellings for comparison.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\LARGE 𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\end{Verbatim}
+\ManualOutput
+\LARGE 𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+\Large
+𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\qquad
+𓐳𓆓𓂧𓐰𓇋𓈖𓌞𓅱𓀀𓇋𓐰𓐰𓈎𓂋𓏛
+\end{Verbatim}
+\ManualOutput
+\Large
+𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\qquad
+𓐳𓆓𓂧𓐰𓇋𓈖𓌞𓅱𓀀𓇋𓐰𓐰𓈎𓂋𓏛
+\end{ManualPair}
+
+Even the source panel shapes the signs. The first input starts with
+U+13193, U+13433, U+130A7. The second puts U+13433 first. Without the
+controls the full phrase reads as follows.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\LARGE 𓆓𓂧𓇋𓈖𓌞𓅱𓀀𓇋𓈎𓂋𓏛
+\end{Verbatim}
+\ManualOutput
+\LARGE 𓆓𓂧𓇋𓈖𓌞𓅱𓀀𓇋𓈎𓂋𓏛
+\end{ManualPair}
+
+In the Khitan example an ordinary space separates clusters. The second contains U+16FE4, the Khitan Small Script Filler.
+
+\begin{ManualPair}
+\begin{Verbatim}
+𘰺𘱹𘰻 𘮦𖿤𘲲
+\end{Verbatim}
+\ManualOutput
+𘰺𘱹𘰻 𘮦𖿤𘲲
+\end{ManualPair}
 
 \subsection{Further font documentation}
 
 The complete family catalog, source/font resolution, writing options,
 style-face mapping, compatibility presets, Lua requirements and
-script-specific notes are maintained in \texttt{docs/FONTS.md} and
-\texttt{docs/USEWRITING-1.0.5.md}. The public Showcase illustrates
+script-specific notes are maintained in \texttt{docs/FONTS-en.md} and
+\texttt{docs/USEWRITING-1.0.5-en.md}. The public Showcase illustrates
 the actual rendered output.
 
 \section{Layouts and Features}
@@ -697,7 +943,41 @@ A paragraph with a scoped indentation setting.
 The header presets support \texttt{running}, \texttt{title},
 \texttt{classic}, \texttt{minimal} and \texttt{report}.
 Native Beamer configuration remains available for slides.
-For measurements and override examples, see \texttt{docs/LAYOUTS.md}.
+For measurements and override examples, see \texttt{docs/LAYOUTS-en.md}.
+
+End the paragraph before closing the group so that the line spacing still applies. In the second example only the two transcriptions lose their indentation. The surrounding paragraphs keep their two-em indent.
+
+\begin{ManualPair}
+\begin{Verbatim}
+{\fontsize{11pt}{18pt}\selectfont
+This paragraph has its own type size and leading.\par}
+\end{Verbatim}
+\ManualOutput
+{\fontsize{11pt}{18pt}\selectfont
+This paragraph has its own type size and leading.\par}
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+\setlength{\parindent}{2em}
+\indent Two transcriptions follow.\par
+\begin{LayoutScope}{text.par-indent=0pt}
+First reading.
+
+Second reading.
+\end{LayoutScope}
+Both are clearly legible.
+\end{Verbatim}
+\ManualOutput
+\setlength{\parindent}{2em}
+\indent Two transcriptions follow.\par
+\begin{LayoutScope}{text.par-indent=0pt}
+First reading.
+
+Second reading.
+\end{LayoutScope}
+Both are clearly legible.
+\end{ManualPair}
 
 \subsection{Feature modules}
 
@@ -750,6 +1030,22 @@ commands including \verb|\addbibresource|, \verb|\textcite|,
 The \verb|\UseCitationStyle| presets include APA, GB/T 7714,
 numeric and author--year. Citation options are configured
 before the feature loads.
+
+Two ways of writing two thirds as a sum of unit fractions give us a good reason to align the equals signs.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\begin{align*}
+  \frac{2}{3} &= \frac{1}{2}+\frac{1}{6},\\
+              &= \frac{1}{3}+\frac{1}{4}+\frac{1}{12}.
+\end{align*}
+\end{Verbatim}
+\ManualOutput
+\begin{align*}
+  \frac{2}{3} &= \frac{1}{2}+\frac{1}{6},\\
+              &= \frac{1}{3}+\frac{1}{4}+\frac{1}{12}.
+\end{align*}
+\end{ManualPair}
 
 \subsection{Indexes: native \texttt{imakeidx} first}
 
@@ -817,6 +1113,28 @@ The optional \texttt{logical} and \texttt{description}
 metadata do not insert invisible duplicate PDF text;
 \texttt{trim} clips the placed box, not the source asset.
 
+Here is our half again, this time in a table.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\begin{tabular}{lll}
+\toprule
+Sanskrit & Arabic & Fraction \\
+\midrule
+अर्ध & نِصْفٌ & $\frac{1}{2}$ \\
+\bottomrule
+\end{tabular}
+\end{Verbatim}
+\ManualOutput
+\begin{tabular}{lll}
+\toprule
+Sanskrit & Arabic & Fraction \\
+\midrule
+अर्ध & نِصْفٌ & $\frac{1}{2}$ \\
+\bottomrule
+\end{tabular}
+\end{ManualPair}
+
 \subsection{Headers and hyperlinks}
 
 The \texttt{headers} feature can use the first line of \verb|\title|
@@ -830,7 +1148,29 @@ and \texttt{bookmark} with Unicode-aware PDF settings,
 stable destinations and linked contents. Native
 \verb|\label|, \verb|\ref|, \verb|\href| and
 \verb|\url| remain the standard interfaces.
-See \texttt{docs/FEATURES.md} for technical details.
+See \texttt{docs/FEATURES-en.md} for technical details.
+
+The link text is independent of its destination.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\href{https://github.com/KelvinYangBK67/IMPE-LaTeX-System}
+     {IMPE project page}
+\end{Verbatim}
+\ManualOutput
+\href{https://github.com/KelvinYangBK67/IMPE-LaTeX-System}
+     {IMPE project page}
+\end{ManualPair}
+
+\subsection{Questions that come up in practice}
+If the class seems to have disappeared, check \verb|kpsewhich impeart.cls|
+and compare the editor's TeX installation with the one in your terminal.
+A newly quoted word may be the first use of a font. Check its file name
+and root. A \texttt{Glyph fallback} warning gives the original binding,
+then the \texttt{Using} line names the substitute. No warning? A perfectly
+valid glyph may still have the wrong regional form for your manuscript.
+If LuaLaTeX works but latexmk cannot find the file, check the working
+directory and the encoding of its command line.
 
 \section{Compatibility and Migration}\label{sec:compatibility}
 Switch the editor to LuaLaTeX{} and start with a clean output directory.
@@ -842,7 +1182,7 @@ to the environments above. Use \verb|\index| for index entries.
 IMPE now composes Egyptian and Khitan text inside LuaLaTeX{}. Remove the
 external XSR build step and use \verb|\KHS| in ordinary paragraphs.
 Check pasted text from the PDF as well as line breaks and pagination.
-See \texttt{docs/MIGRATING.md} for the command map.
+See \texttt{docs/MIGRATING-en.md} for the command map.
 
 \section{Package Structure and Extension Points}
 
@@ -895,13 +1235,25 @@ This rule is particularly important for multilingual support.  Ordinary OpenType
 of scripts; specialized modules serve writing systems and rendering
 strategies with additional requirements.
 
+For two manuscript readings, declare \verb|\DeclareWriting{ms-a}{[tiro]devanagari}| in the preamble. Only the repeated reading from A uses the named setting.
+
+\begin{ManualPair}
+\begin{Verbatim}
+A reads धर्मः, B reads धर्मम्.\par
+Reading A: \Font{ms-a}{धर्मः}.
+\end{Verbatim}
+\ManualOutput
+A reads धर्मः, B reads धर्मम्.\par
+Reading A: \Font{ms-a}{धर्मः}.
+\end{ManualPair}
+
 \subsection{Extending IMPE}
 
 Developers extending the system should begin with the detailed registration
 interfaces in
-\texttt{docs/SYSTEM.md} and then consult the relevant subsystem document:
-\texttt{docs/FONTS.md}, \texttt{docs/LAYOUTS.md}, or
-\texttt{docs/FEATURES.md}.
+\texttt{docs/SYSTEM-en.md} and then consult the relevant subsystem document:
+\texttt{docs/FONTS-en.md}, \texttt{docs/LAYOUTS-en.md}, or
+\texttt{docs/FEATURES-en.md}.
 
 Choose a catalog registration for ordinary additions and a
 specialized module for behavior that needs its own implementation.
@@ -913,17 +1265,17 @@ contains more detailed technical documentation for users who need a complete
 reference or who want to extend the system.
 
 \begin{description}
-  \item[\texttt{docs/SYSTEM.md}] architecture, public entry layers, template
+  \item[\texttt{docs/SYSTEM-en.md}] architecture, public entry layers, template
     setup, release model, and extension boundaries.
-  \item[\texttt{docs/FONTS.md}] family registration, local and global modes,
+  \item[\texttt{docs/FONTS-en.md}] family registration, local and global modes,
     routing, fallback, shaping, writing behavior, vertical support, and
     Lua integration.
-  \item[\texttt{docs/LAYOUTS.md}] public layout presets, compatibility targets,
+  \item[\texttt{docs/LAYOUTS-en.md}] public layout presets, compatibility targets,
     and the component model from which presets are built.
-  \item[\texttt{docs/FEATURES.md}] public feature ids and the commands,
+  \item[\texttt{docs/FEATURES-en.md}] public feature ids and the commands,
     environments, package stacks, and compilation requirements supplied by each
     module.
-  \item[\texttt{CHANGELOG.md}] changes in published versions.
+  \item[\texttt{CHANGELOG-en.md}] changes in published versions.
   \item[Showcase] the full visual showcase is available from the
     \href{\IMPEShowcaseURL}{project repository}.
 \end{description}
@@ -947,12 +1299,7 @@ font information.  Reports concerning a local or privately supplied font should
 also distinguish between a font-coverage problem and an IMPE routing problem
 where possible.
 
-The English manual is the authoritative manual text.  Other language editions
-may adapt prose and terminology to their own technical conventions, but their
-commands, examples, and description of IMPE behavior should remain synchronized
-with this edition.
-
-
+The Traditional Chinese manual is the source for every translation.
 
 \appendix
 
@@ -1033,7 +1380,7 @@ the Template Model section. The keys are
 \texttt{layout} (layout presets), \texttt{fonts} (automatic
 preset dispatch) and \texttt{features} (feature IDs). User-explicit global
 choices outrank wrapper defaults; within a tier, first-registered
-Latin primaries prevail. CJK has additional regional arbitration.
+choices prevail for each overlapping range.
 
 \subsection{Writing Profiles and forced-local text}
 
@@ -1077,7 +1424,7 @@ are among the available settings. Global vertical writing is
 not supported. The complete Profile and Resource/Pack ID catalogs appear in
 Sections~\ref{app:writing-profile-ids}
 and~\ref{app:writing-resource-ids}; see
-\texttt{docs/USEWRITING-1.0.5.md} for option details.
+\texttt{docs/USEWRITING-1.0.5-en.md} for option details.
 
 \subsection{Layouts and header controls}
 
@@ -1134,6 +1481,18 @@ and Beamer customization remain preferable for detailed overrides.
 \bottomrule
 \end{longtable}
 
+After loading \verb|\UseFeature{glyphs}|, register the image before using it in the text.
+\begin{verbatim}
+\IMPEGlyphRegister[logical={A},description={rubbing}]
+  {a}{a.png}
+\IMPEGlyph[scale=1.2,raise=1pt]{a}
+\end{verbatim}
+\begingroup\raggedright
+Read the stored text and description with \verb|\IMPEGlyphLogical{a}| and \verb|\IMPEGlyphDescription{a}|. Adjacent images can separate at a line break by default. Group \verb|\IMPEGlyphSetup{breakable=false}| with the images to keep them together. The previous setting resumes outside the group.\par
+\endgroup
+
+
+\begingroup\rightskip=0pt plus 4em
 Useful settings include \verb|\UseCitationStyle|,
 \verb|\SetCitationBiblatexOptions|,
 \verb|\UseMathFont|, and \verb|\HeaderStyle|.
@@ -1141,7 +1500,7 @@ For IMPE's initialized default xindy index, run
 \texttt{texindy -L english -C utf8 -M <job>-impe <job>.idx}
 between LuaLaTeX passes.
 The \texttt{egyptian} and \texttt{khitan\_small} font presets
-activate their Lua script renderers.
+activate their Lua script renderers.\par\endgroup
 
 \subsection{Registered font preset identifiers and local commands (59)}
 
@@ -1181,63 +1540,63 @@ become the effective primary font.
 \texttt{libertinus} & L+G & \texttt{\string\LIB} & Libertinus serif/sans/mono family. \\
 \texttt{mlmodern} & L & \texttt{\string\MLM} & Latin Modern / MLModern local route. \\
 
-\texttt{anatolian} & L & \texttt{\string\CA} & Carian / Anatolian script material. \\
-\texttt{coptic} & L & \texttt{\string\CO} & Coptic. \\
-\texttt{bopomofo} & L & \texttt{\string\ZY} & Bopomofo. \\
-\texttt{cuneiform} & L & \texttt{\string\CU} & Cuneiform. \\
-\texttt{glagolitic} & L & \texttt{\string\GL} & Glagolitic. \\
-\texttt{italic} & L & \texttt{\string\OI} & Old Italic. \\
-\texttt{hungarian} & L & \texttt{\string\OH} & Old Hungarian. \\
-\texttt{runic} & L & \texttt{\string\RU} & Runic. \\
-\texttt{armenian} & L & \texttt{\string\HY} & Armenian. \\
-\texttt{georgian} & L & \texttt{\string\KA} & Georgian. \\
+\texttt{anatolian} & L+R & \texttt{\string\CA} & Carian / Anatolian script material. \\
+\texttt{coptic} & L+R & \texttt{\string\CO} & Coptic. \\
+\texttt{bopomofo} & L+R & \texttt{\string\ZY} & Bopomofo. \\
+\texttt{cuneiform} & L+R & \texttt{\string\CU} & Cuneiform. \\
+\texttt{glagolitic} & L+R & \texttt{\string\GL} & Glagolitic. \\
+\texttt{italic} & L+R & \texttt{\string\OI} & Old Italic. \\
+\texttt{hungarian} & L+R & \texttt{\string\OH} & Old Hungarian. \\
+\texttt{runic} & L+R & \texttt{\string\RU} & Runic. \\
+\texttt{armenian} & L+R & \texttt{\string\HY} & Armenian. \\
+\texttt{georgian} & L+R & \texttt{\string\KA} & Georgian. \\
 
 \texttt{hindi} & L+R & \texttt{\string\HI} & Hindi Devanagari with registered range routing. \\
 \texttt{sanskrit} & L+R & \texttt{\string\SA} & Sanskrit Devanagari with Sanskrit-aware routing. \\
-\texttt{devanagari} & L & \texttt{\string\DEV} & Generic Devanagari shaping. \\
-\texttt{tamil} & L & \texttt{\string\TA} & Tamil. \\
-\texttt{brahmi} & L & \texttt{\string\BR} & Brahmi. \\
+\texttt{devanagari} & L+R & \texttt{\string\DEV} & Generic Devanagari shaping. \\
+\texttt{tamil} & L+R & \texttt{\string\TA} & Tamil. \\
+\texttt{brahmi} & L+R & \texttt{\string\BR} & Brahmi. \\
 \texttt{tibetan} & L+R & \texttt{\string\TI} & Tibetan with tsheg-aware line-breaking behavior. \\
-\texttt{segoe} & L & \texttt{\string\SEG} & Segoe Historic local route. \\
-\texttt{thai} & L & \texttt{\string\TH} & Thai. \\
+\texttt{segoe} & L+R & \texttt{\string\SEG} & Segoe Historic local route. \\
+\texttt{thai} & L+R & --- & \texttt{\string\Font\{thai\}}. \\
 
-\texttt{arabic} & L & \texttt{\string\AR} & Arabic; serif/sans and alternate stylistic faces. \\
-\texttt{urdu} & L & \texttt{\string\UR} & Urdu Nastaliq. \\
-\texttt{aramaic} & L & \texttt{\string\IA} & Imperial Aramaic. \\
-\texttt{nabataean} & L & \texttt{\string\NB} & Nabataean. \\
-\texttt{hebrew} & L & \texttt{\string\HE} & Hebrew. \\
-\texttt{syriac} & L & \texttt{\string\SY} & Syriac. \\
+\texttt{arabic} & L+R & \texttt{\string\AR} & Arabic; serif/sans and alternate stylistic faces. \\
+\texttt{urdu} & L+R & \texttt{\string\UR} & Urdu Nastaliq. \\
+\texttt{aramaic} & L+R & \texttt{\string\IA} & Imperial Aramaic. \\
+\texttt{nabataean} & L+R & \texttt{\string\NB} & Nabataean. \\
+\texttt{hebrew} & L+R & \texttt{\string\HE} & Hebrew. \\
+\texttt{syriac} & L+R & \texttt{\string\SY} & Syriac. \\
 \texttt{syriac\_eastern} & L+R & \texttt{\string\SYE} & Eastern Syriac with registered range routing. \\
-\texttt{kharosthi} & L & \texttt{\string\KH} & Kharosthi. \\
+\texttt{kharosthi} & L+R & \texttt{\string\KH} & Kharosthi. \\
 \texttt{egyptian} & L & \texttt{\string\EG} & Egyptian hieroglyphic composition (Lua; also \texttt{\string\IMPEEgyptianText}). \\
 \texttt{khitan\_small} & L & \texttt{\string\KHS} & Khitan Small Script with its specialized composer. \\
 \texttt{pahlavi\_parthian} & L+R & \texttt{\string\PAR} & Inscriptional Parthian. \\
 \texttt{pahlavi\_inscriptional} & L+R & \texttt{\string\PAH} & Inscriptional Pahlavi. \\
 \texttt{pahlavi\_psalter} & L & \texttt{\string\PSP} & Psalter Pahlavi with specialized support. \\
-\texttt{avestan} & L & \texttt{\string\AV} & Avestan. \\
-\texttt{manichaean} & L & \texttt{\string\MA} & Manichaean. \\
-\texttt{phoenician} & L & \texttt{\string\PH} & Phoenician. \\
-\texttt{samaritan} & L & \texttt{\string\SM} & Samaritan. \\
-\texttt{sogdian} & L & \texttt{\string\SG} & Sogdian. \\
+\texttt{avestan} & L+R & \texttt{\string\AV} & Avestan. \\
+\texttt{manichaean} & L+R & \texttt{\string\MA} & Manichaean. \\
+\texttt{phoenician} & L+R & \texttt{\string\PH} & Phoenician. \\
+\texttt{samaritan} & L+R & \texttt{\string\SM} & Samaritan. \\
+\texttt{sogdian} & L+R & \texttt{\string\SG} & Sogdian. \\
 \texttt{sogdian\_old} & L+R & \texttt{\string\SGO} & Old Sogdian with registered range routing. \\
 
 \texttt{chinese\_simplified} & L+R & \texttt{\string\SC} & Simplified Chinese CJK family. \\
 \texttt{chinese\_traditional} & L+R & \texttt{\string\TC} & Traditional Chinese CJK family. \\
-\texttt{japanese} & L+R & \texttt{\string\JP} & Japanese; automatic routing preserves shared Han priority. \\
+\texttt{japanese} & L+R & \texttt{\string\JP} & Japanese, including Han and kana. \\
 \texttt{wenjin} & L+R & \texttt{\string\WJ} & WenJin Mincho with CJK fallback chain. \\
-\texttt{shanggu} & G & --- & Traditional-Chinese-oriented global CJK family. \\
-\texttt{sim} & G & --- & Simplified-Chinese-oriented system CJK family. \\
+\texttt{shanggu} & G+R & --- & Shanggu. G+R denotes CJK primary and range routing. \\
+\texttt{sim} & G+R & --- & Simplified-Chinese-oriented system CJK family. \\
 \texttt{korean} & L+R & \texttt{\string\KR} & Korean/Hangul family. \\
 \texttt{tangut} & L+R & \texttt{\string\TG} & Tangut with CJK-aware automatic routing. \\
 
-\texttt{mongolian} & L & \texttt{\string\MO} & Mongolian with built-in vertical layout route. \\
+\texttt{mongolian} & L+R & \texttt{\string\MO} & Mongolian with built-in vertical layout route. \\
 \texttt{mongolian\_baiti} & L & \texttt{\string\MOb} & Mongolian Baiti with vertical layout route. \\
 \texttt{manchu} & L & \texttt{\string\MC} & Manchu with vertical layout route. \\
-\texttt{turkic} & L & \texttt{\string\OT} & Old Turkic. \\
-\texttt{uyghur} & L & \texttt{\string\UY} & Old Uyghur with vertical/rotated layout route. \\
+\texttt{turkic} & L+R & \texttt{\string\OT} & Old Turkic. \\
+\texttt{uyghur} & L+R & \texttt{\string\UY} & Old Uyghur with vertical/rotated layout route. \\
 
 \texttt{vietnamese\_quocngu} & L & \texttt{\string\VI} & Vietnamese Quốc Ngữ. \\
-\texttt{vietnamese\_hannom} & L & \texttt{\string\HN} & Vietnamese Hán-Nôm / CJK text. \\
+\texttt{vietnamese\_hannom} & L+R & \texttt{\string\HN} & Vietnamese Hán-Nôm / CJK text. \\
 \bottomrule
 \end{longtable}
 
@@ -1559,8 +1918,8 @@ Extension authors can use the catalog-level
 \verb|\LayoutPresetDeclare{...}|. Ordinary users should
 prefer the public setup and native package APIs rather
 than the underlying internal \verb|\Next...| commands.
-See \texttt{docs/FONTS.md}, \texttt{docs/LAYOUTS.md},
-\texttt{docs/SYSTEM.md} and \texttt{docs/EXTENDING.md}.
+See \texttt{docs/FONTS-en.md}, \texttt{docs/LAYOUTS-en.md},
+\texttt{docs/SYSTEM-en.md} and \texttt{docs/EXTENDING-en.md}.
 
 \section{Showcase}\label{app:showcase}
 

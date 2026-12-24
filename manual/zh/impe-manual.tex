@@ -2,8 +2,14 @@
 \documentclass[11pt,lang=zh]{impeart}
 
 % 使用標準文件類別的 lang=zh 選項；中文用 Shanggu，拉丁文字用 Libertinus。
-\UseFont{libertinus}
-\UseFont{sanskrit,arabic}
+
+
+
+\UseFont{sanskrit,arabic,egyptian,khitan_small,mongolian}
+\UseFont{hindi}
+\DeclareWriting{mydev}{[tiro]devanagari}
+\DeclareWriting{ms-a}{[tiro]devanagari}
+\UseWriting{[tiro]devanagari}
 
 \setmonofont[
   BoldFont=lmmonolt10-bold.otf,
@@ -16,14 +22,43 @@
 \usepackage{metalogo}
 \usepackage{pdfpages}
 
+\usepackage{amsmath,framed}
+\newenvironment{ManualSource}
+  {\def\FrameCommand{\fbox}\small\begin{framed}\noindent\textbf{源碼}\par\nopagebreak}
+  {\end{framed}}
+\usepackage{fvextra}
+\newsavebox{\ManualLeft}
+\newsavebox{\ManualRight}
+\newlength{\ManualWidth}
+\newlength{\ManualHeight}
+\newcommand{\ManualPanel}[1]{%
+  \fbox{\vbox to \ManualHeight{\hbox{\usebox{#1}}\vfil}}}
+\newenvironment{ManualPair}
+  {\par\addvspace{.7\baselineskip}%
+   \setlength{\fboxsep}{6pt}\setlength{\fboxrule}{.4pt}%
+   \setlength{\ManualWidth}{\dimexpr.5\linewidth-2\fboxsep-2\fboxrule-5pt\relax}%
+   \begin{lrbox}{\ManualLeft}\begin{minipage}{\ManualWidth}%
+   \small\textbf{源碼}\par\smallskip
+   \fvset{fontsize=\footnotesize,breaklines,breakanywhere,breakautoindent=false,
+     breakindent=0pt,breaksymbolleft={},listparameters={\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}}}}
+  {\end{minipage}\end{lrbox}%
+   \setlength{\ManualHeight}{\dimexpr\ht\ManualLeft+\dp\ManualLeft\relax}%
+   \ifdim\dimexpr\ht\ManualRight+\dp\ManualRight\relax>\ManualHeight
+     \setlength{\ManualHeight}{\dimexpr\ht\ManualRight+\dp\ManualRight\relax}%
+   \fi
+   \noindent\ManualPanel{\ManualLeft}\hfill\ManualPanel{\ManualRight}\par
+   \addvspace{.7\baselineskip}}
+\newcommand{\ManualOutput}{%
+  \end{minipage}\end{lrbox}%
+  \begin{lrbox}{\ManualRight}\begin{minipage}{\ManualWidth}%
+  {\small\textbf{排印效果}\par}\smallskip\noindent\ignorespaces}
+
 \newcommand{\IMPEVersionFile}{../../VERSION}
 \newcommand{\IMPEShowcaseFile}{../showcase/impe-showcase.pdf}
 
 \IfFileExists{\IMPEVersionFile}
   {\CatchFileEdef{\IMPEVersion}{\IMPEVersionFile}{\endlinechar=-1\relax}}
-  {\PackageError{impe-manual}
-     {缺少必要的程式碼倉庫資源 ../../VERSION}
-     {請從 manual/zh 編譯，或在程式碼倉庫根目錄執行 scripts/build_manual.ps1。}}
+  {\def\IMPEVersion{2.0.0}}
 
 % SOURCE_DATE_EPOCH 固定時，保持生成的手冊可重現。
 \pdfvariable suppressoptionalinfo 512\relax
@@ -42,813 +77,1024 @@
 
 \maketitle
 
-\begin{center}
-\small 繁體中文翻譯版；技術內容以英文參考版為準
-\end{center}
-
+\setlength{\emergencystretch}{2em}
 \tableofcontents
-
+\clearpage
 \section{導論}
 
-IMPE \LaTeX{} System 是一套模組化 LuaLaTeX{} 框架，提供可重用的版面、字體路由、
-多語排版與選用文件功能。
+IMPE \LaTeX{} System 是一套 \LaTeX{}「模板」，或者叫「一套便於處理複雜文種的排版系統」，內嵌複雜字形處理與相關模板設定，主要面向學術書籍或文章排版。IMPE 的初衷，是希望盡可能將對於使用者來說相當繁複的設定，全部交給模板，從而使得用戶端的使用相對簡潔。也就是說，我們希望能夠將複雜度留給 IMPE，而給用戶以極簡的體驗。
 
-IMPE 由三個可以獨立設定的部分組成：
-\emph{版面}、\emph{字體}與\emph{功能}。版面描述文件主要的視覺組織方式；字族提供
-全域或局部的字體行為，必要時也包括依書寫系統進行的路由；功能模組則提供數學、
-超連結、引用、表格或圖片等選用功能。這些部分既可分別選擇，也可透過統一的範本介面
-組合使用。
+一般的 \LaTeX{} 模板雖然也能夠滿足日常需求，但對於部分複雜需求的兼容仍然不夠到位。舉個很簡單的例子，假設我們研究世界古代數學比較，原材料可能涉及天城文、阿拉伯文、中文、埃及聖書文等等，而同時又需要一些現代的數學支持。在複雜度足夠的情況下，再讓使用者自己針對每個文種和功能寫複雜的 preamble，就相當不現實了。而且，這一次好不容易寫好了，下一次寫文章、做報告，又得將這些已經寫好的設定搬來搬去。爲了解決這些複雜性，我們決定盡可能包辦這些需求，這就是 IMPE 的緣起了。
 
-IMPE 的一般用法刻意保持簡短。包裝類別可以先建立合理的文件版面與預設全域字體設定，
-之後使用者再載入文件實際需要的額外字族或功能。若希望更明確地控制設定，也可在
-單一的 \verb|\UseTemplateSet| 呼叫中宣告相同的各個組件。
+\begingroup\rightskip=0pt plus 4em
+我們將這些設定大致分爲三類，即\emph{版面}（layout）、\emph{字體}（fonts）與\emph{功能}（features），版面和字體顧名思義，功能則包括一些其他的封裝便利入口。\par\endgroup
 
-IMPE 使用 LuaLaTeX，由 HarfBuzz 配合所選 OpenType 字體處理 Unicode 文字。
+本手冊所舉的例子均使用 LuaLaTeX 編譯。如果希望先看看 IMPE 實際能排成什麼樣子，可以直接翻到附錄~\ref{app:showcase}。已經安裝好 IMPE 的使用者，可以從第~\ref{sec:first} 節開始，跟着寫一份很短的文章。至於其他各節，遇到相應的需要再看即可。
 
-本手冊面向一般使用者。更詳細的子系統文件另行維護在程式碼
-倉庫的 \texttt{docs/} 目錄下。尤其是字體、版面、功能與系統文件，記錄了註冊欄位與
-實作細節；若在此重複，反而會使手冊變得冗長。英文手冊是參考版；各語言翻譯版應遵循
-其結構與技術內容。
+\section{安裝與使用環境}
 
-本系統的視覺概覽可參見專案的
-\href{\IMPEShowcaseURL}{目前 IMPE 展示冊 PDF}。與本手冊對應的版本可由
-\href{\IMPETaggedShowcaseURL}{v\IMPEVersion{} 發佈附件}取得。這份標準展示冊也完整收入
-附錄~\ref{app:showcase}，用於展示促成本系統設計的各類文字、書寫方向、版面與功能
-組合。
+\subsection{安裝 IMPE}
 
-\section{安裝}
+請首先安裝包含 LuaLaTeX 的 \href{https://www.tug.org/texlive/}{TeX Live}。如果沒有特殊需要，我們建議完整安裝最新版的 TeX Live。如果已經有一套能夠正常使用的 TeX Live，則不妨先試一試，沒有必要爲安裝 IMPE 重新安裝一遍。
 
-\subsection{發行形式}
+隨後，請在 \href{\IMPERepo/releases}{Releases} 中下載所需版本的安裝包。我們提供 Full 和 Core 兩種安裝包，兩者在功能上沒有區別，只是Full另外加上了所有能夠隨包分發的字體，那些可能存在版權問題的已經排除（建議使用者從官方路徑取得其他剩餘的字體，並放置到我們建議的位置）。如果是第一次使用 IMPE，尤其是打算直接使用本手冊中的中文設定，建議下載 Full。若已經有自己的字體庫，則可以只下載 Core，只是需要注意根目錄設定。
 
-兩種安裝包都提供相同的 LuaLaTeX{} 類別、模組與安裝工具。
-\texttt{Full} 隨附經核准的 144 個字體檔案，涵蓋預設的西文與中文字體。
-若已有自己的字體庫，可選用 \texttt{Core}，從 \TeX{} Live、作業系統或指定目錄
-取得字體。重現示例集的部分文字還需另備字體。
+解壓後，Windows 使用者直接執行 \verb|install.bat|，Linux 及 macOS 使用者則在解壓後的目錄中執行 \verb|sh ./install.sh|。安裝完成後，可以在命令行中執行
 
-\subsection{安裝完整包或核心包}
-
-直接安裝會將套件放入使用者 TEXMF 樹的
-\texttt{TEXMFHOME/tex/latex/impe/}。標準公開入口為
-\texttt{impe.sty}、\texttt{impeart.cls}、
-\texttt{impereport.cls}、\texttt{impebook.cls}
-和 \texttt{impebeamer.cls}。
-
-
+\begin{ManualSource}
 \begin{verbatim}
-# Windows：已解壓的發行包
-.\install.bat
-# Windows：原始碼倉庫
-.\scripts\install.ps1
-
-# Unix：已解壓的發行包
-sh ./install.sh
-# Unix：原始碼倉庫
-sh ./scripts/install.sh
+kpsewhich impeart.cls
 \end{verbatim}
+\end{ManualSource}
 
-Windows 安裝程式可使用 \texttt{-TexmfRoot}，Unix 安裝程式可接受自訂 TEXMF 路徑。
-若安裝時未能更新 \TeX{} 檔名資料庫，可另外執行
-\texttt{mktexlsr}。透過 \TeX{} 發行版的套件管理器安裝時，
-則遵循該發行版的安裝流程。
+如果返回了這個文件的位置，就說明 TeX 已經可以找到 IMPE 了。平時的使用方法，與\LaTeX{}完全一致。如果過去沒有使用過\LaTeX{}，建議先學習一點。
+
+\subsection{字體的安裝}
+
+有些字體受授權限制，不能與 IMPE 一同發佈。這也就是說，即使下載了 Full，附錄~\ref{app:fonts} 中所列的字體也未必都已經安裝。譬如，我們提供了中易宋體的設定，卻不能因此就隨安裝包附送一份中易宋體。若只用到其中幾種文字，準備好自己所需的字體即可。
+
+使用 Core 的讀者，若要沿用預設的西文字體，請先安裝 TeX Live 中的 \texttt{libertinus-fonts}。中文如果也希望用IMPE的默認設定，則另需準備\href{https://github.com/GuiWonder/Shanggu}{尙古}、\href{https://github.com/lxgw/LxgwWenkaiTC}{霞鶩文楷 TC} 及\href{https://github.com/takushun-wu/WenJinMincho}{文津宋體}。若自行管理字體文件，可參閱第~\ref{sec:fontroot} 節。已經能夠由 TeX Live 或系統找到的字體，通常不必再安裝一遍。
 
 \subsection{編譯文件}
-請執行 \verb|lualatex main.tex| 或 \verb|latexmk -lualatex main.tex|。
-Lua 模組直接在引擎內運行。文獻與索引可能需要額外的編譯步驟。
 
-在 VS Code 的 LaTeX Workshop 中選擇 \textbf{IMPE LuaLaTeX}。
-Windows 安裝程式可用 \texttt{-ConfigureVSCode} 加入此設定，修改前會備份
-原有設定檔。這個選用步驟需要 Python，日常編譯則由 LuaLaTeX{} 完成。
-有參考文獻時，可在第一次編譯後執行 Biber，再編譯兩次，或交由 latexmk 處理。
+自 2.0.0 起，IMPE 的編譯引擎由 XeLaTeX 遷移到了 LuaLaTeX。原先需要另外調用 Python 引擎的幾項特殊排版功能，現在也可以直接用 LuaLaTeX 編譯了。假設文件名爲 \texttt{main.tex}，在同一目錄中執行以下兩條命令中的任意一條即可。
 
-\subsection{字體資源與本機設定}
-
-IMPE 會先嘗試已註冊的本機字體檔案，再向 \TeX{} 字體系統
-或作業系統尋找字體。已能直接解析的系統字體無須另外複製
-到 IMPE 目錄。新增字體檔案通常放在
-\texttt{assets/fonts/} 下，亦可在 \texttt{impe.local.tex}
-內設定其他存放位置：
-
+\begin{ManualSource}
 \begin{verbatim}
-\SetCatalogFontRoot{D:/Fonts/IMPE}
+lualatex main.tex
+latexmk -lualatex main.tex
 \end{verbatim}
+\end{ManualSource}
 
-此命令也可在單一文件的導言區使用。
-一般字體解析失敗時，IMPE 可以警告並採用替代字體；
-Lua 則須取得所用字體的實體檔案。
+我們建議直接用第二個命令，以免文章中有目錄、交叉引用等需要多次編譯。
 
-\subsection{快速安裝檢查}
+使用編輯器的讀者，請將編譯引擎選爲 LuaLaTeX。Windows 下使用 VS Code 及 LaTeX Workshop 的讀者，也可以在安裝時選擇自動配置，隨後選用 \textbf{IMPE LuaLaTeX}。
 
-若系統提供 Libertinus，可用下面的最小文件確認類別、
-字體註冊與局部命令能正常工作：
+如果使用的是精簡安裝的 TeX Live，請特別留意 \texttt{unibidi-lua} 和 \texttt{luakeyval}。如需使用泰文斷詞，另需安裝 \texttt{hyphen-thai}。可以執行下列安裝程序：
 
+\begin{ManualSource}
 \begin{verbatim}
-\documentclass{impeart}
-\UseFont{libertinus}
-\begin{document}
-IMPE 已可使用。\LIB{Libertinus 局部文字。}
-\end{document}
+tlmgr install unibidi-lua luakeyval
+tlmgr install hyphen-thai
 \end{verbatim}
+\end{ManualSource}
 
+\subsection{更新與卸載}
 
+更新前請先備份自己添加的字體及本機設定，將新版本解壓到一個新目錄中，再安裝到原來的位置。2.0.0以後的版本不與之前兼容，所以如果是從 1.x 升級，請先閱讀\href{\IMPERepo/blob/main/docs/MIGRATING.md}{遷移指南}。對於已經排好的書稿，建議保留原來的 PDF，另建一個目錄試排，尤其要核對換行、分頁及圖表的位置。
 
-\section{快速開始}
+如需卸載，可以先用前面的 \verb|kpsewhich| 查明安裝位置，確認無誤後，只移除相應 TEXMF 目錄下由 IMPE 安裝的 \texttt{tex/latex/impe/}，再執行 \verb|mktexlsr| 更新文件名資料庫。不要把整個 TEXMF 目錄一併刪去，裏面可能還有自己安裝的其他套件。
 
-最簡單的 IMPE 工作流程，是選擇一個包裝類別，載入所需的字族或功能，然後照常撰寫
-文件。IMPE 在一般 \LaTeX{} 文件結構之外提供可重用的設定層。
+\section{第一份 IMPE 文件}\label{sec:first}
 
-因此，一份簡短文章可以寫成：
+\subsection{最簡單的例子}
 
+我們不妨先寫一份中文文章（當然，這個中文文章的內容完全是AI寫的——但這不重要，我們只是需要一個隨便的例子）。請將下面的內容保存爲 \texttt{main.tex}，用 LuaLaTeX 編譯。
+
+\begin{ManualSource}
 \begin{verbatim}
-\documentclass[11pt,lang=zh]{impeart}
-
-\UseFont{libertinus}
-\UseFeature{math,hyperlinks}
-
-\title{一份排版示例}
-\subtitle{使用 IMPE 排版}
+\documentclass[lang=zh]{impeart}
+\title{古代數學中的分數}
 \author{作者姓名}
 
 \begin{document}
-
 \maketitle
 
 \section{引言}
-本文件使用 IMPE 排版。\LIB{Hello, world.}
-
+在古代數學文獻中，同一個分數可以有很不相同的寫法。
 \end{document}
 \end{verbatim}
+\end{ManualSource}
 
-這個類別已提供中文文章版面，以及 Libertinus、尙古字體等基礎字體。省略模式的
-\verb|\UseFont{libertinus}| 會遵循已註冊的自動行為：將 Libertinus 註冊為明確的全域拉丁字體候選，
-同時提供局部命令 \verb|\LIB|；\verb|\UseFeature| 則啟用兩個選用功能模組。
-其餘部分都是一般的 \LaTeX{}。
+如果平時已經在使用 \LaTeX{}，大概會發現，這裏需要特別說明的只有第一行。中文的通用排版設定已經內嵌到語言設定，不需要單獨調整。其他與一般的\LaTeX{}文檔一樣書寫即可。
 
-若某份文件更適合把設定集中成單一宣告，同樣的做法也可以寫成：
+\subsection{文件類別}
 
+IMPE 提供了 \texttt{impeart}、\texttt{impebook}、\texttt{impereport} 和 \texttt{impebeamer} 四個文件類別，分別對應 \LaTeX{} 原有的 \texttt{article}、\texttt{book}、\texttt{report} 和 \texttt{beamer}。例如，要將上例擴寫爲一本書，只需先把第一行改爲
+
+\begin{ManualSource}
 \begin{verbatim}
-\documentclass{impeart}
+\documentclass[lang=zh]{impebook}
+\end{verbatim}
+\end{ManualSource}
 
+隨後就可以使用 \verb|\chapter{...}| 分章了。若要做簡報，還需要將每一頁的內容放進 Beamer 的 \texttt{frame} 環境中，見第~\ref{sec:beamer} 節。目前，我們還沒有針對簡報進行相關優化，所以使用時需要格外注意，或者建議直接使用\LaTeX{} 原生的\texttt{beamer}。
+
+省去 \verb|lang=zh| 時，使用英文預設。語言設定會影響整份文件的版面、字體及「目錄」「參考文獻」之類的名稱。一篇用中文寫的梵語論文，即使引用的梵文比中文還多，只要你希望用中文通用的版式設定，通常也還是選用 \verb|lang=zh|。
+
+\subsection{載入字體與功能}
+
+現在我們想在上面的文章中引用一句梵文，再用現代的數學符號寫出其中的分數。可以在第一行之後、\verb|\begin{document}| 之前（也就是通常所說的 preamble），加入
+
+\begin{ManualSource}
+\begin{verbatim}
+\UseFont{sanskrit}
+\UseFeature{math}
+\end{verbatim}
+\end{ManualSource}
+
+正文中便可以寫
+
+實際排出來是這樣的。
+
+\begin{ManualPair}
+\begin{Verbatim}
+梵文中，半數可以說 ardha（अर्ध），即 $\frac{1}{2}$。
+\end{Verbatim}
+\ManualOutput
+梵文中，半數可以說 ardha（अर्ध），即 $\frac{1}{2}$。
+\end{ManualPair}
+
+若同時還需要引用阿拉伯文，並希望目錄及交叉引用可以點擊，可以將剛纔的兩行改爲
+
+\begin{ManualSource}
+\begin{verbatim}
+\UseFont{sanskrit,arabic}
+\UseFeature{math,hyperlinks}
+\end{verbatim}
+\end{ManualSource}
+
+也可以將這些設定集中寫在一起。
+
+\begin{ManualSource}
+\begin{verbatim}
 \UseTemplateSet{
-  fonts = {libertinus},
+  fonts = {sanskrit,arabic},
   features = {math,hyperlinks}
 }
 \end{verbatim}
+\end{ManualSource}
 
-範本組也可以選擇版面與其他字族。實際使用時，包裝類別通常已提供合適的預設版面，
-所以大多數文件可寫出與預設值不同的設定。
+其中 \texttt{fonts} 指所需的字體或文種，\texttt{features} 則用於載入其他功能模組。此外還有一項 \texttt{layout}，用於選擇版面。上例中我們打算沿用中文文章的預設版面，就沒有寫這一項。三者均可省略，譬如本節最初的例子，乾脆連 \verb|\UseTemplateSet| 也省去了。
 
-IMPE 也可以作為套件載入到標準 \LaTeX{} 類別之下：
+\subsection{使用既有模板}
 
+如果想知道一篇有摘要、腳註、表格和參考文獻的文章合在一起應當怎樣寫，可以直接看我們提供的\href{\IMPERepo/tree/main/templates}{起稿模板}。四個文件類別各有中英文兩份，例如中文文章在 \verb|article_zh| 中，英文書稿則在 \verb|book_en| 中。建議將所需的整個目錄複製出來，先編譯一次其中的 \texttt{main.tex}，再把內容換成自己的。若只複製主文件，裏面引用的章節或書目文件就可能找不到了。
+
+\section{字體與多文種排版}
+
+\subsection{基本用法}
+
+在IMPE中，雖然調用相關多文種設定的命令叫作 \verb|\UseFont|，裏面填的卻往往是文種的名稱。原因在於，我們一般只是希望直接提供一個標準的默認字體，然後配以相應的shaping，能夠滿足使用需求即可——畢竟很多情況下，引用這些古代語言也沒有豐富的字體需求（也不一定有這麼多豐富的字體）。至於一些常用的現代文種，則可能出現一些字體名稱。參看下面的案例：
+
+\begin{ManualSource}
 \begin{verbatim}
-\documentclass{article}
-\usepackage{impe}
-
-\UseTemplateSet{
-  layout = en_doc,
-  fonts = {libertinus},
-  features = {hyperlinks}
-}
+\UseFont{sanskrit,tibetan,arabic}
 \end{verbatim}
+\end{ManualSource}
 
-當底層類別必須明確保留，或希望手動選擇每一個 IMPE 組件時，這種形式特別合適。
-包裝類別與直接載入套件使用的是同一套底層系統。
+就可以將我們爲梵文、藏文及阿拉伯文預先作好的設定一併載入。
 
-\section{可直接使用的範本}
+至於具體有哪些名稱可以填，請查閱附錄~\ref{app:fonts}。同一文種有時也有幾套不同的設定，譬如同樣使用天城文，我們爲印地語和梵語分別準備了 \texttt{hindi} 和 \texttt{sanskrit}。
 
-程式碼倉庫在 \texttt{templates/} 下提供一小組起始專案。這些範本面向實際寫作，
-回歸測試與內部展示則放在 \texttt{tests/}。
+幾種文字所使用的字符不同時，通常可以直接在正文中輸入，通過我們的IMPE實現自動路由。可是，假設我們正在編一份梵語、印地語對照的詞表，兩欄都用天城文，IMPE 又怎麼知道哪一欄是梵語，哪一欄是印地語呢？這時就需要自己指定了。
 
-目前提供的起始範本包括：
+譬如，文章裏既有中文，又有日文和朝鮮文，究竟「骨」字該用哪一套字體呢？不妨在 preamble 裏這樣寫。
+
+\begin{ManualSource}
+\begin{verbatim}
+\UseTemplateSet{fonts={shanggu}}
+\UseFont{japanese,korean}
+\end{verbatim}
+\end{ManualSource}
+
+這樣，漢字用尙古，假名和諺文仍各用各的字體。把兩行對調一下，漢字就先用日文字體了。將三個名字依次填在同一個 \verb|\UseFont| 裏也是一樣的。要是日文字體裏恰好少了這個字，纔輪到後面也管這一段 Unicode 的字體來補。
+
+\verb|\UseTemplateSet| 裏的 \texttt{fonts}、\verb|\UseFont| 和 \verb|\UseWriting|，在這件事上並沒有甚麼分別。幾套字體管到同一段時，自己先寫的那個優先。類別替我們選的字體排在後面。譬如用了 \texttt{lang=zh}，雖然已經有了尙古，若要它排在日文字體的前面，上例第一行就不能省。至於只想改引文中幾個字的情形，請看下面的例子。
+
+\subsection{局部切換字體}
+
+例如，我們想將梵語的「水」和印地語常用的說法放在一起，可以在 preamble 中寫 \verb|\UseFont{sanskrit,hindi}|，正文中寫
+
+\begin{ManualPair}
+\begin{Verbatim}
+梵語 \SA{जलम्}，印地語 \HI{पानी}。
+\end{Verbatim}
+\ManualOutput
+梵語 \SA{जलम्}，印地語 \HI{पानी}。
+\end{ManualPair}
+
+其中 \verb|\SA| 和 \verb|\HI| 分別是這兩套設定的簡寫。若一時記不起簡寫，將上例寫成下面這樣也可以。
+
+\begin{ManualPair}
+\begin{Verbatim}
+梵語 \Font{sanskrit}{जलम्}，印地語 \Font{hindi}{पानी}。
+\end{Verbatim}
+\ManualOutput
+梵語 \Font{sanskrit}{जलम्}，印地語 \Font{hindi}{पानी}。
+\end{ManualPair}
+
+兩種寫法都只對花括號中的文字起作用。但是注意，一般來說我們只對使用同一種書寫系統而在某些地方確實有區別的情況下，對同一區段設定不同的名稱。譬如，與印地語不同，梵語排印時，我們似乎更希望保留複雜的天城體堆疊；而烏爾都語也往往更習慣使用波斯體，而非阿拉伯語一般印刷常用的謄抄體；更直接的案例是CJKV不同地區的字形變種。這些情況下，只通過Unicode區段完全無法區分，但又有實際排印區分的需要，就會採用不同語種的名稱，否則則只有一個通用的文種名稱（比如我們可沒有設定諸如\texttt{english}、\texttt{german}之類的名稱供使用）。
+
+\subsection{自訂字體}
+
+如果手邊已有一套喜歡的字體，恰好也收在 IMPE 的字體表中，可以直接指定。例如，想用 Tiro 排一小段天城文，可以寫
+
+\begin{ManualPair}
+\begin{Verbatim}
+\Writing{[tiro]devanagari}{संस्कृतम्}
+\end{Verbatim}
+\ManualOutput
+\Writing{[tiro]devanagari}{संस्कृतम्}
+\end{ManualPair}
+
+這裏方括號中的 \texttt{tiro} 是所用的字體，後面的 \texttt{devanagari} 說明要排的是天城文。若在文中經常用到這個組合，可以先給它取個名字。
+
+\begin{ManualSource}
+\begin{verbatim}
+\DeclareWriting{mydev}{[tiro]devanagari}
+\end{verbatim}
+\end{ManualSource}
+
+隨後在正文中用 \verb|\Font{mydev}{...}| 調用。單獨寫了 \verb|\DeclareWriting|，正文的字體並不會跟着改變。至於怎樣將這套設定用於全文的天城文，見第~\ref{sec:writing} 節。
+
+\begin{ManualPair}
+\begin{Verbatim}
+\Font{mydev}{संस्कृतम्}
+\end{Verbatim}
+\ManualOutput
+\Font{mydev}{संस्कृतम्}
+\end{ManualPair}
+
+\subsection{字體風格與字體備援}
+
+爲了方便調用，我們有時會把不同風格的字體分別指定爲 italic、bold 等。例如，中文的 italic 實際上使用的是楷體或仿宋（在IMPE中，實際上使用的是日本教科書字體風格的仿宋體）。這樣，同一句話中有斜體強調的需要，就可以照平時寫西文的習慣，直接使用 \verb|\textit|。
+
+\begin{ManualPair}
+\begin{Verbatim}
+《九章算術》卷一爲\textit{方田}，卷二爲\textit{粟米}。
+\end{Verbatim}
+\ManualOutput
+《九章算術》卷一爲\textit{方田}，卷二爲\textit{粟米}。
+\end{ManualPair}
+
+這種做法有一個很實際的麻煩。兩款字體收的字未必一樣多，譬如上面的篇名若換成古文字材料中的人名，宋體裏有的字，楷體裏就未必有。倘若一個三字人名中，前後兩個字是楷體，正中間偏偏有一個字是宋體，看起來也頗奇怪。因此，在預設的中文設定下，若霞鶩文楷 TC 缺字，我們就把同一段落中這一次指定爲斜體的中文一併改用原字號 95\% 的正體，原有的粗體則仍然保留。
+
+我們同時也承認，爲了簡化不同字體風格調用，我們可能把一些並不等價於italic或者bold等的字體塞入了裏面。比如阿拉伯文的謄抄體、魯格阿體、波斯體、庫法體就被我們分別安排在不同的style下了，即便我相信一個阿拉伯文使用者一定不想用這些來表示「斜體」「黑體」。我們只是想強調，這只是一個「簡便的調用」，如果使用者不喜歡，完全可以自己指定：
+
+\begin{ManualSource}
+\begin{verbatim}
+  \UseWriting{[naskh,stylemap=native]arabic}
+\end{verbatim}
+\end{ManualSource}
+
+其中，\texttt{stylemap=native}就表明，用戶不想要我們的這個不同style塞不同字體的做法。
+
+\subsection{西文}
+
+對於普通西文來說，我們默認使用 \href{https://github.com/alerque/libertinus}{Libertinus}。這可能不符合一般科技文獻排版使用 Computer Modern 的習慣，但一方面，這種習慣也可能只是來源於 \LaTeX{} 最初的默認字體設定而已；另一方面，我們的排版系統並不是完全面向科技文獻——那些工具已經相當足夠了——所以，可能用一個更普適的字體會更合適。如果更習慣 Computer Modern Unicode，可以在 preamble 中寫
+
+\begin{ManualSource}
+\begin{verbatim}
+\UseFont{cmu}
+\end{verbatim}
+\end{ManualSource}
+
+字體設定不影響數學字體。數學字體的選擇見第~\ref{sec:math} 節。
+
+\subsection{漢字及漢字文化圈文字}
+
+中文我們默認採用\href{https://github.com/GuiWonder/Shanggu}{尙古系列}作爲我們的主字體。理由在於，這首先是 Adobe 思源系列的衍生字體，字體授權明確。另外，這套字體採用傳承字形，對於所有使用漢字的地區來說都屬於比較中立的選項。
+
+若是希望全文改用中易宋體，可以在已安裝相應字體的情況下使用 \verb|\UseFont{sim}|。若只是引用一段日文，想讓引文中的漢字使用日本字形，則可以單獨指定這一段。
+
+\begin{ManualSource}
+\begin{verbatim}
+\UseFont{shanggu,japanese}
+\end{verbatim}
+\end{ManualSource}
+
+\begin{ManualPair}
+\begin{Verbatim}
+日文原題爲\JP{漢字の研究}。
+\end{Verbatim}
+\ManualOutput
+日文原題爲\JP{漢字の研究}。
+\end{ManualPair}
+
+如果實現規定了中文字形，在引用日文時最好將整個名稱一併放在 \verb|\JP| 中，我們無法自動判斷哪一個漢字是日文。要比較同一個字在幾個地區的寫法，也可以將下面兩行分別放在 preamble 和正文裏。
+
+\begin{ManualSource}
+\begin{verbatim}
+\UseFont{chinese_simplified,chinese_traditional,japanese,korean}
+\end{verbatim}
+\end{ManualSource}
+
+\begin{ManualPair}
+\begin{Verbatim}
+\SC{骨直令}、\TC{骨直令}、\\
+\JP{骨直令}、\KR{骨直令}
+\end{Verbatim}
+\ManualOutput
+\SC{骨直令}、\TC{骨直令}、\\
+\JP{骨直令}、\KR{骨直令}
+\end{ManualPair}
+
+四處輸入的字符完全相同，排出來有什麼差別，取決於所選的字體。切換字體並不替我們作繁簡轉換或異體字選擇（字體自帶的那些除外），所以「國」換成「国」不能僅通過修改字體實現。越南漢喃文另有 \verb|\UseFont{vietnamese_hannom}| 和相應的 \verb|\HN{...}|。
+
+預設的尙古找不到某個漢字時，IMPE 會fallback到文津宋體。文津的字形是中國大陸字形，與尙古有所不同，若研究的恰好是字形本身，即使編譯時沒有提示缺字，也請對照原材料看一看。兩者都沒有收的字（往往也是Unicode沒收的字），還可以用第~\ref{sec:glyphs} 節的辦法處理。
+
+\subsection{其他文種}
+
+以前面的梵語爲例，若只寫拉丁字母轉寫的 saṃskṛtam，西文字體已經收有這些字符，就可以直接輸入。若要同時排出天城文原文，則可以在啓用 \texttt{sanskrit} 後直接寫
+
+\begin{ManualPair}
+\begin{Verbatim}
+梵語的自稱是 संस्कृतम्（saṃskṛtam）。
+\end{Verbatim}
+\ManualOutput
+梵語的自稱是 संस्कृतम्（saṃskṛtam）。
+\end{ManualPair}
+
+阿拉伯文的連寫、天城文的合字及藏文的上下組合等，通常由 \href{https://harfbuzz.github.io/}{HarfBuzz} 配合字體處理，使用者按通常的習慣輸入即可。
+
+展示冊裏有這樣兩句話。我們把它們抄在一起，看看其中哪些地方需要指定字體。\par
+
+\begin{ManualPair}
+\begin{Verbatim}
+梵文有云「विद्या ददाति विनयं।」。
+
+阿拉伯文有云「⁧الكتاب خير جليس، والعلم نور.⁩」。
+\end{Verbatim}
+\ManualOutput
+梵文有云「विद्या ददाति विनयं।」。
+
+阿拉伯文有云「⁧الكتاب خير جليس، والعلم نور.⁩」。
+\end{ManualPair}
+
+這裏兩種文字所用的字符各不相同，寫了 \verb|\UseFont{sanskrit,arabic}| 以後，正文中連一個命令也用不着。
+
+\subsection{雙向排版}
+
+在中文裏引用阿拉伯文這類從右向左書寫（RTL）的文字，也只需要在 preamble 中寫 \verb|\UseFont{arabic}|，隨後直接在正文中輸入即可。
+
+\begin{ManualPair}
+\begin{Verbatim}
+阿拉伯文中，「一半」可以說 نِصْفٌ，例如 $\frac{1}{2}$。
+\end{Verbatim}
+\ManualOutput
+阿拉伯文中，「一半」可以說 نِصْفٌ，例如 $\frac{1}{2}$。
+\end{ManualPair}
+
+即便是在從右向左書寫的文字中夾雜從左向右書寫（LTR）的文字或數字，通常也無須手動指定書寫方向。例如：
+
+\begin{ManualPair}
+\begin{Verbatim}
+阿拉伯文的「在 2026 年」可以說 فِي عَامِ 2026。
+\end{Verbatim}
+\ManualOutput
+阿拉伯文的「在 2026 年」可以說 فِي عَامِ 2026。
+\end{ManualPair}
+
+輸入時仍然按照原文的邏輯順序輸入即可，IMPE會自動調整文字的順序。
+
+若要看清楚一組數字在句中所佔的位置，不妨在年份前後各添幾個字。
+
+\begin{ManualPair}
+\begin{Verbatim}
+原文作「صدر الكتاب عام 2026 في القاهرة」。
+\end{Verbatim}
+\ManualOutput
+原文作「صدر الكتاب عام 2026 في القاهرة」。
+\end{ManualPair}
+
+從右往左讀，先讀到「صدر الكتاب عام」，再讀年份，最後纔是「في القاهرة」。年份本身仍從左往右讀作 2026。
+
+不過，請再看一看前面引的那句阿拉伯文。倘若只把看得見的字符一個個打進去，會排成這樣。
+
+\begin{ManualPair}
+\begin{Verbatim}
+阿拉伯文有云「الكتاب خير جليس، والعلم نور.」。
+\end{Verbatim}
+\ManualOutput
+阿拉伯文有云「الكتاب خير جليس، والعلم نور.」。
+\end{ManualPair}
+
+句號怎麼跑到右邊去了？我們知道這個句號是阿拉伯文的句號，可是同一個「.」（U+002E）也可以用來結束一句英文。這裏句號前面是從右向左寫的文字，後面出了引號又是從左向右寫的中文。兩邊方向不同，這個句號便可能跟着外面一段文字的方向走。
+
+若在句號和後引號之間添一個看不見的 RLM（U+200F），句號兩邊的方向就一致了。
+
+\begin{ManualPair}
+\begin{Verbatim}
+阿拉伯文有云「الكتاب خير جليس، والعلم نور.‏」。
+\end{Verbatim}
+\ManualOutput
+阿拉伯文有云「الكتاب خير جليس، والعلم نور.‏」。
+\end{ManualPair}
+
+前面抄錄這句話時，我們用的是另一個辦法。緊接着前引號放一個 RLI（U+2067），在句號之後、後引號之前放一個 PDI（U+2069），將整句阿拉伯文連同句號隔開。兩個引號仍留在中文裏。只引一個詞，或像上面那樣在句中寫個年份，通常就用不着費這番事了。
+
+\begin{ManualPair}
+\begin{Verbatim}
+阿拉伯文有云「⁧الكتاب خير جليس، والعلم نور.⁩」。
+\end{Verbatim}
+\ManualOutput
+阿拉伯文有云「⁧الكتاب خير جليس، والعلم نور.⁩」。
+\end{ManualPair}
+
+IMPE 通過 \href{https://ctan.org/pkg/unibidi-lua}{unibidi-lua}，依照 \href{https://www.unicode.org/reports/tr9/}{UAX \#9} 處理不同書寫方向的文字混排。遺憾的是，目前我們還沒有爲整本從右向左排寫的書籍提供相應的版面。
+
+\subsection{豎排文字}
+
+蒙古文、滿文和回鶻文都可以橫排，也可以在一行橫排的正文中插入豎排的詞。以蒙古文爲例，先啓用 \verb|\UseFont{mongolian}|，再分別試一下
+
+\begin{ManualPair}
+\begin{Verbatim}
+橫排的 \MO{ᠮᠣᠩᠭᠣᠯ} 和豎排的 \MOv{ᠮᠣᠩᠭᠣᠯ}。
+
+\end{Verbatim}
+\ManualOutput
+橫排的 \MO{ᠮᠣᠩᠭᠣᠯ} 和豎排的 \MOv{ᠮᠣᠩᠭᠣᠯ}。
+\end{ManualPair}
+
+蒙古文的詞與詞之間照常用空格。至於詞幹和分寫的後綴之間，舊資料裏往往用窄不斷行空格（NNBSP，U+202F）。自 \href{https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-13/}{Unicode 16.0} 起，這一處改用 MVS（U+180E）。展示冊裏保留了原來的寫法。整理舊材料時，還得核對所用字體的支持情況。
+
+滿文相應使用 \verb|\MC| 和 \verb|\MCv|，回鶻文使用 \verb|\UY| 和 \verb|\UYv|。直接輸入蒙古文時仍是橫排，要將詞豎起來，纔使用帶\texttt{v}的局部命令。這裏的辦法是先將詞排入一個文字盒，再將它旋轉。因而同樣的一個詞，橫排時佔去一段行寬，豎排時就可能撐開上下兩行。若要將若干較長的詞排在一起比較，不妨另起一行，或放在表格中。同樣遺憾的是，全文豎排目前尚未實現。
+
+\section{特殊文字與自訂字形}
+
+\subsection{埃及聖書文}
+
+埃及聖書文有一點很有意思，其往往不是單純的線性排版，而存在有複雜的堆疊（stack）情況。譬如三個字 A、B、C，可以將 A 和 B 並排放在 C 上面，也可以將 A 單獨放在左邊，右邊再上下排 B 和 C。若是錄文時還想保留這種差別，就需要另外告訴 IMPE 這幾個字的相對位置。
+
+請先在 preamble 中寫 \verb|\UseFont{egyptian}|。如果原材料已經使用 Unicode 的埃及聖書文格式控制字符（Egyptian Hieroglyph Format Controls，簡稱 EHFC），通常可以直接將文字連同控制字符一起複製過來。以下面三個控制字符爲例。
 
 \begin{description}
-  \item[\texttt{article\_en/}] 使用 \texttt{impeart} 的英文文章起始範本。
-  \item[\texttt{article\_zh/}] 使用 \texttt{impeart} 與 \texttt{lang=zh} 的中文文章範本。
-  \item[\texttt{book\_en/}] 使用 \texttt{impebook} 的英文書籍起始範本。
-  \item[\texttt{book\_zh/}] 使用 \texttt{impebook} 與 \texttt{lang=zh} 的中文書籍範本。
-  \item[\texttt{beamer\_en/}] 使用 \texttt{impebeamer} 的英文簡報起始範本。
-  \item[\texttt{beamer\_zh/}] 使用 \texttt{impebeamer} 與 \texttt{lang=zh} 的中文簡報範本。
+\item[U+13430] 將前後兩部分上下排列。
+\item[U+13431] 將前後兩部分左右排列。
+\item[U+13433] 將後一個字符嵌入前一個字符的左下方。
 \end{description}
 
-每個範本都遵循已安裝套件的正常寫法，並包含實際可用的中繼資料、章節與正文結構；
-在適合的情況下，也附有具代表性的表格、圖片或投影片內容。因此，新專案可以直接複製
-最接近的範本目錄、修改正文，並沿用隨附的導言區。
+我們以《遇難水手的故事》（The Tale of the Shipwrecked Sailor）開頭的一句話爲例：
 
-這些範本刻意使用標準的 \texttt{impe*} 公開入口，代表一般使用者應採用的常規
-寫法。僅供開發使用的 fixture 位於 \texttt{tests/}。
+\begin{ManualPair}
+\begin{Verbatim}
+\LARGE 𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\end{Verbatim}
+\ManualOutput
+\LARGE 𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\end{ManualPair}
 
-\section{文件類別與公開入口}
+如果我們將其中的控制字符全部去掉，只保留原來的聖書文字符，則會得到
 
-\subsection{標準文件類別與語言選擇}
+\begin{ManualPair}
+\begin{Verbatim}
+\LARGE 𓆓𓂧𓇋𓈖𓌞𓅱𓀀𓇋𓈎𓂋𓏛
+\end{Verbatim}
+\ManualOutput
+\LARGE 𓆓𓂧𓇋𓈖𓌞𓅱𓀀𓇋𓈎𓂋𓏛
+\end{ManualPair}
 
-新文件統一使用四個標準類別：\texttt{impeart}、
-\texttt{impereport}、\texttt{impebook} 和
-\texttt{impebeamer}。同一類別可以透過
-\texttt{lang=en}（預設）或 \texttt{lang=zh}
-切換語言與對應排版，無須另換類別名稱：
+爲了方便說明，我們依次用 A、B、C、D、E、F、G、C、H、I、J 表示上面的字符（其中 𓇋 出現了兩次），並採用埃及學通用的 Manuel de Codage（MdC）中的符號，以 \verb|*| 表示左右組合，\verb|:| 表示上下組合，括號表示分組。另外，我們暫且用 \verb|&| 表示將後一個字符嵌入前一個字符的左下方。
 
+這樣，上面的例子就可以表示爲
+
+\begin{ManualSource}
 \begin{verbatim}
-% 英文文章
-\documentclass[12pt,twoside]{impeart}
-
-% 中文文章
-\documentclass[lang=zh,12pt]{impeart}
-
-% 中文書籍
-\documentclass[lang=zh]{impebook}
-
-% 中文簡報
-\documentclass[lang=zh]{impebeamer}
+(A&B)(C:D)EFGC(H:I:J)
 \end{verbatim}
+\end{ManualSource}
 
-這四個類別分別建立在 \texttt{article}、
-\texttt{report}、\texttt{book} 與
-\texttt{beamer} 之上。英文預設版面依次為
-\texttt{en\_doc}、\texttt{en\_report}、
-\texttt{en\_book}、\texttt{beamer}；
-中文則為 \texttt{zh\_doc}、
-\texttt{zh\_report}、\texttt{zh\_book}、
-\texttt{beamer\_zh}。英文預設字體包含 Libertinus；
-中文另加尙古字體。使用者明確指定的字體可覆寫類別預設。
+我們同時也保留了另一種（不符合 Unicode 規範但我更喜歡的）Polish notation，即將控制字符置於其所控制的字符之前。這樣，上面的例子就可以寫成
 
-一般類別選項，如 \texttt{12pt}、\texttt{twoside}
-及 Beamer 的 \texttt{aspectratio=169}，
-會傳給底層標準類別。
-
-\subsection{直接使用 \texttt{impe.sty}}
-
-各包裝類別共用同一底層實作，並提供便利預設。使用者也可以保留標準類別，然後載入
-
+\begin{ManualSource}
 \begin{verbatim}
-\usepackage{impe}
+&AB:CDEFGC::HIJ
 \end{verbatim}
+\end{ManualSource}
 
-再明確指定版面、字體與功能。當文件類別由期刊、出版社或其他套件提供，且必須保留
-該類別時，建議採用此方式。
+這種記法的一個好處是，無論組合方式是怎樣的，也不需要另外使用括號來指定組合的先後順序（我很討厭括號）。
+
+將上述字母及符號換回實際的 Unicode 字符，兩種寫法分別排成
+
+\begin{ManualPair}
+\begin{Verbatim}
+\Large
+𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\qquad
+𓐳𓆓𓂧𓐰𓇋𓈖𓌞𓅱𓀀𓇋𓐰𓐰𓈎𓂋𓏛
+\end{Verbatim}
+\ManualOutput
+\Large
+𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\qquad
+𓐳𓆓𓂧𓐰𓇋𓈖𓌞𓅱𓀀𓇋𓐰𓐰𓈎𓂋𓏛
+\end{ManualPair}
+
+左框內的聖書文也經過了組合，單看字形分不出兩種輸入的先後。第一行的開頭依次是 U+13193、U+13433、U+130A7，第二種寫法則先輸入 U+13433，再輸入那兩個字。
+
+IMPE 會自動辨識所使用的記法，無須手動指定，但兩種記法不能在同一串連續輸入的聖書文中混用。需要注意的是，上面的拉丁字母及標點符號僅供說明使用，實際排版時仍須輸入相應的 Unicode 字符。不過，建議發給同仁的時候還是用標準的Unicode的infix notation，避免交換問題。
+
+\subsection{契丹小字}
+
+排契丹小字時，先用 \verb|\UseFont{khitan_small}| 啓用字體，隨後在正文中使用 \verb|\KHS{...}|（當然，這個也可以省略）。例如，Showcase中有這樣一例。
+
+\begin{ManualPair}
+\begin{Verbatim}
+𘰺𘱹𘰻 𘮦𖿤𘲲
+\end{Verbatim}
+\ManualOutput
+𘰺𘱹𘰻 𘮦𖿤𘲲
+\end{ManualPair}
+
+這裏兩組字之間使用普通空格間隔。第二組的兩個原字之間還有一個看不見的契丹小字填充字符（U+16FE4）。
+
+在 IMPE 1.x 中，以上兩種文字的堆疊需要另外調用 XSR。自 2.0.0 起，這部分已經改用 Lua 實現，編譯方法和一般的文章相同。
+
+\subsection{圖片字形}\label{sec:glyphs}
+
+做古文字研究時，還有一類問題和字體收了多少字沒有太大關係。譬如，我們明明知道拓片上的字就是「年」，文章裏要討論的卻偏偏是這個「年」字的下半部分究竟怎麼寫。這時即使字體裏有「年」，也還是得把拓片上那個字放進來。
+
+假設已經將字形裁好，保存在主文件旁邊的 \texttt{images} 目錄中，文件名叫作 \texttt{nian-01.png}。先在 preamble 中寫 \verb|\UseFeature{glyphs}|，第一次用到這個字時寫
+
+\begin{ManualSource}
+\begin{verbatim}
+甲器的「年」作\IMPEGlyph[images/nian-01.png]{nian-a}。
+\end{verbatim}
+\end{ManualSource}
+
+這裏的 \texttt{nian-a} 是我們自己取的名字。下次再用到同一個字形，就可以省去文件名，直接寫 \verb|\IMPEGlyph{nian-a}|。若有一批字形要反覆使用，也可以在 preamble 中先逐一登記。
+
+\begin{ManualSource}
+\begin{verbatim}
+\IMPEGlyphRegister{nian-a}{images/nian-01.png}
+\IMPEGlyphRegister{nian-b}{images/nian-02.png}
+\end{verbatim}
+\end{ManualSource}
+
+\begin{ManualSource}
+\begin{verbatim}
+甲器作\IMPEGlyph{nian-a}，乙器作\IMPEGlyph{nian-b}。
+\end{verbatim}
+\end{ManualSource}
+
+圖片字形會隨周圍文字的大小調整。可是從拓片上裁字時，上下左右留白的多少總不會恰好相同。若甲器的字看起來小了一些，又有些偏低，可以只在這一次調用時將它放大並略微上移。
+
+\begin{ManualSource}
+\begin{verbatim}
+\IMPEGlyph[scale=1.1,raise=1pt]{nian-a}
+\end{verbatim}
+\end{ManualSource}
+
+
+若需要直接裁去留白，可以用 \verb|trim={1pt 0pt 1pt 0pt}|，四個數依次爲左、下、右、上。連續輸入幾個圖片字形，排到行末時，和一般漢字一樣，可以在兩個字形之間換行。倘若甲、乙兩器的「年」字要放在一起比較，不希望一個留在行末，一個排到下一行，可以這樣寫。
+
+\begin{ManualSource}
+\begin{verbatim}
+{\IMPEGlyphSetup{breakable=false}
+ \IMPEGlyph{nian-a}\IMPEGlyph{nian-b}}
+\end{verbatim}
+\end{ManualSource}
+
+最外面的一對花括號將設定限制在這一處。單個字形本身不會被拆開。目前可以使用 PNG、JPEG、PDF 及 IMPE 能夠解析的 SVG。若 SVG 中還有較複雜的效果，可以先另存爲 PDF 再插入。
+
+\section{版面設定}
+
+\subsection{預設版面}
+
+我們爲四個文件類別分別提供了中英文兩套預設版面。文章和報告用 A4 紙張，書籍用 ISO B5。附錄~\ref{app:quick-reference} 中列出了各版面的名稱。
+
+
+通常在選定文件類別和語言後，就不需要再填 \texttt{layout} 了。如果對默認版式不滿意，再調整相關參數即可。
+
+譬如，若只想將左右兩邊的空白各留出 3\,cm，見第~\ref{sec:manual-paper} 節「紙張與頁邊距」。
 
 \subsection{標題與副標題}
 
-除了標準的 \verb|\title| 與 \verb|\author| 之外，IMPE 還支援
-\verb|\subtitle{...}|。包裝類別會套用自己的標題區塊預設，但一般 \LaTeX{}
-標題機制仍保持熟悉的形式。典型的導言區可以簡單寫成
+文章的標題、作者及日期仍然用 \verb|\title|、\verb|\author| 和 \verb|\date| 填寫。若有副標題，可以另寫一行。
 
+\begin{ManualSource}
 \begin{verbatim}
-\title{主標題}
-\subtitle{更具體的副標題}
+\title{古代數學中的分數}
+\subtitle{以幾種不同的記法爲例}
 \author{作者姓名}
+\date{}
 \end{verbatim}
+\end{ManualSource}
 
-並在正文中呼叫 \verb|\maketitle|。
+在正文開頭寫 \verb|\maketitle| 即可。上例的日期留空，因爲我們不想在標題下方印出日期。若直接省去 \verb|\date{}|，則可能印出編譯當天的日期。
 
-\section{範本模型}
+副標題可以另起一行，也可以用冒號或破折號接在正標題後。例如，要用破折號，可以在 preamble 中寫
 
-\subsection{三個設定鍵}
-
-主要的統一設定命令是 \verb|\UseTemplateSet|。它公開的設定模型刻意保持簡單：
-
+\begin{ManualSource}
 \begin{verbatim}
-\UseTemplateSet{
-  layout = <preset>,
-  fonts = {<families>},
-  features = {<features>}
-}
+\UseSubtitleStyle{dash}
 \end{verbatim}
+\end{ManualSource}
 
-三個鍵各有職責。
+將 \texttt{dash} 換成 \texttt{stacked} 就另起一行，換成 \texttt{colon} 則使用冒號。IMPE 會自動加上標點，填寫標題時就不必再手寫。
 
-\begin{description}
-  \item[\texttt{layout}] 選擇與目前文件類別相容的公開版面預設。
-  \item[\texttt{fonts}] 依註冊資料啟用字族。這是一般情況下的正常
-    選擇：一個字族可以建立局部命令、套用文件全域字體，或安裝指定範圍的路由。
-  \item[\texttt{features}] 載入選用的功能模組。
-\end{description}
+\subsection{紙張與頁邊距}\label{sec:manual-paper}
 
-以 \verb|\UseFont{libertinus}| 明確指定全域字體。
+除 Beamer 外，其餘三個類別都已經載入了 \texttt{geometry}。譬如，一份作業要求用 A4 紙張，左右各留 3\,cm，上下各留 2.5\,cm，就可以在 preamble 中直接寫
 
-範本介面提供一個可預期的位置，讓完整設定集中表達。包裝類別本身已經套用各自的
-版面與全域字體預設，因此文件可以單獨指定額外功能清單。
-
-\subsection{單一用途的捷徑}
-
-若要針對個別子系統進行設定，IMPE 提供對應的公開捷徑：
-
+\begin{ManualSource}
 \begin{verbatim}
-\UseLayout{en_doc}
-\UseLayout{...}
-
-\UseFont{libertinus}
-\UseFont{arabic,tibetan}
-
-
-\UseFeature{hyperlinks}
-\UseFeature{math,hyperlinks,tables}
+\geometry{a4paper,left=3cm,right=3cm,top=2.5cm,bottom=2.5cm}
 \end{verbatim}
+\end{ManualSource}
 
-對一般使用而言，省略模式的字體形式是建議的捷徑。局部與全域模式則適合在文件刻意
-覆寫某個字族的已註冊行為時使用。統一介面與單一用途介面是同一公開模型的兩種視角，
-兩者共用相同的設定語義。
+書稿若是雙面印刷，裝訂的一邊在奇數頁是左邊，在偶數頁卻是右邊。這時用 \texttt{inner} 和 \texttt{outer} 指定內外側的距離會方便一些。只想改動內側和上方的留白，也可以寫
 
-\subsection{可組合的範本}
-
-IMPE 的範本由可重用的元件組成。某個版面可以與不同字體選擇重複使用，
-同一組功能可以用於文章或書籍，加入某個書寫系統專用字族時，其他文件
-功能仍維持原有設定。這種組合方式是公開介面的核心設計原則。
-
-例如，下列兩組宣告透過相同範本介面組合出兩份相當不同的文件：
-
+\begin{ManualSource}
 \begin{verbatim}
-% 英文文章：類別已提供 en_doc 和 Libertinus
-\documentclass{impeart}
-\UseTemplateSet{
-  fonts = {libertinus},
-  features = {math,hyperlinks}
-}
-
-% 中文書籍：類別已提供 zh_book、Libertinus 與 Shanggu
-\documentclass[lang=zh]{impebook}
-\UseTemplateSet{
-  fonts = {sanskrit,tibetan},
-  features = {citations,index,hyperlinks}
-}
-\end{verbatim}
-
-以上是兩份不同文件的導言區示例。文件類別會提供相應的版面與基礎字體，
-作者只需補上額外字體和功能。如需使用其他已註冊版面，再明確指定
-\texttt{layout=}。
-
-
-\section{字體、書寫系統路由與多語排版}
-
-IMPE 提供兩種公開字體選擇方式：簡單的已註冊字體預設，
-以及可以自行組合的書寫系統設定檔與字體資源。兩者都屬 2.0.0
-正式支援的介面；既有的字體縮寫命令亦繼續保留。
-
-\subsection{已註冊字體預設}
-
-一般情況下，使用 \verb|\UseFont{id}| 載入既有字體預設；
-\verb|\UseTemplateSet| 的 \texttt{fonts} 鍵可以一次指定多個。
-省略模式時，IMPE 依完整的註冊規則自動處理：建立局部字體命令、
-註冊全域候選字體，或接管指定 Unicode 範圍。
-
-\begin{verbatim}
-\UseFont{libertinus}
-\UseFont{sanskrit,tibetan,arabic}
-\end{verbatim}
-
-第一個命令既提供 \verb|\LIB|，也把 Libertinus
-註冊為使用者明確指定的全域拉丁字體候選。
-此時 Libertinus 具有使用者指定的優先級。
-
-像 \verb|\SA{...}| 這類既有命令，
-可在文字參數內套用相應字體及專用排版處理。
-也可以直接寫 \verb|\Font{sanskrit}{...}|，
-不必預先呼叫 \verb|\UseFont|。
-全部 59 個原有字體預設及其局部命令列於附錄。
-
-\subsection{書寫系統設定檔與字體資源}
-
-字體系統區分四類註冊資訊：
-\emph{Unicode 區塊資料}、
-\emph{書寫系統設定檔}（碼位覆蓋範圍與文字處理規則）、
-\emph{字體資源／字族}（實際字體樣式與對應關係），
-以及\emph{已註冊字體預設}。
-例如，\texttt{sanskrit} 是包含梵語排版行為的舊式字體預設，
-\texttt{devanagari} 則是可以搭配不同字體資源的書寫系統設定檔。
-
-2.0.0 提供 69 個書寫系統設定檔、85 個字體資源別名，
-並保留原有 59 個字體預設。書寫系統設定檔決定
-Unicode 範圍及文字處理方式，字體資源決定字形來源；
-更換字體不會改變該設定檔的碼位範圍。
-\texttt{chinese}、\texttt{japanese} 與
-\texttt{korean} 的漢字範圍互有重合，
-需要時應明確指定相應的地區字形。
-
-\paragraph{共用導言區}
-若多篇文章共用 \verb|\UseFont{egyptian,khitan_small}|，純西文的篇章
-不會載入這兩種堆疊字體。要檢查契丹小字的字體檔案，請用
-\verb|\KHS{...}| 實際排出一組契丹小字。局部字族也會等到使用
-\verb|\textsf| 時才建立無襯線字族。缺少必要檔案時，嚴格模式會在使用時
-報錯，允許備援的預設則發出警告並選用替代字體。定稿前請試排各種文字與樣式。
-
-\begin{verbatim}
-\UseWriting{[shanggu]chinese}
-\UseWriting{[tiro]devanagari}
-\UseWriting{[naskh]arabic}
-\end{verbatim}
-
-一般寫法為 \verb|\UseWriting{[字體資源,選項]設定檔}|，
-其中括號內第一項可以省略，也可以寫已註冊的字體資源 ID；
-\texttt{font=} 用於指定可解析的字族名稱，
-\texttt{file=} 用於指定字體檔案。這幾種字體來源的選擇
-在同一項設定內互斥。多項設定可在括號和群組之外用逗號分隔。
-其他可用選項包括 \texttt{stylemap=native|full}、
-\texttt{writing=horizontal|vertical}、\texttt{offset=}
-及 \texttt{italic=zhuque} 等字體樣式覆寫。
-全域字體路由使用橫排；有支援的局部命令則可使用直排。
-
-\subsection{具名與臨時局部字體}
-
-\verb|\DeclareWriting{名稱}{設定}| 可儲存一組設定而不立即啟用；
-\verb|\Font{名稱}[覆寫]{文字}| 將其用於指定文字；
-\verb|\Writing{設定}{文字}| 則直接使用一組未命名的局部設定。
-
-\begin{verbatim}
-\DeclareWriting{han-note}
-  {[shanggu,stylemap=full,italic=zhuque]chinese}
-\begin{document}
-\Font{han-note}{漢字}
-\Font{sanskrit}{संस्कृतम्}
-\Writing{[tiro]devanagari}{संस्कृतम्}
-\end{document}
-\end{verbatim}
-
-局部字體選擇會將一套字體及文字處理方式套用到
-\emph{整個文字參數}，不會在參數內再次按 Unicode
-範圍自動分拆。內層明確指定的局部字體可以覆寫外層選擇。
-沒有特殊文字處理需求時，也可只用
-\texttt{font=} 或 \texttt{file=} 作局部設定。
-
-\texttt{stylemap=native} 優先使用字體真正提供的字體樣式；
-\texttt{stylemap=full} 還可以使用已註冊的跨字體樣式代用。
-部分西文字族預設使用後者。
-樣式缺失與某個字形缺失是兩種不同問題。
-完整選項可參閱 \texttt{docs/USEWRITING-1.0.5.md}；
-附錄另列出全部設定檔與字體資源識別碼。
-
-\subsection{全域優先級與缺字回退}
-
-標準類別預設 Libertinus；選用 \texttt{lang=zh} 時另有尙古字體。
-這兩個系列以 SIL OFL 1.1 授權，便於跨平台發行及文件嵌入。
-尙古字體保留傳承字形，斜體使用霞鶩文楷 TC。數學字體設定維持原樣。
-Full 包含這些字體。Core 使用者可安裝 TeX Live 的
-\texttt{libertinus-fonts}，並在字體根目錄的 \texttt{shanggu/}
-放置尙古與文楷 TC，並將文津三個平面放在 \texttt{wenjin/}，或指定其他中文字體。若要恢復 1.1.5 的西文字體，
-請在其他全域字體宣告前使用 \verb|\UseFont{cmu}|。
-
-中文預設只從尙古備援至文津，仍缺字時會提示。
-文楷 TC 使用 Regular 與 Medium。若其中一字缺失，同段落同一斜體範圍的
-中文改用原字號的 95\% 正體，粗斜體使用尙古粗體。文津只有常規字重。
-相鄰的斜體命令、巢狀字重及獨立盒子分開判斷。西文斜體與數學不變。
-右起書寫與對齊可分別設定。載入阿拉伯文字體後，以下示例將短句靠右。
-\begin{verbatim}
-{\raggedleft \AR{...}\par}
-\end{verbatim}
-
-\emph{使用者明確指定的全域字體優先於類別預設}。
-在同一優先級內，若多套拉丁字體競爭主字體位置，
-通常由最先註冊者取得。中文、日文、朝鮮文的
-共用範圍則遵循中文先於日文、日文先於朝鮮文的既有規則。
-
-\begin{verbatim}
-\UseFont{cmu,libertinus}
-\end{verbatim}
-
-這個例子裏，CMU 是第一套明確指定的拉丁主字體，
-後面的 Libertinus 不會自動取代它；
-只有類別預設時，\verb|\UseFont{cmu}| 則可改用舊版的西文字體。
-
-自動逐字形缺字回退目前用於 CJK 字體。
-IMPE 檢查「襯線／無襯線」、
-「常規／粗體」、「正體／斜體」所組成的
-$2\times2\times2$ 樣式矩陣；
-先在目前字體資源中尋找，再查找同一書寫系統設定檔的已註冊資源。
-中文、日文與韓文各自備援。
-使用者明確註冊的字體排在類別隱含字體之前；
-後續載入的資源亦會更新回退鏈。
-
-這與字體名稱無法解析時採用的整套替代字體有所不同。
-其他文字系統保留 OpenType 對連續文字的 shaping 處理，
-不執行逐碼位的自動缺字替換。
-
-\subsection{Unicode 範圍與 CJK 路由}
-
-按書寫系統啟用的全域字體可以接管指定 Unicode 區塊，
-其餘文字仍沿用原有字體。局部命令在其參數內優先，
-結束後恢復原有全域路由。
-
-CJK 使用 IMPE 的主要、無襯線與等寬字體通道。
-共用漢字保留文件已選定的 CJK 字體，
-假名與諺文可各自選擇字體範圍。
-若要顯示日本漢字或朝鮮漢字的字形，
-可使用 \verb|\JP{...}|、\verb|\KR{...}|
-等局部命令。重合的全域書寫系統設定檔仍遵循既有的路由優先級。
-
-\subsection{shaping、斷行與書寫方向}
-
-印度系文字、阿拉伯文等複雜文字的 OpenType shaping，
-由 LuaTeX{} 和所用字體負責。
-IMPE 提供相應的文字與語言設定，以及梵語天城文的音節斷行、
-藏文按音節分隔點斷行、泰文依詞典斷行等處理。
-需要由右至左書寫的文字也有對應設定。
-蒙古文、滿文和回鶻文支援局部旋轉直排，
-與整頁書寫方向的變更不同。
-
-\subsection{埃及文、契丹小字與圖片字形}
-以 \verb|\UseFont{egyptian,khitan_small}| 啟用自動路由。
-\verb|\EG| 用於線性埃及文，\verb|\IMPEEgyptianText| 用於組合排版，
-\verb|\KHS| 用於契丹小字字簇。每段聖書文只使用一種輸入文法。
-PDF 的 ActualText 記錄原始序列，複製結果仍視閱讀器而定。
-以 \verb|\UseFeature{glyphs}| 載入字形功能，再用
-\verb|\IMPEGlyphRegister{標籤}{路徑}| 註冊 SVG、PNG、JPEG 或 PDF。
-\verb|\IMPEGlyphSetup{breakable=true}| 允許在相鄰字形之間換行。
-
-\subsection{更多字體文件}
-
-字體註冊、樣式對應、文字路由與特殊文字處理詳見
-\texttt{docs/FONTS.md} 及 \texttt{docs/USEWRITING-1.0.5.md}。
-展示冊收錄各種文字的實際排版效果。
-
-\section{版面與功能}
-
-\subsection{各類出版物的版面預設}
-
-版面預設統一決定紙張、版心、行距、頁眉與章節排版。
-IMPE 提供可直接使用的出版版面，作者需要細部修改時，
-仍可使用一般 \LaTeX{} 套件。
-
-\begin{description}
-  \item[\texttt{en\_doc}、\texttt{zh\_doc}]
-    A4 文章版面；左右各 29\,mm、上方 28\,mm、
-    下方 32\,mm。
-  \item[\texttt{en\_report}、\texttt{zh\_report}]
-    獨立的 A4 報告版面；左 31\,mm、右 29\,mm、
-    上 29\,mm、下 34\,mm，並有專用頁眉。
-  \item[\texttt{en\_book}、\texttt{zh\_book}]
-    ISO B5（176$\times$250\,mm）雙面書籍版面；
-    內側 19\,mm、外側 31\,mm，裝訂補償 3\,mm。
-  \item[\texttt{beamer}、\texttt{beamer\_zh}]
-    Madrid 主題的 4:3 簡報版面。
-\end{description}
-
-\begingroup\emergencystretch=4em
-文章與報告都有自己的 A4 版心和文字設定。
-另提供 \texttt{beamer\_clean} 與
-\texttt{beamer\_clean\_zh}，供需要簡潔型簡報的人選用。
-要製作寬螢幕簡報，可設定原生類別選項
-\texttt{aspectratio=169}。\par
-\endgroup
-
-\subsection{原生版面調整與局部設定}
-
-標準文章、報告和書籍類別已載入
-\texttt{geometry} 與 \texttt{fancyhdr}。
-若要精確調整頁邊距或頁眉，建議直接使用這兩套
-\LaTeX{} 套件的命令：
-
-\begin{verbatim}
-\documentclass{impereport}
-\geometry{a4paper,left=30mm,right=30mm}
-\fancyhead[R]{頁眉短題}
-\end{verbatim}
-
-IMPE 也提供 \verb|\LayoutSetup| 和 \verb|\LayoutSet|
-設定已註冊的版面參數；
-\texttt{LayoutScope} 可在正文的一段範圍內使用局部設定。
-
-\begin{verbatim}
-\documentclass[lang=zh]{impeart}
 \LayoutSetup{page.inner=25mm,page.top=24mm}
-\begin{document}
-\begin{LayoutScope}{text.par-indent=2em}
-本段採用局部設定的段首縮排。
+\end{verbatim}
+\end{ManualSource}
+
+\subsection{字號與行距}
+
+如需指定正文字號，可以在文件類別的選項中寫出。
+
+\begin{ManualSource}
+\begin{verbatim}
+\documentclass[11pt,lang=zh]{impeart}
+\end{verbatim}
+\end{ManualSource}
+
+\LaTeX{} 中通常的 \verb|\small| 等命令，在正文中仍然可以使用。
+
+要調整全文的行距，可以在 preamble 中寫
+
+\begin{ManualSource}
+\begin{verbatim}
+\LayoutSetup{text.line-stretch=1.3}
+\end{verbatim}
+\end{ManualSource}
+
+這裏填的是倍數。若要求的是固定的行距，譬如相鄰兩行的基線相距 18\,pt，則可以在需要的地方直接指定字號和基線距。下例將這段話排成 11\,pt，基線距爲 18\,pt。
+
+\begin{ManualPair}
+\begin{Verbatim}
+{\fontsize{11pt}{18pt}\selectfont
+這裏是一段需要單獨設定字號和行距的文字。\par}
+\end{Verbatim}
+\ManualOutput
+{\fontsize{11pt}{18pt}\selectfont
+這裏是一段需要單獨設定字號和行距的文字。\par}
+\end{ManualPair}
+
+末尾的 \verb|\par| 特意放在右花括號之前，因爲要在這組設定仍然有效時結束本段。
+
+\subsection{頁眉與頁腳}
+
+三個紙本類別也都已經載入了 \texttt{fancyhdr}。假設我們只想在普通正文頁的左上角寫一個簡短的篇名，右上角寫作者姓名，頁碼放在下方正中，可以在 preamble 中寫
+
+\begin{ManualSource}
+\begin{verbatim}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{古代數學中的分數}
+\fancyhead[R]{作者姓名}
+\fancyfoot[C]{\thepage}
+\end{verbatim}
+\end{ManualSource}
+
+其中 \verb|\fancyhf{}| 會清空原有的頁眉頁腳。若只是想換掉左上角的篇名，保留其餘部分，就只寫相應的那一行。標題頁及章首頁有時另用一套頁式，調整後請翻到普通正文頁看一看。
+
+\subsection{局部版面設定}
+
+
+有時我們希望全文都維持原來的設定，只有中間幾段錄文頂格排。逐段加上 \verb|\noindent| 當然也可以，但如果錄文很長，將它們一起放在 \texttt{LayoutScope} 環境裏更方便。
+
+這裏的 \texttt{Scope} 指的是這項設定管到甚麼地方。譬如，平時每段開頭空兩格，現在要把段首縮進（\texttt{text.par-indent}）改爲零。若在 preamble 裏寫 \verb|\LayoutSetup{text.par-indent=0pt}|，全篇的段落都會頂格。只改兩段，就用 \texttt{LayoutScope}。
+
+\begin{ManualPair}
+\begin{Verbatim}
+\setlength{\parindent}{2em}
+\indent 以下錄文兩條。\par
+\begin{LayoutScope}{text.par-indent=0pt}
+第一條錄文。
+
+第二條錄文。
 \end{LayoutScope}
+以上兩條，字跡均清晰可辨。
+\end{Verbatim}
+\ManualOutput
+\setlength{\parindent}{2em}
+\indent 以下錄文兩條。\par
+\begin{LayoutScope}{text.par-indent=0pt}
+第一條錄文。
+
+第二條錄文。
+\end{LayoutScope}
+以上兩條，字跡均清晰可辨。
+\end{ManualPair}
+
+出了這個環境，後面的段落仍按原來的方式縮進。若只有一行需要頂格，直接用 \verb|\noindent| 反而簡單些。
+
+\subsection{Beamer}\label{sec:beamer}
+
+我們預設使用 Madrid 主題及 4:3 的畫面比例。若要在寬螢幕上放映，可以像下面這樣加入 Beamer 原有的 \verb|aspectratio=169| 選項。
+
+\begin{ManualSource}
+\begin{verbatim}
+\documentclass[lang=zh,aspectratio=169]{impebeamer}
+\UseFont{sanskrit}
+\UseFeature{math}
+\title{古代數學中的分數}
+\author{作者姓名}
+
+\begin{document}
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{一半}
+  梵文的 अर्ध，即 $\frac{1}{2}$。
+\end{frame}
 \end{document}
 \end{verbatim}
+\end{ManualSource}
 
-進階排版可繼續使用原生的頁面、頁眉與 Beamer 命令。
-各版面的尺寸和調整示例見 \texttt{docs/LAYOUTS-zh.md}。
+如果原來已經有一份用 Beamer 寫好的簡報，不妨先保留原來的主題和各個 \texttt{frame}，換掉第一行，再補上需要的字體。不同字體佔去的寬度和高度會有差異，尤其是原來就已經放得很滿的幾頁，需要重新看一遍。
 
-\subsection{功能模組}
 
-各功能模組負責載入配套套件，使用者則可直接使用
-這些套件的一般 \LaTeX{} 命令：
+\section{其他功能}
 
-\begin{description}
-  \item[\texttt{math}] 數學套件、定理環境與數學字體設定。
-  \item[\texttt{hyperlinks}] 超連結、PDF 書籤和穩定的跳轉目標。
-  \item[\texttt{citations}] 使用 \texttt{biblatex}／\texttt{biber}
-    的引文及參考書目。
-  \item[\texttt{index}] 使用 \texttt{imakeidx}／\texttt{xindy} 的原生索引。
-  \item[\texttt{tables}] 表格、\texttt{booktabs}、
-    \texttt{longtable} 及 \texttt{tabularx}。
-  \item[\texttt{image}] 圖片、圖說與子圖。
-  \item[\texttt{drawing}] TikZ／PGF、\texttt{pgfplots}
-    （相容版本 1.18）和 \texttt{forest}。
-  \item[\texttt{glyphs}] 以 Lua 註冊並插入行內圖片字形。
-  \item[\texttt{headers}] 使用 \texttt{fancyhdr} 設定頁眉。
-\end{description}
+下面舉例時，先交代一下各個命令的來歷。譬如，表格上畫一道橫線用的 \verb|\toprule| 是 \texttt{booktabs} 的命令。如果原來的文件裏已經載入了這個宏包，儘管照原樣寫下去就好。至於我們在 \verb|\UseFeature{tables}| 裏還一併載入了甚麼，可以看看下表。
 
-\begin{verbatim}
-\UseFeature{math,hyperlinks,tables,image,drawing,glyphs}
-\end{verbatim}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+功能 & 所用的宏包（節錄）\\
+\midrule
+\texttt{math} & \texttt{amsmath}、\texttt{mathtools}、\texttt{bm}\\
+\texttt{tables} & \texttt{booktabs}、\texttt{longtable}、\texttt{tabularx}、\texttt{multirow}\\
+\texttt{image} & \texttt{graphicx}\\
+\texttt{citations} & \texttt{biblatex}\\
+\texttt{index} & \texttt{imakeidx}\\
+\bottomrule
+\end{tabular}
+\end{center}
 
-同一份文件可組合多項功能，重複載入同一功能時不會再次初始化。
+\subsection{數學}\label{sec:math}
 
-\subsection{數學與文獻引用}
+IMPE中的數學功能只是把一堆常用宏包打包了，如果只是調用裏面一兩個，我們推薦直接用原生的命令即可。譬如，我們可以將同一個分數拆成幾個分子爲一的分數，並將兩種寫法的等號對齊。
 
-\texttt{math} 提供 \texttt{theorem}、\texttt{lemma}、
-\texttt{proposition}、\texttt{corollary}、
-\texttt{definition}、\texttt{example}、
-\texttt{remark} 等定理類環境。
-若未另行指定，數學字體仍使用 Computer Modern；
-要使用 Libertinus Math，可在載入功能前設定：
+下面的 \texttt{align*} 環境出自 \texttt{amsmath}。只用這個環境，寫 \verb|\usepackage{amsmath}| 就夠了。
 
+\begin{ManualPair}
+\begin{Verbatim}
+\begin{align*}
+  \frac{2}{3} &= \frac{1}{2}+\frac{1}{6},\\
+              &= \frac{1}{3}+\frac{1}{4}+\frac{1}{12}.
+\end{align*}
+\end{Verbatim}
+\ManualOutput
+\begin{align*}
+  \frac{2}{3} &= \frac{1}{2}+\frac{1}{6},\\
+              &= \frac{1}{3}+\frac{1}{4}+\frac{1}{12}.
+\end{align*}
+\end{ManualPair}
+
+
+
+
+
+
+若希望數學公式也使用 Libertinus，可以在載入數學功能前指定
+
+\begin{ManualSource}
 \begin{verbatim}
 \UseMathFont{libertinus}
 \UseFeature{math}
 \end{verbatim}
+\end{ManualSource}
 
-\begingroup\emergencystretch=4em
-\texttt{citations} 使用原生 \texttt{biblatex}，
-因此可照常使用 \verb|\addbibresource|、
-\verb|\textcite|、\verb|\parencite|、
-\verb|\printbibliography| 等命令。
-\verb|\UseCitationStyle| 可以設定 APA、GB/T 7714、
-數字式及作者—年份式等引文樣式。\par
-\endgroup
+\subsection{表格與圖片}
 
-\subsection{以原生命令建立索引}
+需要表格及圖片時，可以使用 \verb|\UseFeature{tables,image}|，不過與數學一樣，這也只是一個方便的打包。下面仍用剛纔的例子，把兩種文字並排放在表中。請記得同時啓用 \texttt{sanskrit} 和 \texttt{arabic}。
 
-新文件建議直接使用 \texttt{imakeidx} 的
-\verb|\makeindex|、\verb|\index|、
-\verb|\printindex|。若由 IMPE 建立預設索引，
-每一個一般 \verb|\index| 標記都會有獨立的 PDF
-跳轉目標；即使同一頁有多個標記，或文件曾重設頁碼，
-也能分別連到對應位置。
+\begin{ManualPair}
+\begin{Verbatim}
+\begin{tabular}{lll}
+\toprule
+梵文 & 阿拉伯文 & 分數 \\
+\midrule
+अर्ध & نِصْفٌ & $\frac{1}{2}$ \\
+\bottomrule
+\end{tabular}
+\end{Verbatim}
+\ManualOutput
+\begin{tabular}{lll}
+\toprule
+梵文 & 阿拉伯文 & 分數 \\
+\midrule
+अर्ध & نِصْفٌ & $\frac{1}{2}$ \\
+\bottomrule
+\end{tabular}
+\end{ManualPair}
 
+若是想附上整頁寫本的照片，則和一般的 \LaTeX{} 文件一樣，使用 \verb|\includegraphics| 即可。
+
+\begin{ManualSource}
 \begin{verbatim}
-\UseFeature{index}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.8\linewidth]{images/folio-01.jpg}
+  \caption{甲本第一葉正面}
+  \label{fig:folio}
+\end{figure}
+\end{verbatim}
+\end{ManualSource}
+
+正文中用 \verb|圖~\ref{fig:folio}| 引用。由於圖號是在排圖題時纔確定的，建議將 \verb|\label| 放在 \verb|\caption| 後面。建議只在插圖處使用這個功能，若比如從同一張照片上裁下一個字，想放在兩個漢字中間，請使用前面的 \verb|\IMPEGlyph|。
+
+\subsection{文獻引用}
+
+文獻引用提供\texttt{citations}功能，但實質上仍然使用 \texttt{biblatex} 及 Biber。譬如，假設書目文件叫作 \texttt{refs.bib}，和 \texttt{main.tex} 放在一起，想用數字標注文獻，可以在 preamble 中寫
+
+\begin{ManualSource}
+\begin{verbatim}
+\UseCitationStyle{numeric}
+\UseFeature{citations}
+\addbibresource{refs.bib}
+\end{verbatim}
+\end{ManualSource}
+
+爲了試排，可以在 \texttt{refs.bib} 中先放入以下這一條虛構的書目。
+
+\begin{ManualSource}
+\begin{verbatim}
+@book{fen2026,
+  author = {王某},
+  title  = {古代分數記法研究},
+  date   = {2026}
+}
+\end{verbatim}
+\end{ManualSource}
+
+正文中用 \verb|\parencite[23--25]{fen2026}| 引用其中的第 23 至 25 頁，在希望列出參考文獻的地方使用 \verb|\printbibliography|，用法與原生Biber一致。若改用 APA，將第一行換成 \verb|\UseCitationStyle{apa}| 即可。
+
+如果是手動編譯，第一次用 LuaLaTeX 生成 Biber 所需的文件，第二步用 Biber 處理書目，再用 LuaLaTeX 編譯兩次。
+
+\begin{ManualSource}
+\begin{verbatim}
+lualatex main.tex
+biber main
+lualatex main.tex
+lualatex main.tex
+\end{verbatim}
+\end{ManualSource}
+
+使用 \texttt{latexmk} 時，通常可以將這幾步交給它處理。
+
+\subsection{索引}
+
+如果在編一本書，希望讀者能夠查到「分數」出現在哪幾頁，可以在 preamble 中寫 \verb|\UseFeature{index}|，在正文中需要收進索引的地方寫
+
+\begin{ManualSource}
+\begin{verbatim}
+分數\index{分數}的記法有很多種。
+\end{verbatim}
+\end{ManualSource}
+
+最後，在需要排出索引的地方寫 \verb|\printindex|。前一個「分數」是讀者在正文中看到的文字，後一個則是索引中的詞目，兩者不必完全相同。譬如，正文中寫的是「二分之一」，也可以在後面加上 \verb|\index{分數!二分之一}|，將它列在「分數」下面。
+
+若要另外編一份人名索引，可以在 preamble 中加上
+
+\begin{ManualSource}
+\begin{verbatim}
+\makeindex[name=people,title={人名索引}]
+\end{verbatim}
+\end{ManualSource}
+
+正文中用 \verb|\index[people]{劉徽}| 登記，最後用 \verb|\printindex[people]| 排出。中文詞目的排序還取決於所選的索引程式及排序設定，編長篇書稿之前不妨先拿幾個人名試一試。
+
+\subsection{超連結}
+
+載入 \verb|\UseFeature{hyperlinks}| 後，原來的目錄和交叉引用就可以點擊了。若要給一段文字加上網頁連結，可以寫
+
+\begin{ManualPair}
+\begin{Verbatim}
+\href{https://github.com/KelvinYangBK67/IMPE-LaTeX-System}
+     {IMPE 專案主頁}
+\end{Verbatim}
+\ManualOutput
+\href{https://github.com/KelvinYangBK67/IMPE-LaTeX-System}
+     {IMPE 專案主頁}
+\end{ManualPair}
+
+若希望讀者印出來後也能看見網址，直接用 \verb|\url{...}| 即可。
+
+\subsection{其他功能模組}
+
+需要在正文中繪圖，可以選用 \texttt{drawing}，需要行內圖片字形則選用 \texttt{glyphs}。這些功能可以和前面的數學、表格等寫在一起。例如，原來已經載入了數學和表格，現在又要插圖，只需在花括號中加上 \texttt{image}。各項功能的名稱和常用命令見附錄~\ref{app:quick-reference}。
+
+\section{進階設定}
+
+\subsection{自訂字體庫}\label{sec:fontroot}
+
+若手邊有幾十份文件都要用到同一套字體，我們當然不希望在每份文件的目錄中都放上一份。假設將自己的 IMPE 字體庫放在 \verb|D:/Fonts/IMPE|，就可以在啓用相應字體之前寫
+
+\begin{ManualSource}
+\begin{verbatim}
+\SetCatalogFontRoot{D:/Fonts/IMPE}
+\end{verbatim}
+\end{ManualSource}
+
+這裏填的是整個字體庫的位置。譬如尙古和霞鶩文楷 TC 放在其下的 \texttt{shanggu/}，文津的 P0、P2、P3 文件放在 \texttt{wenjin/}。當然，這類本地設定，也可以直接放在 \texttt{impe.local.tex} 裏，避免在文章中寫絕對路徑。各字體的文件名及存放位置請參閱\href{\IMPERepo/blob/main/docs/FONTS.md}{字體說明}。
+
+\subsection{字體與書寫系統}\label{sec:writing}
+
+前面用 \verb|\Writing{[tiro]devanagari}{...}| 排了一小段天城文。若希望正文中直接輸入的天城文也採用這套設定，可以在 preamble 中改用
+
+\begin{ManualSource}
+\begin{verbatim}
+\UseWriting{[tiro]devanagari}
+\end{verbatim}
+\end{ManualSource}
+
+
+這幾個命令的名字很像，最容易弄混的是 \verb|\UseWriting| 和 \verb|\DeclareWriting|。譬如有甲乙兩個寫本，我們想讓正文中直接輸入的天城文一律用 Tiro，另外還要偶爾單獨指定甲本的字體，就可以將兩行寫在一起。
+
+\begin{ManualSource}
+\begin{verbatim}
+\UseWriting{[tiro]devanagari}
+\DeclareWriting{ms-a}{[tiro]devanagari}
+\end{verbatim}
+\end{ManualSource}
+
+正文中，第一行列出兩個寫本的異文，第二行將甲本的讀法另抄一次。
+
+\begin{ManualPair}
+\begin{Verbatim}
+甲本作 धर्मः，乙本作 धर्मम्。\par
+甲本的讀法是 \Font{ms-a}{धर्मः}。
+\end{Verbatim}
+\ManualOutput
+甲本作 धर्मः，乙本作 धर्मम्。\par
+甲本的讀法是 \Font{ms-a}{धर्मः}。
+\end{ManualPair}
+
+試把上例 preamble 中的第一行註釋掉，另用 \verb|\UseFont{sanskrit}|，再排一次。正文第一行的兩個詞便跟着改用梵文的預設字體，第二行花括號裏的詞仍用 Tiro。反過來，若只刪去 \verb|\DeclareWriting| 那一行，第一行照排，排到第二行時，IMPE 卻不知道 \texttt{ms-a} 指的是哪一套設定了。
+
+眼下兩者用的是同一款字體，排出來自然也一樣。日後若想讓 \verb|\Font{ms-a}{...}| 排出的甲本錄文與正文有所區別，只改第二行即可。方括號中可以填哪些字體，後面可以接哪些書寫系統，分別見附錄~\ref{app:writing-resource-ids} 和~\ref{app:writing-profile-ids}。兩張表中的項目不能任意搭配，首先得看字體裏有沒有相應的字。
+
+\subsection{與其他文件類別配合使用}
+
+有些期刊和學校要求使用指定的文件類別，這時可以先保留原來的第一行，嘗試把 IMPE 當作一般的套件載入。例如，以 \texttt{article} 爲例，下面是一份完整的文件。
+
+\begin{ManualSource}
+\begin{verbatim}
+\documentclass{article}
+\usepackage{impe}
+\UseFont{sanskrit}
+
 \begin{document}
-佛教\index{佛教}與大乘\index{佛教!大乘}。
-後文仍可再次標記佛教\index{佛教}。
-\printindex
+Sanskrit: संस्कृतम्.
 \end{document}
 \end{verbatim}
+\end{ManualSource}
 
-若使用者已自行宣告預設索引，IMPE 會遵循其設定。
-也可以使用原生語法建立具名索引，例如
-\verb|\makeindex[name=people,title={人物},program=xindy]|，
-搭配 \verb|\index[people]{...}| 和
-\verb|\printindex[people]|。
-逐項獨立跳轉的保證範圍，是 IMPE 自行建立的
-預設索引中的普通索引標記；
-\texttt{see}、\texttt{seealso}、範圍標記、
-具名索引等進階語法仍遵循原生處理方式。
-
-IMPE 所建立的預設索引可在輸出目錄使用：
-
-\begin{verbatim}
-texindy -L english -C utf8 -M <job>-impe <job>.idx
-\end{verbatim}
-
-完成索引處理後，再執行兩次 LuaLaTeX{}。
-
-\subsection{表格、圖片、繪圖與行內字形}
-
-一般表格使用 \texttt{table}、\texttt{tabular}、
-\texttt{longtable}、\texttt{booktabs} 等原生環境與命令；
-圖片使用 \texttt{figure}、\verb|\includegraphics| 和子圖功能；
-繪圖則使用 \texttt{tikzpicture}、\texttt{axis}、
-\texttt{forest}。
-
-圖片字形的用法如下：
-
-\begin{verbatim}
-\UseFeature{glyphs}
-\IMPEGlyphRegister[logical={未編碼字形},description={拓片}]
-  {bs-042}{images/bs-042.svg}
-\begin{document}
-前文 \IMPEGlyph{bs-042} 後文。
-\IMPEGlyph[scale=1.2,raise=1pt,trim={1pt 0pt 1pt 0pt}]{bs-042}
-\end{document}
-\end{verbatim}
-
-圖片路徑必須可以由渲染程式讀取。
-\texttt{logical} 與 \texttt{description} 用於描述字形；
-\texttt{trim} 裁切的是顯示範圍。
-
-\subsection{頁眉與超連結}
-
-\texttt{headers} 可以取 \verb|\title| 的第一行
-作為固定頁眉短題，也可以使用
-\verb|\HeaderTitle{...}| 另行指定。
-更細緻的頁眉變動可直接使用 \texttt{fancyhdr}。
-
-\texttt{hyperlinks} 載入 \texttt{hyperref} 與
-\texttt{bookmark}，提供支援 Unicode 的 PDF 設定、
-穩定的跳轉目標與可點選的目錄。
-文件依然使用原生 \verb|\label|、\verb|\ref|、
-\verb|\href|、\verb|\url| 命令。
-詳見 \texttt{docs/FEATURES.md}。
-
-\section{相容性與遷移}\label{sec:compatibility}
-先把編輯器切換到 LuaLaTeX{}，另建空白輸出目錄。中文書稿可用以下類別宣告。
-\begin{verbatim}
-\documentclass[lang=zh]{impebook}
-\end{verbatim}
-原有字體預設和書寫系統設定檔可沿用。舊版面請明確設定邊距與行距，
-表格和圖片改用前述原生環境，
-索引項目則用 \verb|\index|。
-
-聖書文與契丹小字已由 LuaLaTeX{} 直接組排，可移除外部 XSR 建製步驟。
-契丹小字在一般段落中使用 \verb|\KHS|。轉換後請核對分行、頁碼和從 PDF
-複製出的文字。命令對照見 \texttt{docs/MIGRATING-zh.md}。
-
-\section{套件結構與擴充點}
-
-程式碼倉庫將公開入口、穩定機制、註冊資料、特殊實作與本機資源分開：
-
-\begin{verbatim}
-package/   公開套件與類別入口
-core/      穩定的子系統機制
-catalog/   公開識別碼與登錄資料
-modules/   可擴充或專門化的實作
-assets/    字體等本機執行資源
-scripts/   安裝與發行工具
-manual/    手冊原始碼
-docs/      詳細子系統文件
-\end{verbatim}
-
-\subsection{穩定核心}
-
-\texttt{core/} 層包含供新增字族、版面預設或功能使用的穩定共用機制。它負責
-實作字體註冊與路由機制、版面註冊與相容性檢查、功能載入器，以及其他共同行為。
-
-一般 OpenType 字體可透過註冊表新增，功能模組則由統一載入器管理。
-如此便能將共用機制與具體的字體、功能資料分開維護。
-
-\subsection{註冊表}
-
-\texttt{catalog/} 層負責分配公開識別碼與中繼資料，其中集中保存字體、版面與功能的
-主要註冊資料。對很多擴充工作而言，這是最合適的起點。
-
-一個採用標準 \texttt{fontspec} shaping 的普通字族，通常可以用註冊表中的一筆
-註冊來表示。類似地，公開版面預設由現有內部組件組成，而功能識別碼則對應到其實作
-模組。將這些宣告集中起來，可以在一處審查公開介面。
-
-\subsection{模組}
-
-\texttt{modules/} 層保留給真正需要獨立實作的功能：功能模組、特殊書寫系統支援，
-或可重用的內部版面組件。因此，新模組代表真正的行為擴充；字體名稱則寫入註冊表。
-
-這條原則對多語支援尤其重要。多數書寫系統都應使用一般 OpenType shaping 與註冊表
-中繼資料；專門模組服務需要超出通用核心行為的書寫系統或渲染策略。
+若原模板已經設定了版面、文獻引用或數學字體，建議先只加上自己需要的文種，逐項試排。尤其是學校的論文模板，最好把封面、目錄及參考文獻也一併與原來的 PDF 比較一下。原模板本身也必須能在 LuaLaTeX 下使用。
 
 \subsection{擴充 IMPE}
 
-希望擴充系統的開發者，應先閱讀詳細註冊介面的
-\texttt{docs/SYSTEM-zh.md}，再查閱相應的子系統文件：
-\texttt{docs/FONTS-zh.md}、\texttt{docs/LAYOUTS-zh.md} 或
-\texttt{docs/FEATURES-zh.md}。
+若只想爲一套已有的設定另取一個名字，用前面的 \verb|\DeclareWriting| 就可以了。若需要加入一款字體表裏沒有的字體，或爲 IMPE 尚未處理的文字增加排版規則，可以先翻閱\href{\IMPERepo/blob/main/docs/EXTENDING.md}{擴充指南}。我們在\href{\IMPERepo/tree/main/docs}{專案文檔}中另行說明了各項設定的寫法，有需要時可以找一個與自己所需最相近的例子來改。
 
-一般原則很簡單：註冊資料是一般擴充的首選；特殊行為交由專門模組處理，
-讓穩定核心維持共用機制。
+\section{常見問題}
 
-\section{進一步文件與回饋}
+\subsection{明明安裝好了，爲什麼還找不到文件類別？}
 
-本手冊是一般使用 IMPE 的起點。程式碼倉庫中還包含更詳細的技術文件，供需要完整參考
-或希望擴充系統的使用者查閱。
+先在命令行中執行 \verb|kpsewhich impeart.cls|。如果沒有輸出，請核對安裝時選擇的目錄是否在目前這套 TeX Live 的搜尋範圍內。如果能找到，在命令行中也能編譯，只有編輯器報錯，則應當先看看編輯器調用的是哪一套 TeX Live。電腦上同時裝有幾個年份的 TeX Live 時，尤其容易遇到這個問題。
 
-\begin{description}
-  \item[\texttt{docs/SYSTEM-zh.md}] 架構、公開入口層、範本設定、發行模型與擴充邊界。
-  \item[\texttt{docs/FONTS-zh.md}] 字族註冊、局部與全域模式、路由、回退、
-    shaping、書寫行為、直排支援與外部渲染。
-  \item[\texttt{docs/LAYOUTS-zh.md}] 公開版面預設、相容目標，以及預設所採用的
-    組件模型。
-  \item[\texttt{docs/FEATURES-zh.md}] 公開功能識別碼，以及各模組提供的命令、
-    環境、套件組合與編譯要求。
-  \item[\texttt{CHANGELOG.md}] 已發行版本的變更記錄。
-  \item[展示冊] 完整視覺展示冊可由
-    \href{\IMPEShowcaseURL}{專案程式碼倉庫}取得。
-\end{description}
+\subsection{爲什麼昨天編譯得好好的，今天加了一句話就提示找不到字體？}
 
-專案程式碼倉庫位於
+爲了方便在不同文章中共用同一份 preamble，我們盡可能將字體留到用得着時纔載入。例如，昨天雖然已經寫了 \verb|\UseFont{sanskrit}|，正文中卻只有拉丁字母轉寫，今天第一次加入天城文，纔發現相應的字體沒有裝好。檢查新裝的字體時，最好實際排一兩個詞。如果平時還要用到粗體，也不妨順手試一下粗體。
 
-\begin{center}
-\href{\IMPERepo}{\texttt{github.com/KelvinYangBK67/IMPE-LaTeX-System}}
-\end{center}
 
-錯誤報告、功能請求、文件修正、可攜性報告以及其他具體回饋，都歡迎透過 GitHub Issues
-提交：
+\subsection{沒有提示缺字，爲什麼排出來的字和原件仍然不同？}
 
-\begin{center}
-\href{\IMPEIssues}{\texttt{github.com/KelvinYangBK67/IMPE-LaTeX-System/issues}}
-\end{center}
+先看看輸入的字符是否相同，再看看實際使用的是哪一款字體。若只有幾個生僻字與周圍的字形風格不同，則有可能是啓用了備援字體。對於要逐筆比較的材料，建議同時保留原圖。輸入一個 Unicode 字符，並不能將某一件器物上這個字的具體寫法也一起記錄下來。
 
-若回報排版問題，最好附上一份最小原始碼、所用的 \TeX{} 引擎與 \TeX{} Live 版本、
-IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的字體，也應盡可能區分
-「字體本身缺少字形」與「IMPE 路由錯誤」這兩類情況。
+不妨在編譯時生成的 \texttt{.log} 文件裏搜尋 \verb|Glyph fallback|。譬如，若要查的是「年」字（U+5E74），可以連同碼位一起找。假使這個字用到了備援字體，警告便以這幾個字開頭。
 
-英文手冊是技術內容的參考底本。繁體中文版採用中文排版與文獻處理領域的
-自然術語，所有命令、範例及功能說明均與英文版對應。
+\begin{ManualSource}
+\begin{verbatim}
+IMPE Warning: Glyph fallback for U+5E74
+\end{verbatim}
+\end{ManualSource}
 
+後面的一對圓括號裏還列出了所用的書寫設定和原來的字體名稱，下一行的 \texttt{Using} 後面纔是實際用來補這個字的字體。這裏借「年」字說明怎樣查找，平常用尙古排這個字，自然用不着備援。若原來的字體就有這個字，只是寫法與原件不同，也不會因此出現這條警告。
+
+\subsection{爲什麼直接用 LuaLaTeX 能編譯，換成 latexmk 卻找不到主文件？}
+
+在 Windows 的部分語言環境下，曾遇到過中文文件名傳給 LuaLaTeX 之前就已經變成問號的情況。可以先在主文件所在目錄中直接執行 \verb|lualatex "我的文章.tex"|。若能正常編譯，請再核對編輯器傳給 \texttt{latexmk} 的文件名及輸出目錄。
+
+\subsection{舊文件是否都要重寫？}\label{sec:compatibility}
+
+如果原來使用的就是這四個文件類別，不妨保留一份原稿，換用 LuaLaTeX 先編譯一次。原來爲了調用 XSR 而另外配置的 Python 啓動器可以去掉，文獻和索引仍按需處理。若原稿中還有 \verb|\UseFont{...}[local]| 或 \verb|\UseFont{...}[global]|，請去掉後面的選項。若本意是只改動一句話的字體，可以直接使用 \verb|\Font{...}{...}|。其他舊命令的替換辦法見\href{\IMPERepo/blob/main/docs/MIGRATING.md}{遷移指南}。
+
+\subsection{遇到其他問題怎麼辦？}
+
+歡迎在 \href{\IMPEIssues}{GitHub Issues} 中告訴我們。最好能附上一份可以重現問題的短文件，並說明使用的 IMPE 和 TeX Live 版本。若是某種文字排得不對，除了截圖以外，還請儘量附上可以複製的原文。譬如蒙古文中的幾種空格，從截圖上往往看不出有什麼區別，拿到原文就方便得多了。
+
+\clearpage
 \appendix
 
-\section{快速參考}\label{app:quick-reference}
-
-本附錄依照 2.0.0 的實際公開介面編排：
-先列推薦的文件類別與命令，再列全部字體註冊識別碼，
-最後列出局部快捷命令。技術識別碼與命令均保留原文，
-中文說明則採用一致的術語。
+\section{命令速查}\label{app:quick-reference}
 
 \subsection{標準文件類別與語言選項}
 
@@ -902,7 +1148,7 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \texttt{layout}、\texttt{fonts}、
 \texttt{features}。
 使用者明確指定的全域字體優先於類別預設；
-同一優先級內，拉丁主字體通常按註冊先後決定。
+同一優先級內，主字體和每個重疊區段均以先宣告者爲先。重複宣告不改變次序。
 
 \subsection{書寫系統設定檔與局部文字}
 
@@ -929,11 +1175,9 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \bottomrule
 \end{longtable}
 
-常見寫法是 \texttt{[字體資源,選項]設定檔}。
-選項鍵仍使用 \texttt{font=}、\texttt{file=}、
-\texttt{stylemap=native|full}、
-\texttt{writing=} 及各字體樣式選項。
-下方提供所有書寫系統設定檔和資源別名清單。
+通常將前兩行寫在 preamble 中，後兩行寫在正文中。\verb|\DeclareWriting| 只保存設定。\verb|\Font{名稱}[選項]{文字}| 和 \verb|\Writing{設定}{文字}| 的作用止於文字參數的末尾，內層結束後恢復外層的選擇。
+
+用 \texttt{stylemap=native} 時，優先使用資源本身的字體風格；用 \texttt{stylemap=full} 時，採用預設的風格對應。方括號內寫字體資源及選項，方括號後寫書寫系統。兩者的名稱可在下一節的表中查到。
 
 \subsection{版面與頁眉命令}
 
@@ -956,6 +1200,8 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \texttt{\string\HeaderStyle}、\texttt{\string\HeaderTitle} & 選擇頁眉樣式及短題。 \\
 \bottomrule
 \end{longtable}
+
+\verb|\LayoutSetup{鍵值列表}|、\verb|\LayoutSet{鍵}{值}| 只用在 preamble。正文中用 \verb|\begin{LayoutScope}{鍵值列表}| 至 \verb|\end{LayoutScope}| 調整局部段落，不能用來更換紙張或頁邊距。
 
 精確調整頁邊距與頁眉時，優先使用
 \verb|\geometry| 和 \texttt{fancyhdr} 的原生命令。
@@ -983,29 +1229,37 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \bottomrule
 \end{longtable}
 
+啓用 \verb|\UseFeature{glyphs}| 後，先登記字形，再在正文中使用。例如
+\begin{verbatim}
+\IMPEGlyphRegister[logical={A},description={rubbing}]
+  {a}{a.png}
+\IMPEGlyph[scale=1.2,raise=1pt]{a}
+\end{verbatim}
+\begingroup\raggedright
+用 \verb|\IMPEGlyphLogical{a}| 和 \verb|\IMPEGlyphDescription{a}| 取回登記的文字和說明。相鄰字形預設可斷行。把 \verb|\IMPEGlyphSetup{breakable=false}| 和要連排的幾個字形放在同一組內，出組後即恢復原設定。\par
+\endgroup
+
+
 \begingroup\raggedright
 埃及文和契丹小字的 Lua 排版，
 分別使用 \verb|\UseFont{egyptian}|
 與 \verb|\UseFont{khitan_small}| 載入相應文字功能。\par
 \endgroup
 
-\subsection{已註冊字體預設及局部縮寫（59 項）}
+\section{字體及文種一覽}\label{app:fonts}
 
-下表列出 \verb|\UseFont| 支援的 59 個既有預設。
-「自動」欄表示省略模式時的實際註冊行為：
-\texttt{G} 為全域字體，\texttt{L} 為局部字體，
-\texttt{L+G} 同時具備局部命令及全域候選，
-\texttt{L+R} 同時具備局部命令及 Unicode 範圍路由。
-實際主字體仍取決於優先級與註冊順序。
+\subsection{字體與簡寫命令}
+
+查表時，將第一欄的名稱填在 \verb|\UseFont{...}| 中即可。G 表示設定全域字族，L 表示有局部命令，R 表示可以按字符範圍自動選字。G+R 表示既能作 CJK 主字體，也參與區段選字。若第三欄的簡寫已由其他宏包佔用，請用 \verb|\Font{預設 ID}{文字}|。埃及聖書文和契丹小字另由專用模組組合字形。
 
 \begingroup\small
 \begin{longtable}{@{}p{0.29\linewidth}p{0.10\linewidth}p{0.17\linewidth}p{0.33\linewidth}@{}}
 \toprule
-\textbf{字體預設 ID} & \textbf{自動} & \textbf{局部命令} & \textbf{主要用途} \\
+\textbf{字體預設 ID} & \textbf{類型} & \textbf{局部命令} & \textbf{主要用途} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{字體預設 ID} & \textbf{自動} & \textbf{局部命令} & \textbf{主要用途} \\
+\textbf{字體預設 ID} & \textbf{類型} & \textbf{局部命令} & \textbf{主要用途} \\
 \midrule
 \endhead
 \texttt{cmu} & G & --- & Computer Modern Unicode 基礎字體 \\
@@ -1015,58 +1269,58 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 \texttt{charis} & L+G & \texttt{\string\CHA} & Charis SIL \\
 \texttt{libertinus} & L+G & \texttt{\string\LIB} & Libertinus 襯線、無襯線與等寬字體 \\
 \texttt{mlmodern} & L & \texttt{\string\MLM} & MLModern 局部字體 \\
-\texttt{anatolian} & L & \texttt{\string\CA} & 卡里亞文 \\
-\texttt{coptic} & L & \texttt{\string\CO} & 科普特文 \\
-\texttt{bopomofo} & L & \texttt{\string\ZY} & 注音符號 \\
-\texttt{cuneiform} & L & \texttt{\string\CU} & 楔形文字 \\
-\texttt{glagolitic} & L & \texttt{\string\GL} & 格拉哥里文 \\
-\texttt{italic} & L & \texttt{\string\OI} & 古義大利文 \\
-\texttt{hungarian} & L & \texttt{\string\OH} & 古匈牙利文 \\
-\texttt{runic} & L & \texttt{\string\RU} & 盧恩文 \\
-\texttt{armenian} & L & \texttt{\string\HY} & 亞美尼亞文 \\
-\texttt{georgian} & L & \texttt{\string\KA} & 格魯吉亞文 \\
+\texttt{anatolian} & L+R & \texttt{\string\CA} & 卡里亞文 \\
+\texttt{coptic} & L+R & \texttt{\string\CO} & 科普特文 \\
+\texttt{bopomofo} & L+R & \texttt{\string\ZY} & 注音符號 \\
+\texttt{cuneiform} & L+R & \texttt{\string\CU} & 楔形文字 \\
+\texttt{glagolitic} & L+R & \texttt{\string\GL} & 格拉哥里文 \\
+\texttt{italic} & L+R & \texttt{\string\OI} & 古義大利文 \\
+\texttt{hungarian} & L+R & \texttt{\string\OH} & 古匈牙利文 \\
+\texttt{runic} & L+R & \texttt{\string\RU} & 盧恩文 \\
+\texttt{armenian} & L+R & \texttt{\string\HY} & 亞美尼亞文 \\
+\texttt{georgian} & L+R & \texttt{\string\KA} & 格魯吉亞文 \\
 \texttt{hindi} & L+R & \texttt{\string\HI} & 天城文，支援範圍路由 \\
 \texttt{sanskrit} & L+R & \texttt{\string\SA} & 天城文（梵語），支援音節斷行與範圍路由 \\
-\texttt{devanagari} & L & \texttt{\string\DEV} & 一般天城文 \\
-\texttt{tamil} & L & \texttt{\string\TA} & 泰米爾文 \\
-\texttt{brahmi} & L & \texttt{\string\BR} & 婆羅米文 \\
+\texttt{devanagari} & L+R & \texttt{\string\DEV} & 一般天城文 \\
+\texttt{tamil} & L+R & \texttt{\string\TA} & 泰米爾文 \\
+\texttt{brahmi} & L+R & \texttt{\string\BR} & 婆羅米文 \\
 \texttt{tibetan} & L+R & \texttt{\string\TI} & 藏文，支援音節分隔點斷行 \\
-\texttt{segoe} & L & \texttt{\string\SEG} & Segoe UI Historic \\
-\texttt{thai} & L & \texttt{\string\TH} & 泰文 \\
-\texttt{arabic} & L & \texttt{\string\AR} & 阿拉伯文及不同字體樣式 \\
-\texttt{urdu} & L & \texttt{\string\UR} & 阿拉伯文（波斯體） \\
-\texttt{aramaic} & L & \texttt{\string\IA} & 帝國亞蘭文 \\
-\texttt{nabataean} & L & \texttt{\string\NB} & 納巴泰文 \\
-\texttt{hebrew} & L & \texttt{\string\HE} & 希伯來文 \\
-\texttt{syriac} & L & \texttt{\string\SY} & 敘利亞文 \\
+\texttt{segoe} & L+R & \texttt{\string\SEG} & Segoe UI Historic \\
+\texttt{thai} & L+R & --- & 泰文，請用 \texttt{\string\Font\{thai\}} \\
+\texttt{arabic} & L+R & \texttt{\string\AR} & 阿拉伯文及不同字體樣式 \\
+\texttt{urdu} & L+R & \texttt{\string\UR} & 阿拉伯文（波斯體） \\
+\texttt{aramaic} & L+R & \texttt{\string\IA} & 帝國亞蘭文 \\
+\texttt{nabataean} & L+R & \texttt{\string\NB} & 納巴泰文 \\
+\texttt{hebrew} & L+R & \texttt{\string\HE} & 希伯來文 \\
+\texttt{syriac} & L+R & \texttt{\string\SY} & 敘利亞文 \\
 \texttt{syriac\_eastern} & L+R & \texttt{\string\SYE} & 東敘利亞文，支援範圍路由 \\
-\texttt{kharosthi} & L & \texttt{\string\KH} & 佉盧文 \\
+\texttt{kharosthi} & L+R & \texttt{\string\KH} & 佉盧文 \\
 \texttt{egyptian} & L & \texttt{\string\EG} & 埃及文與 Lua 組合排版 \\
 \texttt{khitan\_small} & L & \texttt{\string\KHS} & 契丹小字與 Lua 堆疊 \\
 \texttt{pahlavi\_parthian} & L+R & \texttt{\string\PAR} & 碑銘安息文 \\
 \texttt{pahlavi\_inscriptional} & L+R & \texttt{\string\PAH} & 碑銘缽羅婆文 \\
 \texttt{pahlavi\_psalter} & L & \texttt{\string\PSP} & 詩篇缽羅婆文 \\
-\texttt{avestan} & L & \texttt{\string\AV} & 阿維斯陀文 \\
-\texttt{manichaean} & L & \texttt{\string\MA} & 摩尼文 \\
-\texttt{phoenician} & L & \texttt{\string\PH} & 腓尼基文 \\
-\texttt{samaritan} & L & \texttt{\string\SM} & 撒馬利亞文 \\
-\texttt{sogdian} & L & \texttt{\string\SG} & 粟特文 \\
+\texttt{avestan} & L+R & \texttt{\string\AV} & 阿維斯陀文 \\
+\texttt{manichaean} & L+R & \texttt{\string\MA} & 摩尼文 \\
+\texttt{phoenician} & L+R & \texttt{\string\PH} & 腓尼基文 \\
+\texttt{samaritan} & L+R & \texttt{\string\SM} & 撒馬利亞文 \\
+\texttt{sogdian} & L+R & \texttt{\string\SG} & 粟特文 \\
 \texttt{sogdian\_old} & L+R & \texttt{\string\SGO} & 古粟特文，支援範圍路由 \\
 \texttt{chinese\_simplified} & L+R & \texttt{\string\SC} & 簡體中文 CJK 字體 \\
 \texttt{chinese\_traditional} & L+R & \texttt{\string\TC} & 繁體中文 CJK 字體 \\
 \texttt{japanese} & L+R & \texttt{\string\JP} & 日文 \\
 \texttt{wenjin} & L+R & \texttt{\string\WJ} & 文津宋體，支援 CJK 缺字回退 \\
-\texttt{shanggu} & G & --- & 尙古字體，全域 CJK 設定 \\
-\texttt{sim} & G & --- & 簡體中文系統字體 \\
+\texttt{shanggu} & G+R & --- & 尙古字體，全域 CJK 設定 \\
+\texttt{sim} & G+R & --- & 簡體中文系統字體 \\
 \texttt{korean} & L+R & \texttt{\string\KR} & 朝鮮文 \\
 \texttt{tangut} & L+R & \texttt{\string\TG} & 番文（西夏文）及 CJK 範圍路由 \\
-\texttt{mongolian} & L & \texttt{\string\MO} & 蒙古文，支援局部直排 \\
+\texttt{mongolian} & L+R & \texttt{\string\MO} & 蒙古文，支援局部直排 \\
 \texttt{mongolian\_baiti} & L & \texttt{\string\MOb} & 蒙古文 Baiti 字體，支援直排 \\
 \texttt{manchu} & L & \texttt{\string\MC} & 滿文，支援局部直排 \\
-\texttt{turkic} & L & \texttt{\string\OT} & 古突厥文 \\
-\texttt{uyghur} & L & \texttt{\string\UY} & 回鶻文，支援局部旋轉直排 \\
+\texttt{turkic} & L+R & \texttt{\string\OT} & 古突厥文 \\
+\texttt{uyghur} & L+R & \texttt{\string\UY} & 回鶻文，支援局部旋轉直排 \\
 \texttt{vietnamese\_quocngu} & L & \texttt{\string\VI} & 越南文（國語字） \\
-\texttt{vietnamese\_hannom} & L & \texttt{\string\HN} & 越南文（漢喃文） \\
+\texttt{vietnamese\_hannom} & L+R & \texttt{\string\HN} & 越南文（漢喃文） \\
 \bottomrule
 \end{longtable}
 
@@ -1351,13 +1605,7 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
 
 \section{展示冊}\label{app:showcase}
 
-以下各頁收錄完整的 IMPE 展示冊，呈現不同書寫系統、
-複雜 shaping、由右至左排寫、局部直排、中日韓地區字形，
-以及多種文件功能的組合效果。
-
-\href{\IMPEShowcaseURL}{目前的展示冊}可由專案倉庫取得。
-\href{\IMPETaggedShowcaseURL}{v\IMPEVersion{} 發佈附件}
-提供與本手冊對應的展示冊 PDF。
+本手冊所舉的例子大都很短。若想看看幾種文字放在同一頁裏的效果，可以接着翻閱展示冊，或單獨下載\href{\IMPEShowcaseURL}{展示冊 PDF}。
 
 % 先結束手冊正文頁，再停用宿主頁式；保留展示冊 PDF 自有的頁碼。
 \clearpage
@@ -1367,7 +1615,6 @@ IMPE 版本，以及相關字體資訊。若問題涉及本機或私下提供的
    \includepdf[pages=3-6,landscape=true]{\IMPEShowcaseFile}%
    \includepdf[pages=7-]{\IMPEShowcaseFile}}
   {\PackageError{impe-manual}
-     {缺少必要的程式碼倉庫資源 ../showcase/impe-showcase.pdf}
-     {請從 manual/zh 編譯，或在程式碼倉庫根目錄執行 scripts/build_manual.ps1。}}
-
+     {Required repository resource ../showcase/impe-showcase.pdf is missing}
+     {Compile from manual/zh or run scripts/build_manual.ps1 from the repository root.}}
 \end{document}

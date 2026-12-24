@@ -4,8 +4,8 @@
 % Das Handbuch verwendet bewusst einen globalen Hausstil. Gewöhnliche Dokumente
 % sollten normalerweise das registrierte automatische Verhalten von \UseFont oder den Template-Schlüssel `fonts` verwenden.
 \UseFont{libertinus}
-\UseWriting{[shanggu]chinese}
-\UseFont{sanskrit,arabic}
+\UseFont{shanggu}
+\UseFont{sanskrit,arabic,egyptian,khitan_small,mongolian}
 
 \setmonofont[
   BoldFont=lmmonolt10-bold.otf,
@@ -18,6 +18,37 @@
 \usepackage{metalogo}
 \usepackage{pdfpages}
 \usepackage[ngerman]{babel}
+
+\usepackage{fvextra}
+\newsavebox{\ManualLeft}
+\newsavebox{\ManualRight}
+\newlength{\ManualWidth}
+\newlength{\ManualHeight}
+\newcommand{\ManualPanel}[1]{%
+  \fbox{\vbox to \ManualHeight{\hbox{\usebox{#1}}\vfil}}}
+\newenvironment{ManualPair}
+  {\par\addvspace{.7\baselineskip}%
+   \setlength{\fboxsep}{6pt}\setlength{\fboxrule}{.4pt}%
+   \setlength{\ManualWidth}{\dimexpr.5\linewidth-2\fboxsep-2\fboxrule-5pt\relax}%
+   \begin{lrbox}{\ManualLeft}\begin{minipage}{\ManualWidth}%
+   \small\textbf{Quelltext}\par\smallskip
+   \fvset{fontsize=\footnotesize,breaklines,breakanywhere,breakautoindent=false,
+     breakindent=0pt,breaksymbolleft={},listparameters={\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}}}}
+  {\end{minipage}\end{lrbox}%
+   \setlength{\ManualHeight}{\dimexpr\ht\ManualLeft+\dp\ManualLeft\relax}%
+   \ifdim\dimexpr\ht\ManualRight+\dp\ManualRight\relax>\ManualHeight
+     \setlength{\ManualHeight}{\dimexpr\ht\ManualRight+\dp\ManualRight\relax}%
+   \fi
+   \noindent\ManualPanel{\ManualLeft}\hfill\ManualPanel{\ManualRight}\par
+   \addvspace{.7\baselineskip}}
+\newcommand{\ManualOutput}{%
+  \end{minipage}\end{lrbox}%
+  \begin{lrbox}{\ManualRight}\begin{minipage}{\ManualWidth}%
+  {\small\textbf{Satzbild}\par}\smallskip\noindent\ignorespaces}
+
+\DeclareWriting{mydev}{[tiro]devanagari}
+\DeclareWriting{ms-a}{[tiro]devanagari}
+\usepackage{amsmath}
 
 \newcommand{\IMPEVersionFile}{../../VERSION}
 \newcommand{\IMPEShowcaseFile}{../showcase/impe-showcase.pdf}
@@ -46,16 +77,21 @@
 \maketitle
 
 \begin{center}
-\small Deutsche Übersetzung der englischen Referenzausgabe
+\small Deutsche Übersetzung aus dem traditionellen Chinesisch
 \end{center}
 
 \tableofcontents
 
 \section{Einführung}
 
-IMPE ist ein modulares LuaLaTeX{}-System für
-wiederverwendbare Satzspiegel, Schriftzuordnung,
-mehrsprachigen Satz und zusätzliche Dokumentfunktionen.
+Ist IMPE eine \LaTeX{}-Vorlage? Sagen wir ruhig, eine ganze Sammlung
+davon. Die komplizierte Arbeit wollten wir IMPE überlassen. Nehmen wir
+an, ich vergleiche die Mathematik verschiedener Kulturen des Altertums.
+Meine Quellen sind in Devanagari, auf Arabisch, auf Chinesisch und in
+ägyptischen Hieroglyphen geschrieben. Ein paar Formeln in heutiger
+Notation brauche ich auch noch. Selbst wenn ich die Präambel diesmal
+hinbekomme, soll ich das alles wieder zusammentragen, wenn ich über
+dieselbe Sache einen Vortrag halte? So entstand IMPE.
 
 Bei der Einrichtung unterscheidet IMPE drei Bereiche:
 \emph{Satzspiegel}, \emph{Schriften} und
@@ -80,10 +116,7 @@ IMPE setzt LuaLaTeX voraus. HarfBuzz formt den Unicode-Text mit den gewählten O
 Das Handbuch erläutert die öffentlichen Befehle
 und ihre Verwendung. Weiterführende Angaben
 zu den einzelnen Teilsystemen enthält das
-Verzeichnis \texttt{docs/}. Die englische
-Ausgabe dient als fachliche Referenz;
-die deutsche Fassung verwendet die
-hier üblichen Bezeichnungen.
+Verzeichnis \texttt{docs/}.
 
 Die \href{\IMPEShowcaseURL}{Satzbeispiele im Showcase}
 zeigen verschiedene Schriften, Schreibrichtungen,
@@ -139,7 +172,7 @@ Die Lua-Module laufen direkt in der Satzmaschine. Für Verzeichnisse können wei
 Wählen Sie in LaTeX Workshop für VS Code das Rezept
 \textbf{IMPE LuaLaTeX}. Unter Windows richtet die Installationsoption
 \texttt{-ConfigureVSCode} das Rezept ein und sichert zuvor die vorhandenen
-Einstellungen. Nur dieser optionale Schritt benötigt Python. Bei einer
+Einstellungen. Der Installer verwendet PowerShell. Bei einer
 Bibliografie starten Sie nach dem ersten Lauf Biber und anschließend
 zweimal LuaLaTeX{}. Mit latexmk lässt sich diese Folge automatisieren.
 
@@ -178,6 +211,16 @@ IMPE ist bereit. \LIB{Text mit Libertinus.}
 \end{verbatim}
 
 
+
+Mit \verb|\UseFont{sanskrit}| können wir das Wort für die Hälfte neben den Bruch setzen.
+
+\begin{ManualPair}
+\begin{Verbatim}
+Sanskrit ardha (अर्ध) heißt halb, also $\frac{1}{2}$.
+\end{Verbatim}
+\ManualOutput
+Sanskrit ardha (अर्ध) heißt halb, also $\frac{1}{2}$.
+\end{ManualPair}
 
 \section{Schnellstart}
 
@@ -264,6 +307,8 @@ Die derzeitigen Startervorlagen sind:
 \begin{description}
   \item[\texttt{article\_en/}] Englische Artikelvorlage mit \texttt{impeart}.
   \item[\texttt{article\_zh/}] Chinesische Artikelvorlage mit \texttt{impeart} und \texttt{lang=zh}.
+  \item[\texttt{report\_en/}, \texttt{report\_zh/}] Berichtsvorlagen mit \texttt{impereport}.
+
   \item[\texttt{book\_en/}] Englische Buchvorlage mit \texttt{impebook}.
   \item[\texttt{book\_zh/}] Chinesische Buchvorlage mit \texttt{impebook} und \texttt{lang=zh}.
   \item[\texttt{beamer\_en/}] Englische Präsentationsvorlage mit \texttt{impebeamer}.
@@ -451,12 +496,13 @@ lokalen Schriftbefehle bleiben erhalten.
 
 \subsection{Registrierte Schriftvoreinstellungen}
 
+\begingroup\rightskip=0pt plus 4em
 \verb|\UseFont{id}| lädt eine registrierte Voreinstellung.
 Auch der Schlüssel \texttt{fonts} in \verb|\UseTemplateSet|
 nimmt solche Kennungen entgegen. Ohne zusätzliche Modusangabe
 greift die automatische Registrierung der jeweiligen Familie:
 Sie kann einen lokalen Befehl anlegen, eine globale Schrift
-anmelden oder bestimmten Unicode-Bereichen eine Schrift zuweisen.
+anmelden oder bestimmten Unicode-Bereichen eine Schrift zuweisen.\par\endgroup
 
 \begin{verbatim}
 \UseFont{libertinus}
@@ -559,8 +605,46 @@ Einige westliche Mehrschnittfamilien verwenden
 standardmäßig die vollständige Zuordnung.
 Eine fehlende Glyphe und ein fehlender Schriftschnitt
 sind dabei unterschiedliche Fälle. Die einzelnen
-Optionen stehen in \texttt{docs/USEWRITING-1.0.5.md};
+Optionen stehen in \texttt{docs/USEWRITING-1.0.5-en.md};
 die vollständigen Kennungen enthält der Anhang.
+
+Was geschieht, wenn ich Sanskrit und Hindi in zwei Spalten nebeneinanderstelle? Beide verwenden Devanagari. Woher soll IMPE wissen, welche Spalte welche Sprache enthält?
+
+\begin{ManualPair}
+\begin{Verbatim}
+Sanskrit \SA{जलम्}, Hindi \HI{पानी}.
+\end{Verbatim}
+\ManualOutput
+Sanskrit \SA{जलम्}, Hindi \HI{पानी}.
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Sanskrit \Font{sanskrit}{जलम्}, Hindi \Font{hindi}{पानी}.
+\end{Verbatim}
+\ManualOutput
+Sanskrit \Font{sanskrit}{जलम्}, Hindi \Font{hindi}{पानी}.
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+\Writing{[tiro]devanagari}{संस्कृतम्}
+\end{Verbatim}
+\ManualOutput
+\Writing{[tiro]devanagari}{संस्कृतम्}
+\end{ManualPair}
+
+\verb|\DeclareWriting{mydev}{[tiro]devanagari}|
+
+\begin{ManualPair}
+\begin{Verbatim}
+\Font{mydev}{संस्कृतम्}
+\end{Verbatim}
+\ManualOutput
+\Font{mydev}{संस्कृतम्}
+\end{ManualPair}
+
+
 
 \subsection{Globale Priorität und Glyphenersatz}
 
@@ -593,9 +677,10 @@ Ausdrückliche Schriftauswahlen des Autors haben
 Vorrang. Innerhalb derselben Prioritätsstufe bleibt
 bei konkurrierenden lateinischen Hauptschriften
 normalerweise die zuerst angemeldete maßgeblich.
-Für überschneidende CJK-Bereiche gilt innerhalb
-einer Stufe weiterhin Chinesisch vor Japanisch
-vor Koreanisch.
+Für jeden Unicode-Bereich zählt die Reihenfolge der Angaben in
+\texttt{fonts}, \verb|\UseFont| und \verb|\UseWriting| gemeinsam.
+Eine ausdrücklich gewählte Klassenvorgabe erhält ihren Platz an dieser
+Stelle. Wiederholungen ändern die Reihenfolge nicht.
 
 \begin{verbatim}
 \UseFont{cmu,libertinus}
@@ -607,33 +692,55 @@ Libertinus ersetzt sie nicht automatisch. Dagegen
 kann \verb|\UseFont{cmu}| die bloß implizite
 Libertinus-Vorgabe der Klasse übersteuern.
 
-Der automatische \emph{zeichenweise Glyphenersatz}
-ist auf CJK beschränkt. Über IMPE werden
-Serifen/serifenlos $\times$ normal/fett
-$\times$ aufrecht/kursiv (2$\times$2$\times$2)
-nach verfügbaren Schnitten geprüft. Danach kommen
-weitere registrierte Ressourcen desselben
-Schreibprofils ohne automatischen Wechsel zwischen
-Chinesisch, Japanisch und Koreanisch
-in Betracht. Ausdrückliche Autorenauswahlen stehen
-vor Klassenstandards, und neu angemeldete Ressourcen
-aktualisieren die entsprechenden Ersatzketten.
-Ein nicht auflösbarer Schriftname kann unabhängig
-davon eine Ersatzschrift auslösen; für andere
-Schriftsysteme bleibt die zusammenhängende
-OpenType-Formung maßgeblich.
+Fehlt eine Glyphe, prüft IMPE zuerst die Schnitte der gewählten Ressource
+(mit oder ohne Serifen, normal oder fett, aufrecht oder kursiv), dann
+die übrigen für dieses Zeichen angemeldeten Schriften. Bei ausdrücklich
+gewählten, überlappenden Bereichen kann auch eine andere regionale Schrift
+ein Han-Zeichen ergänzen. Für lokale Befehle gelten weiterhin die regionalen
+Ersatzregeln. Neue Anmeldungen aktualisieren den Zwischenspeicher.
 
 \subsection{Unicode-Bereiche und CJK-Schriften}
 
+\begingroup\rightskip=0pt plus 4em
 Globale Schriftsystembindungen können bestimmte
 Unicode-Bereiche übernehmen; lokale Befehle
 übersteuern diese Zuordnung in ihrem Textargument.
-Für Han, Kana und Hangul nutzt IMPE die
-CJK-Schriftkanäle von IMPE. Gemeinsam verwendete
-Han-Zeichen behalten die CJK-Hauptschrift;
-die japanische oder koreanische Glyphenform lässt
-sich beispielsweise durch \verb|\JP{...}| und
-\verb|\KR{...}| gezielt wählen.
+Auf \verb|\UseTemplateSet{fonts={shanggu}}| folge
+\verb|\UseFont{japanese,korean}|. Shanggu liefert die Han-Zeichen,
+die japanische Schrift die Kana und die koreanische das Hangul.
+Vertauscht man die Zeilen, hat die japanische Schrift auch bei Han
+Vorrang. Zum Vergleich der regionalen Formen dienen
+\SC{骨直令}, \TC{骨直令}, \JP{骨直令} und \KR{骨直令}.\par\endgroup
+
+\begin{ManualPair}
+\begin{Verbatim}
+\SC{骨直令}、\TC{骨直令}、\\
+\JP{骨直令}、\KR{骨直令}
+\end{Verbatim}
+\ManualOutput
+\SC{骨直令}、\TC{骨直令}、\\
+\JP{骨直令}、\KR{骨直令}
+\end{ManualPair}
+
+
+
+Probieren Sie \verb|\textit| an zwei Kapitelüberschriften aus den \emph{Neun Kapiteln der Rechenkunst}. Stellen Sie sich einen Namen aus drei Zeichen vor, bei dem nur das mittlere aus der Reihe tanzt. Deshalb wechseln im Bedarfsfall alle drei zusammen. Für einen japanischen Titel wählen wir die regionalen Formen lokal. Aus 國 wird durch den Schriftwechsel kein 国.
+
+\begin{ManualPair}
+\begin{Verbatim}
+《九章算術》卷一爲\textit{方田}，卷二爲\textit{粟米}。
+\end{Verbatim}
+\ManualOutput
+《九章算術》卷一爲\textit{方田}，卷二爲\textit{粟米}。
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Japanischer Titel: \JP{漢字の研究}.
+\end{Verbatim}
+\ManualOutput
+Japanischer Titel: \JP{漢字の研究}.
+\end{ManualPair}
 
 \subsection{Formung, Umbruch und Schreibrichtung}
 
@@ -647,6 +754,96 @@ Schriften stehen auch Rechts-nach-links-Funktionen
 bereit. Mongolisch, Mandschurisch und Altuigurisch
 besitzen lokale gedrehte senkrechte Satzformen.
 
+Zwischen mongolischen Wörtern steht ein gewöhnliches Leerzeichen. Ältere Texte und das Showcase verwenden U+202F vor abgesetzten Suffixen. Seit Unicode 16.0 dient dazu U+180E. Prüfen Sie vor der Umstellung die Schriftunterstützung.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\MO{ᠮᠣᠩᠭᠣᠯ} / \MOv{ᠮᠣᠩᠭᠣᠯ}
+\end{Verbatim}
+\ManualOutput
+\MO{ᠮᠣᠩᠭᠣᠯ} / \MOv{ᠮᠣᠩᠭᠣᠯ}
+\end{ManualPair}
+
+
+
+Für die Umschrift genügt die lateinische Schrift. Sind die passenden Schriften geladen, erkennt IMPE die meisten Wechsel schon an den Zeichen. Im zweiten Zitat steht der arabische Schlusspunkt innerhalb des Paars RLI/PDI. Bei einzelnen Wörtern, Brüchen und Datumsangaben kommt man oft ganz ohne Richtungszeichen aus. Die Ziffern der Jahreszahl behalten ihre Reihenfolge.
+
+\begin{ManualPair}
+\begin{Verbatim}
+Sanskrit nennt sich संस्कृतम् (saṃskṛtam).
+\end{Verbatim}
+\ManualOutput
+Sanskrit nennt sich संस्कृतम् (saṃskṛtam).
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Sanskrit: „विद्या ददाति विनयं।“
+
+Arabisch: „⁧الكتاب خير جليس، والعلم نور.⁩“
+\end{Verbatim}
+\ManualOutput
+Sanskrit: „विद्या ददाति विनयं।“
+
+Arabisch: „⁧الكتاب خير جليس، والعلم نور.⁩“
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Auf Arabisch heißt die Hälfte نِصْفٌ, etwa $\frac{1}{2}$.
+\end{Verbatim}
+\ManualOutput
+Auf Arabisch heißt die Hälfte نِصْفٌ, etwa $\frac{1}{2}$.
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Im Jahr 2026: فِي عَامِ 2026.
+\end{Verbatim}
+\ManualOutput
+Im Jahr 2026: فِي عَامِ 2026.
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Im Text steht „صدر الكتاب عام 2026 في القاهرة“
+\end{Verbatim}
+\ManualOutput
+Im Text steht „صدر الكتاب عام 2026 في القاهرة“
+\end{ManualPair}
+
+\subsection{Wohin gehört der Punkt?}
+Für ein einzelnes Wort oder eine Jahreszahl braucht man meist keine
+Steuerzeichen. In der ersten Zeile kann UAX \#9 den Punkt (U+002E)
+dem umgebenden Absatz zuordnen. In der zweiten steht unmittelbar nach
+dem Punkt ein RLM (U+200F). In der dritten steht direkt hinter dem
+öffnenden Anführungszeichen ein RLI (U+2067), vor dem schließenden
+ein PDI (U+2069). In beiden Fällen steht der Punkt links.
+
+\begin{ManualPair}
+\begin{Verbatim}
+Auf Arabisch: „الكتاب خير جليس، والعلم نور.“
+\end{Verbatim}
+\ManualOutput
+Auf Arabisch: „الكتاب خير جليس، والعلم نور.“
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Auf Arabisch: „الكتاب خير جليس، والعلم نور.‏“
+\end{Verbatim}
+\ManualOutput
+Auf Arabisch: „الكتاب خير جليس، والعلم نور.‏“
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+Auf Arabisch: „⁧الكتاب خير جليس، والعلم نور.⁩“
+\end{Verbatim}
+\ManualOutput
+Auf Arabisch: „⁧الكتاب خير جليس، والعلم نور.⁩“
+\end{ManualPair}
+
 \subsection{Hieroglyphen, Kitan und Bildzeichen}
 Aktivieren Sie \verb|\UseFont{egyptian,khitan_small}| für die automatische Zuordnung.
 Verwenden Sie \verb|\EG| für linearen Satz, \verb|\IMPEEgyptianText| für
@@ -654,12 +851,67 @@ Hieroglyphengruppen und \verb|\KHS| für Kitan. Verwenden Sie pro Folge eine ein
 Die ursprüngliche Zeichenfolge steht im PDF-Feld ActualText.
 Mit \verb|\UseFeature{glyphs}| und \verb|\IMPEGlyphRegister{Marke}{Pfad}|
 binden Sie SVG-, PNG-, JPEG- oder PDF-Dateien ein.
-\verb|\IMPEGlyphSetup{breakable=true}| erlaubt Umbrüche zwischen Bildzeichen.
+Zwischen Bildzeichen ist ein Umbruch voreingestellt
+(\texttt{breakable=true}). Mit \verb|\IMPEGlyphSetup{breakable=false}|
+in einer Gruppe bleibt ein Paar zusammen. Ein einzelnes Bild bleibt ganz.
+
+Hier ein Satz aus der \emph{Geschichte des Schiffbrüchigen}.
+Zum Austausch dient die Unicode-Infixnotation (erste Zeile). U+13433
+fügt das nächste Zeichen unten links ein, U+13430 ordnet Zeichen
+übereinander an. Mir gefällt die polnische Notation von IMPE in der
+zweiten Zeile besser, weil man sich die Klammern spart (ich hasse Klammern).
+Bleiben Sie innerhalb einer Folge bei einer Schreibweise.
+
+Hier steht der vollständige Ausdruck in der Standardschreibweise. Darunter folgen beide Schreibweisen zum Vergleich.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\LARGE 𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\end{Verbatim}
+\ManualOutput
+\LARGE 𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+\Large
+𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\qquad
+𓐳𓆓𓂧𓐰𓇋𓈖𓌞𓅱𓀀𓇋𓐰𓐰𓈎𓂋𓏛
+\end{Verbatim}
+\ManualOutput
+\Large
+𓆓𓐳𓂧𓇋𓐰𓈖𓌞𓅱𓀀𓇋𓈎𓐰𓂋𓐰𓏛
+\qquad
+𓐳𓆓𓂧𓐰𓇋𓈖𓌞𓅱𓀀𓇋𓐰𓐰𓈎𓂋𓏛
+\end{ManualPair}
+
+Auch im Quelltextfeld werden die Zeichen gruppiert. Die erste Eingabe
+beginnt mit U+13193, U+13433, U+130A7. Die zweite stellt U+13433 voran.
+Ohne Steuerzeichen sieht die ganze Folge so aus.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\LARGE 𓆓𓂧𓇋𓈖𓌞𓅱𓀀𓇋𓈎𓂋𓏛
+\end{Verbatim}
+\ManualOutput
+\LARGE 𓆓𓂧𓇋𓈖𓌞𓅱𓀀𓇋𓈎𓂋𓏛
+\end{ManualPair}
+
+Ein gewöhnliches Leerzeichen trennt die beiden Gruppen der kleinen Kitan-Schrift. Die zweite enthält das Füllzeichen U+16FE4.
+
+\begin{ManualPair}
+\begin{Verbatim}
+𘰺𘱹𘰻 𘮦𖿤𘲲
+\end{Verbatim}
+\ManualOutput
+𘰺𘱹𘰻 𘮦𖿤𘲲
+\end{ManualPair}
 
 \subsection{Weitere Hinweise zu Schriften}
 
-Vertiefende Angaben stehen in \texttt{docs/FONTS.md}
-und \texttt{docs/USEWRITING-1.0.5.md}.
+Vertiefende Angaben stehen in \texttt{docs/FONTS-en.md}
+und \texttt{docs/USEWRITING-1.0.5-en.md}.
 Die Bildbeispiele enthält der Showcase.
 
 \section{Satzspiegel und Zusatzfunktionen}
@@ -728,7 +980,41 @@ Ein Absatz mit lokalem Einzug.
 Für die Seitengestaltung sind die regulären
 \texttt{geometry}-Befehle, für Kolumnentitel
 \texttt{fancyhdr} und für Folien die Beamer-Befehle
-die bevorzugten Werkzeuge. Maße und Beispiele finden Sie in \texttt{docs/LAYOUTS.md}.
+die bevorzugten Werkzeuge. Maße und Beispiele finden Sie in \texttt{docs/LAYOUTS-en.md}.
+
+Beenden Sie den Absatz noch innerhalb der Gruppe, damit der Zeilenabstand für ihn gilt. Im zweiten Beispiel entfällt der Einzug nur bei den beiden Abschriften. Davor und danach beträgt er wieder zwei Geviert.
+
+\begin{ManualPair}
+\begin{Verbatim}
+{\fontsize{11pt}{18pt}\selectfont
+Dieser Absatz hat eine eigene Schriftgröße und einen eigenen Zeilenabstand.\par}
+\end{Verbatim}
+\ManualOutput
+{\fontsize{11pt}{18pt}\selectfont
+Dieser Absatz hat eine eigene Schriftgröße und einen eigenen Zeilenabstand.\par}
+\end{ManualPair}
+
+\begin{ManualPair}
+\begin{Verbatim}
+\setlength{\parindent}{2em}
+\indent Es folgen zwei Abschriften.\par
+\begin{LayoutScope}{text.par-indent=0pt}
+Erste Lesart.
+
+Zweite Lesart.
+\end{LayoutScope}
+Beide sind gut lesbar.
+\end{Verbatim}
+\ManualOutput
+\setlength{\parindent}{2em}
+\indent Es folgen zwei Abschriften.\par
+\begin{LayoutScope}{text.par-indent=0pt}
+Erste Lesart.
+
+Zweite Lesart.
+\end{LayoutScope}
+Beide sind gut lesbar.
+\end{ManualPair}
 
 \subsection{Verfügbare Zusatzfunktionen}
 
@@ -789,6 +1075,22 @@ Literaturangaben verwenden die gewohnten
 Über \verb|\UseCitationStyle| lassen sich
 APA, GB/T 7714, numerische oder
 Autor-Jahr-Zitierweisen einstellen.
+
+Schreiben wir zwei Drittel auf zwei Arten als Summe von Stammbrüchen, so lassen sich die Gleichheitszeichen untereinander setzen.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\begin{align*}
+  \frac{2}{3} &= \frac{1}{2}+\frac{1}{6},\\
+              &= \frac{1}{3}+\frac{1}{4}+\frac{1}{12}.
+\end{align*}
+\end{Verbatim}
+\ManualOutput
+\begin{align*}
+  \frac{2}{3} &= \frac{1}{2}+\frac{1}{6},\\
+              &= \frac{1}{3}+\frac{1}{4}+\frac{1}{12}.
+\end{align*}
+\end{ManualPair}
 
 \subsection{Sachregister mit den ursprünglichen Befehlen}
 
@@ -862,6 +1164,28 @@ Die Metadaten \texttt{logical} und \texttt{description}
 beschreiben das Zeichen; die Option \texttt{trim}
 beschneidet den sichtbaren Ausschnitt.
 
+Da ist unsere Hälfte wieder, diesmal in einer Tabelle.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\begin{tabular}{lll}
+\toprule
+Sanskrit & Arabisch & Bruch \\
+\midrule
+अर्ध & نِصْفٌ & $\frac{1}{2}$ \\
+\bottomrule
+\end{tabular}
+\end{Verbatim}
+\ManualOutput
+\begin{tabular}{lll}
+\toprule
+Sanskrit & Arabisch & Bruch \\
+\midrule
+अर्ध & نِصْفٌ & $\frac{1}{2}$ \\
+\bottomrule
+\end{tabular}
+\end{ManualPair}
+
 \subsection{Kolumnentitel und Verknüpfungen}
 
 \texttt{headers} kann einen verkürzten
@@ -877,7 +1201,29 @@ PDF-Einstellungen. Die Befehle \verb|\label|,
 \verb|\ref|, \verb|\href| und \verb|\url|
 bleiben die reguläre Schnittstelle.
 Weitere Einzelheiten stehen in
-\texttt{docs/FEATURES.md}.
+\texttt{docs/FEATURES-en.md}.
+
+Der sichtbare Text des Links lässt sich unabhängig von der Zieladresse wählen.
+
+\begin{ManualPair}
+\begin{Verbatim}
+\href{https://github.com/KelvinYangBK67/IMPE-LaTeX-System}
+     {IMPE-Projektseite}
+\end{Verbatim}
+\ManualOutput
+\href{https://github.com/KelvinYangBK67/IMPE-LaTeX-System}
+     {IMPE-Projektseite}
+\end{ManualPair}
+
+\subsection{Fragen aus der Praxis}
+Ist die Klasse verschwunden? Prüfen Sie mit \verb|kpsewhich impeart.cls|,
+ob Editor und Befehlszeile dieselbe Installation benutzen. Erst ein neues
+Zitat kann das Laden einer Schrift auslösen. Prüfen Sie Dateinamen und
+Wurzelverzeichnis. Bei \texttt{Glyph fallback} steht die ursprüngliche
+Zuordnung in Klammern, die Ersatzschrift in der Zeile mit \texttt{Using}.
+Keine Warnung? Auch ein vorhandenes Zeichen kann eine andere regionale
+Form haben als die Vorlage. Findet nur latexmk die Datei nicht, prüfen
+Sie Arbeitsverzeichnis und Zeichenkodierung der Befehlszeile.
 
 \section{Kompatibilität und Migration}\label{sec:compatibility}
 Stellen Sie den Editor auf LuaLaTeX{} um und beginnen Sie mit einem
@@ -891,7 +1237,7 @@ und Abbildungen die oben gezeigten Umgebungen und für Registereinträge
 LuaLaTeX{} setzt ägyptische Hieroglyphen und die kleine Khitan-Schrift
 direkt. Entfernen Sie den externen XSR-Aufruf und verwenden Sie
 \verb|\KHS| im Absatz. Prüfen Sie Umbruch, Seitenzahlen und den aus der
-PDF-Datei kopierten Text. Eine Übersicht bietet \texttt{docs/MIGRATING.md}.
+PDF-Datei kopierten Text. Eine Übersicht bietet \texttt{docs/MIGRATING-en.md}.
 
 \section{Paketstruktur und Erweiterungspunkte}
 
@@ -949,12 +1295,24 @@ Schriftsysteme sollten gewöhnliches OpenType-Schriftformung und Katalogmetadate
 verwenden. Spezialisierte Module dienen Schriftsystemen oder
 Rendering-Strategien mit Verhalten über den generischen Kern hinaus.
 
+Für zwei Handschriften legen wir mit \verb|\DeclareWriting{ms-a}{[tiro]devanagari}| in der Präambel einen Namen fest. Erst bei der Wiederholung der Lesart von A rufen wir diese Einstellung ab.
+
+\begin{ManualPair}
+\begin{Verbatim}
+A hat धर्मः, B hat धर्मम्.\par
+Lesart A: \Font{ms-a}{धर्मः}.
+\end{Verbatim}
+\ManualOutput
+A hat धर्मः, B hat धर्मम्.\par
+Lesart A: \Font{ms-a}{धर्मः}.
+\end{ManualPair}
+
 \subsection{IMPE erweitern}
 
 Entwickler, die das System erweitern möchten, beginnen mit den detaillierten
-Registrierungsschnittstellen in \texttt{docs/SYSTEM.md} und konsultieren
-anschließend das relevante Subsystemdokument: \texttt{docs/FONTS.md},
-\texttt{docs/LAYOUTS.md} oder \texttt{docs/FEATURES.md}.
+Registrierungsschnittstellen in \texttt{docs/SYSTEM-en.md} und konsultieren
+anschließend das relevante Subsystemdokument: \texttt{docs/FONTS-en.md},
+\texttt{docs/LAYOUTS-en.md} oder \texttt{docs/FEATURES-en.md}.
 
 Die allgemeine Regel ist einfach: Eine Registrierung ist einem neuen Mechanismus
 vorzuziehen, und bei tatsächlich außergewöhnlichem Verhalten ist ein
@@ -967,18 +1325,18 @@ Repository enthält detailliertere technische Dokumentation für Benutzer, die
 eine vollständige Referenz benötigen oder das System erweitern möchten.
 
 \begin{description}
-  \item[\texttt{docs/SYSTEM.md}] Architektur, öffentliche Einstiegsschichten,
+  \item[\texttt{docs/SYSTEM-en.md}] Architektur, öffentliche Einstiegsschichten,
     Vorlageneinstellungen, Veröffentlichungsmodell und Erweiterungsgrenzen.
-  \item[\texttt{docs/FONTS.md}] Familienregistrierung, lokale und globale Modi,
+  \item[\texttt{docs/FONTS-en.md}] Familienregistrierung, lokale und globale Modi,
     Zuordnung, Ersatz, Schriftformung, Schreibverhalten, vertikale Unterstützung und
     externe Darstellung.
-  \item[\texttt{docs/LAYOUTS.md}] öffentliche Layout-Voreinstellungen,
+  \item[\texttt{docs/LAYOUTS-en.md}] öffentliche Layout-Voreinstellungen,
     Kompatibilitätsziele und das Komponentenmodell, aus dem Voreinstellungen
     aufgebaut werden.
-  \item[\texttt{docs/FEATURES.md}] öffentliche Funktionskennungen sowie Befehle,
+  \item[\texttt{docs/FEATURES-en.md}] öffentliche Funktionskennungen sowie Befehle,
     Umgebungen, Paket-Stacks und Kompilierungsanforderungen der einzelnen
     Module.
-  \item[\texttt{CHANGELOG.md}] Änderungen in veröffentlichten Versionen.
+  \item[\texttt{CHANGELOG-en.md}] Änderungen in veröffentlichten Versionen.
   \item[Showcase] der vollständige visuelle Showcase ist im
     \href{\IMPEShowcaseURL}{Projekt-Repository} verfügbar.
 \end{description}
@@ -1003,9 +1361,7 @@ Schriftinformationen anzugeben. Berichte zu einer lokalen oder privat
 bereitgestellten Schrift sollten, soweit möglich, außerdem zwischen einem
 Problem der Glyphenabdeckung und einem IMPE-Zuordnung-Problem unterscheiden.
 
-Das englische Handbuch dient als fachliche Referenz. Die deutsche
-Fassung verwendet die in der deutschsprachigen Satztechnik üblichen
-Bezeichnungen; Befehle und ihre Funktionsweise entsprechen der Referenzausgabe.
+Alle Übersetzungen gehen unmittelbar auf das chinesische Original in Langzeichen zurück.
 
 \appendix
 
@@ -1119,7 +1475,7 @@ stehen in den Tabellen weiter unten.
 \texttt{en\_book}, \texttt{zh\_book} & Bücher im ISO-B5-Format. \\
 \texttt{beamer}, \texttt{beamer\_zh} & Madrid, Folienformat 4:3. \\
 \texttt{beamer\_clean}, \texttt{beamer\_clean\_zh} & Wahlweise schlichte Foliengestaltung. \\
-\texttt{\string\LayoutSetup}, \texttt{\string\LayoutSet} & Registrierte Satzspiegelwerte festlegen. \\
+\texttt{\string\LayoutSetup}, \texttt{\string\LayoutSet} & In der Präambel eine Liste von Schlüsselwertpaaren bzw. Schlüssel und Wert als zwei Argumente angeben. \\
 \texttt{LayoutScope} & Absatzbezogene Einstellungen. \\
 \texttt{\string\HeaderStyle}, \texttt{\string\HeaderTitle} & Form und festen Text von Kolumnentiteln einstellen. \\
 \bottomrule
@@ -1152,6 +1508,17 @@ verwendet.
 \bottomrule
 \end{longtable}
 
+Nach \verb|\UseFeature{glyphs}| registrieren Sie die Abbildung vor dem ersten Gebrauch im Text.
+\begin{verbatim}
+\IMPEGlyphRegister[logical={A},description={rubbing}]
+  {a}{a.png}
+\IMPEGlyph[scale=1.2,raise=1pt]{a}
+\end{verbatim}
+\begingroup\raggedright
+Mit \verb|\IMPEGlyphLogical{a}| und \verb|\IMPEGlyphDescription{a}| lesen Sie Text und Beschreibung aus. Zwischen zwei Bildzeichen darf die Zeile normalerweise umbrechen. Setzen Sie \verb|\IMPEGlyphSetup{breakable=false}| mit den Zeichen in eine Gruppe, damit sie zusammenbleiben. Danach gilt wieder die vorige Einstellung.\par
+\endgroup
+
+
 Schriften für ägyptische Hieroglyphen und die
 kleine Kitan-Schrift aktiviert man über
 \verb|\UseFont{egyptian}| beziehungsweise
@@ -1163,7 +1530,7 @@ Die folgenden 59 Familienkennungen werden von
 \verb|\UseFont| erkannt. Der Eintrag unter
 \textbf{Auto} beschreibt die Wirkung
 bei ausgelassener Modusangabe:
-\texttt{G} steht für globale Anmeldung,
+\texttt{G} steht für globale Anmeldung, \texttt{G+R} für eine globale CJK-Schrift mit Bereichszuordnung,
 \texttt{L} für lokale Befehle,
 \texttt{L+G} für beides und
 \texttt{L+R} für lokale Befehle mit
@@ -1188,58 +1555,58 @@ und Anmeldereihenfolge ab.
 \texttt{charis} & L+G & \texttt{\string\CHA} & Charis SIL \\
 \texttt{libertinus} & L+G & \texttt{\string\LIB} & Libertinus Serif, Sans und Mono \\
 \texttt{mlmodern} & L & \texttt{\string\MLM} & Lokale Schrift MLModern \\
-\texttt{anatolian} & L & \texttt{\string\CA} & Karische Schrift \\
-\texttt{coptic} & L & \texttt{\string\CO} & Koptische Schrift \\
-\texttt{bopomofo} & L & \texttt{\string\ZY} & Zhuyin-Lautzeichen \\
-\texttt{cuneiform} & L & \texttt{\string\CU} & Keilschrift \\
-\texttt{glagolitic} & L & \texttt{\string\GL} & Glagolitische Schrift \\
-\texttt{italic} & L & \texttt{\string\OI} & Altitalische Schrift \\
-\texttt{hungarian} & L & \texttt{\string\OH} & Altungarische Schrift \\
-\texttt{runic} & L & \texttt{\string\RU} & Runenschrift \\
-\texttt{armenian} & L & \texttt{\string\HY} & Armenische Schrift \\
-\texttt{georgian} & L & \texttt{\string\KA} & Georgische Schrift \\
+\texttt{anatolian} & L+R & \texttt{\string\CA} & Karische Schrift \\
+\texttt{coptic} & L+R & \texttt{\string\CO} & Koptische Schrift \\
+\texttt{bopomofo} & L+R & \texttt{\string\ZY} & Zhuyin-Lautzeichen \\
+\texttt{cuneiform} & L+R & \texttt{\string\CU} & Keilschrift \\
+\texttt{glagolitic} & L+R & \texttt{\string\GL} & Glagolitische Schrift \\
+\texttt{italic} & L+R & \texttt{\string\OI} & Altitalische Schrift \\
+\texttt{hungarian} & L+R & \texttt{\string\OH} & Altungarische Schrift \\
+\texttt{runic} & L+R & \texttt{\string\RU} & Runenschrift \\
+\texttt{armenian} & L+R & \texttt{\string\HY} & Armenische Schrift \\
+\texttt{georgian} & L+R & \texttt{\string\KA} & Georgische Schrift \\
 \texttt{hindi} & L+R & \texttt{\string\HI} & Devanagari mit Hindi-Zeilenumbruch \\
 \texttt{sanskrit} & L+R & \texttt{\string\SA} & Devanagari mit Sanskrit-Zeilenumbruch \\
-\texttt{devanagari} & L & \texttt{\string\DEV} & Allgemeines Devanagari \\
-\texttt{tamil} & L & \texttt{\string\TA} & Tamilische Schrift \\
-\texttt{brahmi} & L & \texttt{\string\BR} & Brahmi-Schrift \\
+\texttt{devanagari} & L+R & \texttt{\string\DEV} & Allgemeines Devanagari \\
+\texttt{tamil} & L+R & \texttt{\string\TA} & Tamilische Schrift \\
+\texttt{brahmi} & L+R & \texttt{\string\BR} & Brahmi-Schrift \\
 \texttt{tibetan} & L+R & \texttt{\string\TI} & Tibetisch mit Tsheg-Umbruch \\
-\texttt{segoe} & L & \texttt{\string\SEG} & Segoe UI Historic \\
-\texttt{thai} & L & \texttt{\string\TH} & Thailändische Schrift \\
-\texttt{arabic} & L & \texttt{\string\AR} & Arabisch mit verschiedenen Schriftschnitten \\
-\texttt{urdu} & L & \texttt{\string\UR} & Urdu in Nastaliq \\
-\texttt{aramaic} & L & \texttt{\string\IA} & Reichsaramäische Schrift \\
-\texttt{nabataean} & L & \texttt{\string\NB} & Nabatäische Schrift \\
-\texttt{hebrew} & L & \texttt{\string\HE} & Hebräische Schrift \\
-\texttt{syriac} & L & \texttt{\string\SY} & Syrische Schrift \\
+\texttt{segoe} & L+R & \texttt{\string\SEG} & Segoe UI Historic \\
+\texttt{thai} & L+R & --- & \texttt{\string\Font\{thai\}}ländische Schrift \\
+\texttt{arabic} & L+R & \texttt{\string\AR} & Arabisch mit verschiedenen Schriftschnitten \\
+\texttt{urdu} & L+R & \texttt{\string\UR} & Urdu in Nastaliq \\
+\texttt{aramaic} & L+R & \texttt{\string\IA} & Reichsaramäische Schrift \\
+\texttt{nabataean} & L+R & \texttt{\string\NB} & Nabatäische Schrift \\
+\texttt{hebrew} & L+R & \texttt{\string\HE} & Hebräische Schrift \\
+\texttt{syriac} & L+R & \texttt{\string\SY} & Syrische Schrift \\
 \texttt{syriac\_eastern} & L+R & \texttt{\string\SYE} & Ostsyrische Schrift mit Bereichszuordnung \\
-\texttt{kharosthi} & L & \texttt{\string\KH} & Kharoshthi-Schrift \\
+\texttt{kharosthi} & L+R & \texttt{\string\KH} & Kharoshthi-Schrift \\
 \texttt{egyptian} & L & \texttt{\string\EG} & Ägyptische Hieroglyphen über Lua \\
 \texttt{khitan\_small} & L & \texttt{\string\KHS} & Kleine Kitan-Schrift mit Lua-Stapelung \\
 \texttt{pahlavi\_parthian} & L+R & \texttt{\string\PAR} & Inschriftenparthisch \\
 \texttt{pahlavi\_inscriptional} & L+R & \texttt{\string\PAH} & Inschriftenpahlavi \\
 \texttt{pahlavi\_psalter} & L & \texttt{\string\PSP} & Psalterpahlavi \\
-\texttt{avestan} & L & \texttt{\string\AV} & Avestische Schrift \\
-\texttt{manichaean} & L & \texttt{\string\MA} & Manichäische Schrift \\
-\texttt{phoenician} & L & \texttt{\string\PH} & Phönizische Schrift \\
-\texttt{samaritan} & L & \texttt{\string\SM} & Samaritanische Schrift \\
-\texttt{sogdian} & L & \texttt{\string\SG} & Sogdische Schrift \\
+\texttt{avestan} & L+R & \texttt{\string\AV} & Avestische Schrift \\
+\texttt{manichaean} & L+R & \texttt{\string\MA} & Manichäische Schrift \\
+\texttt{phoenician} & L+R & \texttt{\string\PH} & Phönizische Schrift \\
+\texttt{samaritan} & L+R & \texttt{\string\SM} & Samaritanische Schrift \\
+\texttt{sogdian} & L+R & \texttt{\string\SG} & Sogdische Schrift \\
 \texttt{sogdian\_old} & L+R & \texttt{\string\SGO} & Altsogdische Schrift mit Bereichszuordnung \\
 \texttt{chinese\_simplified} & L+R & \texttt{\string\SC} & Vereinfachte chinesische Schrift \\
 \texttt{chinese\_traditional} & L+R & \texttt{\string\TC} & Traditionelle chinesische Schrift \\
 \texttt{japanese} & L+R & \texttt{\string\JP} & Japanische Schrift und Kana \\
 \texttt{wenjin} & L+R & \texttt{\string\WJ} & WenJin Mincho mit CJK-Glyphenersatz \\
-\texttt{shanggu} & G & --- & Globale CJK-Schrift Shanggu \\
-\texttt{sim} & G & --- & Globale Systemschrift für vereinfachtes Chinesisch \\
+\texttt{shanggu} & G+R & --- & Globale CJK-Schrift Shanggu \\
+\texttt{sim} & G+R & --- & Globale Systemschrift für vereinfachtes Chinesisch \\
 \texttt{korean} & L+R & \texttt{\string\KR} & Koreanische Schrift und Hangul \\
 \texttt{tangut} & L+R & \texttt{\string\TG} & Tangutische Schrift mit CJK-Zuordnung \\
-\texttt{mongolian} & L & \texttt{\string\MO} & Mongolisch mit lokaler Senkrechtschrift \\
+\texttt{mongolian} & L+R & \texttt{\string\MO} & Mongolisch mit lokaler Senkrechtschrift \\
 \texttt{mongolian\_baiti} & L & \texttt{\string\MOb} & Mongolisch Baiti, senkrecht \\
 \texttt{manchu} & L & \texttt{\string\MC} & Mandschurisch, senkrecht \\
-\texttt{turkic} & L & \texttt{\string\OT} & Alttürkische Schrift \\
-\texttt{uyghur} & L & \texttt{\string\UY} & Altuigurische Schrift mit Drehung \\
+\texttt{turkic} & L+R & \texttt{\string\OT} & Alttürkische Schrift \\
+\texttt{uyghur} & L+R & \texttt{\string\UY} & Altuigurische Schrift mit Drehung \\
 \texttt{vietnamese\_quocngu} & L & \texttt{\string\VI} & Vietnamesisch in lateinischer Schrift \\
-\texttt{vietnamese\_hannom} & L & \texttt{\string\HN} & Vietnamesische Han-Nom-Schrift \\
+\texttt{vietnamese\_hannom} & L+R & \texttt{\string\HN} & Vietnamesische Han-Nom-Schrift \\
 \bottomrule
 \end{longtable}
 
@@ -1530,14 +1897,15 @@ sowie \verb|\KHS| für Kitan.
 
 \subsection{Erweiterungsschnittstellen}
 
+\begingroup\rightskip=0pt plus 4em
 Für die Registrierung eigener Schriften,
 Satzspiegel und Funktionen stehen
 \verb|\FontRegisterFamily|,
 \verb|\LayoutPresetRegister| und
 \verb|\LayoutPresetDeclare| zur Verfügung.
 Weitere Angaben bieten
-\texttt{docs/FONTS.md}, \texttt{docs/LAYOUTS.md},
-\texttt{docs/SYSTEM.md} und \texttt{docs/EXTENDING.md}.
+\texttt{docs/FONTS-en.md}, \texttt{docs/LAYOUTS-en.md},
+\texttt{docs/SYSTEM-en.md} und \texttt{docs/EXTENDING-en.md}.\par\endgroup
 
 \section{Showcase}\label{app:showcase}
 
