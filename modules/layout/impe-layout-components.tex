@@ -77,6 +77,38 @@
 % enumitem evaluates the default after LaTeX enters the new list depth.
 \newcommand{\IMPEInternalListLabelIndent}{\ifnum\@listdepth>\@ne 0pt\else 2em\fi}
 
+% Capture the body indent before lists, minipages or \ttfamily change it.
+% Native verbatim resets both skips inside \@verbatim. Adjust them after
+% that setup, before the scanner reads any literal input, in the env group.
+\dim_new:N \g__layout_zh_code_indent_dim
+\cs_new_eq:NN \__layout_kernel_verbatim: \@verbatim
+\cs_new_protected:Npn \__layout_zh_verbatim:
+  {
+    \cs_if_eq:NNT \@verbatim \__layout_kernel_verbatim:
+      {
+        \cs_set_protected:Npn \@verbatim
+          {
+            \__layout_kernel_verbatim:
+            \rightskip=\dimexpr\hsize-\linewidth-\@totalleftmargin\relax
+            \advance\leftskip by \g__layout_zh_code_indent_dim
+            \advance\linewidth by -\g__layout_zh_code_indent_dim
+          }
+      }
+  }
+\cs_if_exist:NT \IMPEClassLang
+  {
+    \cs_if_eq:NNT \IMPEClassLang \IMPEZhTag
+      {
+        \cs_if_eq:NNF \IMPEClassBase \IMPEClassBeamerTag
+          {
+            \AddToHook{begindocument/end}
+              { \dim_gset_eq:NN \g__layout_zh_code_indent_dim \parindent }
+            \AddToHook{env/verbatim/begin}{\__layout_zh_verbatim:}
+            \AddToHook{env/verbatim*/begin}{\__layout_zh_verbatim:}
+          }
+      }
+  }
+
 \makeatother
 
 \cs_new_protected:cpn { __layout_component_page_a4_1in: }
