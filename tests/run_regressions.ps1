@@ -181,6 +181,9 @@ if ($PublicFonts) {
             if ($familyId -in @("hindi", "sanskrit")) { $familyFontSource = $examples["sanskrit"] }
             if ($familyId -eq "hebrew") { $familyFontSource = (& $kpsewhich.Source "LibertinusSerif-Regular.otf").Trim() }
             if ($familyId -eq "arabic") { $familyFontSource = $examples["arabic"] }
+            if ($familyId -in @("egyptian", "khitan_small")) {
+                $familyFontSource = $examples[$familyId]
+            }
             foreach ($fontName in $fontNames) {
                 if ($familyId -eq "cmu") { $familyFontSource = (& $kpsewhich.Source $fontName).Trim() }
                 Copy-Item -LiteralPath $familyFontSource -Destination (Join-Path $targetDir $fontName) -Force
