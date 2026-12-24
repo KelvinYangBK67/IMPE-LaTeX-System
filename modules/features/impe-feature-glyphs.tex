@@ -23,6 +23,7 @@
 \cs_new_protected:Npn \__impe_register:nn #1#2
   { \directlua{impe.assets.register("\luaescapestring{#1}","\luaescapestring{#2}")} }
 \bool_new:N \l__impe_breakable_bool
+\bool_set_true:N \l__impe_breakable_bool
 \keys_define:nn {impe/glyph/setup}
   {breakable .bool_set:N = \l__impe_breakable_bool}
 \cs_new_protected:Npn \__impe_setup:n #1

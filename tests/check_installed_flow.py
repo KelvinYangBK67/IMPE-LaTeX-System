@@ -22,12 +22,15 @@ def check(project, engine):
     image = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 16, 16), False)
     image.clear_with(0)
     image.save(str(project / "tile.png"))
+    image.save(str(project / "tile.jpg"))
+    with pymupdf.open() as tile:
+        tile.new_page(width=16, height=16).insert_image((0, 0, 16, 16), pixmap=image)
+        tile.save(project / "tile.pdf")
     (project / (stem + ".tex")).write_text(r"""
 \documentclass{impeart}
 \UseWriting{[file={字體 1.otf}]chinese}
 \UseFeature{glyphs}
 \IMPEGlyphRegister{tile}{tile.png}
-\IMPEGlyphSetup{breakable=true}
 \begin{document}
 \include{chapters/page}
 \end{document}
@@ -41,7 +44,8 @@ A「\IMPEGlyph[圖 例.svg]{一}」、「\IMPEGlyph[圖 例.svg]{八}」。\par
 \sign\sign\sign\sign\par
 {\IMPEGlyphSetup{breakable=false}\sign\sign\sign\sign\par}
 \sign\sign\IMPEGlyph[breakable=false,scale=1.1,raise=1pt,trim={.05em 0pt .05em 0pt}]{一}\par
-\IMPEGlyph{tile}\IMPEGlyph{tile}\IMPEGlyph{tile}\IMPEGlyph{tile}\par
+\IMPEGlyphSetup{breakable=true}
+\IMPEGlyph{tile}\IMPEGlyph{tile}\IMPEGlyph[tile.jpg]{jpg}\IMPEGlyph[tile.pdf]{pdf}\par
 """, encoding="utf-8")
     fixture = (Path(__file__).parent / "fixtures/xsr-square.svg").read_text(encoding="utf-8")
     previous = None
