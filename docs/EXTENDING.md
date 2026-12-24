@@ -1,67 +1,57 @@
-# Extending IMPE
+# 擴充 IMPE
 
-[繁體中文](EXTENDING-zh.md)
+[English](EXTENDING.md)
 
-Extend fonts, layouts and features through the catalog and namespaced modules.
-Use `core/` for mechanisms shared across multiple families or scripts.
+字體、版面與功能應優先透過 catalog 及命名明確的 module 擴充。
+跨多個字族或文字系統共用的機制則實作於 `core/`。
 
-## Adding an Ordinary Font Family
+## 新增一般字族
 
-Add a `\FontRegisterFamily{...}` entry to
-`catalog/impe-fonts-catalog.tex`. Define an `id`, and the needed
-`local` and/or `global` metadata. Reuse existing fields such as `script`,
-`language`, `features`, `unicodeblocks`, `inlinebehavior`, and `layout`. Font files
-under the optional local library are addressed through `\CatalogFontRoot`.
+在 `catalog/impe-fonts-catalog.tex` 加入 `\FontRegisterFamily{...}`，設定
+`id` 與所需的 `local`／`global` metadata。優先使用既有的
+`script`、`language`、`features`、`unicodeblocks`、`inlinebehavior` 與 `layout`
+欄位。選用本地字體庫中的檔案應透過 `\CatalogFontRoot` 定位。
 
-Store face names, roots and style metadata during registration. Check that
-an unused preset leaves the font count unchanged. Exercise first selection,
-a style switch and repeated use, then check strict and soft diagnostics with
-a missing file. See `tests/lazy-fonts.tex` and `tests/check_installed_flow.py`.
+註冊階段只保存字體名稱、路徑和樣式資料。測試時先確認純西文文件不會載入新增的字體，
+再實際使用新文字、切換樣式並重複選用。為嚴格模式與允許備援的字族各驗證一次缺失檔案診斷。
+見 `tests/lazy-fonts.tex` 與 `tests/check_installed_flow.py`。
 
-When a face serves several scripts, register the font resource separately
-from its Unicode Writing Profile. Use `\UseWriting`, `\DeclareWriting`,
-`\Font` and `\Writing` to check bindings. Existing `\UseFont` presets and
-family shortcuts retain their behavior. The implementation lives in
-`core/fonts/impe-fonts-usewriting.tex` and its style/fallback modules.
-See [Writing API](USEWRITING-1.0.5.md).
+同一字體若用於多種文字，應將字體資源與 Unicode 書寫系統設定檔
+分開註冊，並使用 `\UseWriting`、`\DeclareWriting`、`\Font`、
+`\Writing` 檢查綁定。既有 `\UseFont` preset 與專用局部命令仍照常使用。
+實作位於 `core/fonts/impe-fonts-usewriting.tex` 及其樣式／備援模組。
+詳見 [Writing API](USEWRITING-1.0.5.md)。
 
-## Adding Script-Specific Behavior
+## 新增特定文字行為
 
-First use catalog metadata and the range declarations in
-`catalog/fonts/impe-font-range-profiles.tex`. Add a namespaced
-`modules/fonts/impe-font-<name>.tex` module through `specialmodule` for
-behavior requiring a dedicated builder or command. Keep generic routing rules
-in the core routing layer.
+先使用 catalog metadata 以及
+`catalog/fonts/impe-font-range-profiles.tex` 的 range 宣告。需要專用 builder
+或命令時，透過 `specialmodule` 加入帶 namespace 的
+`modules/fonts/impe-font-<name>.tex`。通用路由規則歸於 core。
 
-## Adding a Layout
+## 新增版面
 
-Implement reusable internal components in
-`modules/layout/impe-layout-components.tex`, then register the public preset
-with `\LayoutPresetRegister{...}` in `catalog/impe-layouts-catalog.tex`.
-Specify its `targets` and the applicable `page`, `text`, `head`, `book`, or
-`slides` components. Document the public id in both layout references and test
-it with each declared class target.
+在 `modules/layout/impe-layout-components.tex` 實作可重用的內部 component，
+再於 `catalog/impe-layouts-catalog.tex` 使用 `\LayoutPresetRegister{...}`
+註冊公開 preset。設定 `targets` 及適用的 `page`、`text`、`head`、`book` 或
+`slides` component。兩種語言的版面參考文件都要記錄公開 id，並對每個宣告的 class
+target 進行測試。
 
-## Adding a Feature
+## 新增功能
 
-Place the implementation in a namespaced
-`modules/features/impe-feature-<id>.tex` file and map the public id with
-`\FeatureCatalogEntry{id}{file}` in `catalog/impe-features-catalog.tex`.
-Aliases may map to the same module when they are intentional public names.
-Document the interface in both feature references and test loading through
-`\UseFeature`.
+將實作放在帶 namespace 的 `modules/features/impe-feature-<id>.tex`，並於
+`catalog/impe-features-catalog.tex` 使用 `\FeatureCatalogEntry{id}{file}`
+映射公開 id。若 alias 是刻意提供的公開名稱，可映射到同一 module。兩種語言的功能
+參考文件都要記錄介面，並測試透過 `\UseFeature` 載入。
 
-## When a Core Change Is Appropriate
+## 何時適合修改 Core
 
-Change `core/` for reusable mechanisms shared across families or scripts.
-Express values of `script`, `language`, `features`, `unicodeblocks`,
-`inlinebehavior`/layout metadata, and `specialmodule` through the catalog or a
-specialized module. Add focused regression coverage for new generic mechanisms.
+跨字體或文字系統共用的新機制應放入 `core/`。
+`script`、`language`、`features`、`unicodeblocks`、`inlinebehavior`/layout metadata
+或 `specialmodule` 的值由 catalog 或特殊模組表達。新通用機制可採用範圍
+明確的 core 改動，並須加入回歸覆蓋。
 
-## Tests and Documentation
+## 測試與文件
 
-An extension should include a minimal regression when its behavior needs
-long-term protection, matching English and Traditional Chinese reference
-updates, and any required manual or showcase change. Use public fixtures for
-portable regression checks and the [approved font inventory](RELEASE.md)
-for release verification.
+若擴充行為需要長期保護，應加入最小回歸測試，並同步更新英文與繁體中文參考文件，
+以及必要的手冊或 showcase。公開字體可用於跨平台回歸測試，發行包則依[核准字體清單](RELEASE.md)驗證。

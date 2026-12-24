@@ -1,42 +1,34 @@
-# Fonts
+# 字體
 
-[繁體中文](FONTS-zh.md)
+[English](FONTS.md)
 
-The four classes use Libertinus for Latin text. Chinese mode adds Shanggu
-with LXGW WenKai TC emphasis and WenJin fallback. Math settings are unchanged. Put `\UseFont{cmu}`
-before other global choices to restore 1.1.5 Latin text. Full bundles the
-defaults. For Core install TeX Live libertinus-fonts and, for Chinese,
-put Shanggu and [WenKai TC Regular and Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530)
-in shanggu/ and [WenJin Mincho TTF P0/P2/P3](https://github.com/takushun-wu/WenJinMincho/releases/tag/v2.010)
-in wenjin/ under the font root. Missing Han characters are reported after
-Shanggu and WenJin. A gap in Kai coverage switches the Chinese italic span
-to 95% upright, preserving Shanggu bold. Alternatively select
-another Chinese family. Use LuaLaTeX or latexmk -lualatex in the editor.
+四個類別的西文文字預設使用 Libertinus，中文模式另用尙古，斜體使用霞鶩文楷 TC。
+數學字體配置不變。要恢復 1.1.5 的西文字體，請先宣告 `\UseFont{cmu}`。
+Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文文件另需
+在字體根目錄的 shanggu/ 安裝尙古與[文楷 TC Regular 和 Medium](https://github.com/lxgw/LxgwWenkaiTC/releases/tag/v1.530)，
+在 wenjin/ 安裝[文津 TTF P0、P2、P3](https://github.com/takushun-wu/WenJinMincho/releases/tag/v2.010)，或選用其他中文字體。
+尙古和文津都無法覆蓋時會提示缺字。文楷缺字時，同段同一斜體範圍的中文改用 95% 正體，保留尙古粗體。
+請在編輯器選擇 LuaLaTeX 或 latexmk -lualatex。
 
 [ADR 001](migration/ADR-001-default-fonts.md)
 
-## When fonts load
+## 字體何時載入
 
-`\DeclareWriting` stores a configuration. A shared preamble can activate
-`\UseFont{egyptian,khitan_small}` without loading either font for a Latin
-chapter. On a matching character the router resolves the file and reuses
-instances by source, shaping request and size. Local commands build each
-requested family on first selection. fontspec may inspect all shapes of that
-family. Main Latin and math defaults can require earlier setup.
+`\DeclareWriting` 保存設定。`\UseFont{egyptian,khitan_small}` 可放在共用導言區。
+純西文正文不會因此載入這兩種文字的字體。第一次排到對應字符時，Lua 路由器才查找檔案並按字號和塑形設定建立實例。
+局部命令第一次選用各字族時交給 fontspec 處理，後者可能同時檢查該族的粗斜體等樣式。
+西文主字體和需要在導言區設定的數學字體仍會提早準備。
 
-A missing explicit `file=` or `font=` resource or a required stack font
-raises an error when needed. Ordinary families with `fallbackmode=soft`
-warn and use a substitute. When the file exists but lacks a character,
-the CJK coverage policy below applies.
+缺少檔案和字體缺字是兩種情況。明確指定的 `file=` 或 `font=` 及堆疊排版必要的字體在使用時找不到會報錯。
+`fallbackmode=soft` 的一般字族會警告並採用可用的替代字體。已載入的字體若缺少某個漢字，則依下述字形順序查找。
 
-## Writing Profiles and Font Resources
+## 書寫系統設定檔與字體資源
 
-The recommended simple interface is still \UseFont{preset} (including all
-historical IDs). The advanced interface separates a **Unicode Writing Profile**
-(script-specific routing and renderer behavior) from a **font resource/pack**
-(the actual typefaces and available faces). A font-pack override does not
-change the Writing Profile. The release provides 69 curated profiles,
-85 resource aliases, and all 59 original preset IDs.
+簡單選擇既有 preset 仍推薦 \UseFont{preset}（包含全部舊版 ID）。
+進階介面將 **Unicode 書寫系統設定檔**（文字路由及 Renderer 行為）與
+**Font resource/pack**（字體文件及已存在的字體面）分離。
+改用其他字體包不改變書寫系統設定檔。本版有 69 個人工維護的書寫系統設定檔、
+85 個資源別名及原有 59 個家族 preset。
 
 ```tex
 \UseWriting{[shanggu]chinese}
@@ -47,127 +39,118 @@ change the Writing Profile. The release provides 69 curated profiles,
 \end{document}
 ```
 
-\UseWriting{[pack,options]profile} activates a global writing/font binding;
-\DeclareWriting{name}{config} only saves the configuration. \Font{name}[overrides]{text}
-and \Writing{config}{text} force one local font/renderer throughout the supplied
-text and need no earlier \UseWriting or \UseFont call.
-Use \UseFont{preset} for automatic routing. Local shortcuts need no activation.
-The existing shorthand commands (\SA, \JP, \MOv, etc.) remain supported.
+\UseWriting{[字體包,選項]Profile} 啟用全域 Writing／字體綁定；
+\DeclareWriting{名稱}{設定} 只保存設定，不立即修改字體。
+\Font{名稱}[覆寫]{內容} 與 \Writing{設定}{內容} 在參數內強制選擇一個
+局部字體／Renderer，無需先呼叫 \UseFont 或 \UseWriting。
+以 \UseFont{preset} 啟用自動路由。局部命令無需預先啟用。
+\SA、\JP、\MOv 等舊捷徑也繼續相容。
 
-Overlapping routes try eligible fonts in declaration order. CJK also has a broader fallback pool. The IMPE backend
-checks a missing character in explicitly available faces according to the
-Serif/Sans × Regular/Bold × Upright/Italic (2×2×2) Style Matrix. It first
-tries the active font resource's ranked faces, then registered fonts with the
-same Writing Profile. Chinese, Japanese and Korean remain separate. A face that exists but
-does not contain the character does not block further fallback. Registration
-during the document updates the chain; candidate-font cache changes do not
-silently retain an old selection. Non-CJK automatic missing-glyph fallback
-is deliberately out of scope. For overlapping ranges, the first explicit choice wins within its priority tier.
+相同範圍內的候選字體依宣告順序備援。CJK 另有跨字體備援。 IMPE 以 Serif/Sans × Regular/Bold ×
+Upright/Italic 的 2×2×2 矩陣按逐字字形覆蓋選擇：
+先找目前字體資源中實際存在的其他字體樣式，再找相同書寫系統設定檔，
+中文、日文與韓文分別備援。字體樣式存在但缺少該字時繼續尋找；
+正文中途註冊新字體亦會更新候選鏈及快取。
+非 CJK 文字不提供通用缺字自動備援，同一優先級的重疊範圍由先宣告的字體優先。
 
-For syntax, complete option and alias lists, and caveats, see
-[Writing and font selection](USEWRITING-1.0.5.md).
+完整選項、別名及限制見 [Writing API](USEWRITING-1.0.5.md)。
 
-## Structure
+## 結構
 
 ```text
-core/fonts/      stable framework logic
+core/fonts/      穩定框架邏輯
 catalog/impe-fonts-catalog.tex
-modules/fonts/   special font-support modules
-assets/fonts/    separately managed local font library
+modules/fonts/   特殊字體支持模組
+assets/fonts/    獨立管理的本地字體庫
 ```
 
-The public subsystem entry is:
+公開的字體子系統入口為：
 
 ```text
 core/fonts/impe-fonts-system.tex
 ```
 
-## Responsibilities
+## 分工
 
 ### `core/fonts/`
 
-This layer owns the stable mechanics:
+這一層負責穩定機制：
 
 - defaults
-- style fallback resolution
+- 樣式備援 解析
 - writing model
-- script / behavior handling
-- declaration interface
-- family registry behavior
+- script / behavior 處理
+- 宣告介面
+- 字族註冊表的行為
 
-Current core files:
+目前的 core 檔案分工如下：
 
 - `impe-fonts-system.tex`
-  Public entry for the font subsystem. It loads the defaults layer, the family registry, and `catalog/impe-fonts-catalog.tex`.
+  字體子系統的公開入口。它會載入 defaults 層、字族註冊表，以及 `catalog/impe-fonts-catalog.tex`。
 - `impe-fonts-defaults.tex`
-  Loads the internal font layers and defines the default values for scope, script class, fallback mode, writing model, behavior, and backend.
+  載入內部各層邏輯，並定義 scope、script class、備援模式、writing model、behavior、backend 等預設值。
 - `impe-fonts-style.tex`
-  Resolves style fallback chains such as `bold`, `italic`, `bolditalic`, `sans*`, and `mono*`.
+  負責樣式備援鏈的解析，例如 `bold`、`italic`、`bolditalic`、`sans*`、`mono*`。
 - `impe-fonts-writing.tex`
-  Defines and validates the writing model fields: inline axis, inline direction, and block progression.
+  定義並驗證 writing model 相關欄位：inline axis、inline direction、block progression。
 - `impe-fonts-script.tex`
-  Applies the core defaults and validates internal routing state such as `scriptclass`, `preservespaces`, and backend choice.
+  套用 core 預設值，並驗證 `scriptclass`、`preservespaces`、backend 等 script-class 相關狀態。
 - `impe-fonts-behavior.tex`
-  Defines inline/block behavior routing, currently including normal, RTL, and
-  Tibetan break behavior hooks.
+  定義 inline / block 行為路由，目前包括一般行為、RTL 行為與藏文斷行行為 hook。
 - `impe-fonts-interface.tex`
-  The main declaration engine. It parses registered family fields, resolves
-  concrete font options, defines public commands, and owns the built-in
-  `layout = vertical` route.
+  主要的宣告引擎。它負責解析字族註冊欄位、解析實際字體選項、定義 public commands，並且內建 `layout = vertical` route。
 - `impe-fonts-registry.tex`
-  Stores low-level declaration entries before they are turned into usable local/global families.
+  保存底層 declaration entry，之後再把它們轉成可使用的 local / global 字族。
 - `impe-fonts-registry-modes.tex`
-  Tracks private renderers separately from automatic range activation.
+  分開記錄局部排版命令與已啟用的自動路由。
 - `impe-fonts-helpers.tex`
-  Small shared helper primitives used by the font framework.
+  提供字體框架共用的小型 helper primitive。
 
 ### `catalog/impe-fonts-catalog.tex`
 
-This is the centralized registration file.
+這是集中式字體註冊表。
 
-It declares:
+它負責宣告：
 
-- family ids
-- command names
-- font file paths
-- script / language / feature metadata
-- local renderers and eligible global bindings
-- optional built-in layout routes and special module hooks
+- 字族 id
+- command 名稱
+- 字體檔案路徑
+- script / language / feature 中介資料
+- 局部排版命令與可用的全域綁定
+- 可選的內建 layout route 與特殊模組 hook
 
 ### `modules/fonts/`
 
-This layer holds script-specific implementations that extend the stable generic core.
+這一層收納擴充穩定 generic core 的 script-specific 字體實作模組。
 
-Current modules:
+目前模組包括：
 
 - `impe-font-pahlavi.tex`
-  Pahlavi-specific shaping routing
+  缽羅婆文專用的 shaping 路由
 - `impe-font-egyptian.tex`
-  Egyptian Hieroglyphs font and automatic Unicode composition
+  埃及文字體與 Unicode 自動組字
 - `impe-font-khitan_small.tex`
-  Khitan Small Script native Lua stacking and explicit stack commands
+  契丹小字的 Lua 原生堆疊接口
 - `impe-font-mlmodern.tex`
-  NFSS/package integration for the `mlmodern` family
+  `mlmodern` 字族的 NFSS/package 整合
 
-Notes:
+補充說明：
 
-- `layout = vertical` is now built into `core/fonts/impe-fonts-interface.tex`
-- ordinary OpenType shaping is handled by normal registration fields: `script`, `language`, and `features`
-- register new families with standard fontspec shaping in the catalog; reserve `modules/fonts/` for script-specific behavior
+- `layout = vertical` 現在已經內建在 `core/fonts/impe-fonts-interface.tex`
+- 一般 OpenType shaping 由 `script`、`language`、`features` 這些註冊欄位統一表達
+- 對於採用標準 fontspec shaping 的新字族，在 catalog 中新增註冊；`modules/fonts/` 用於 script-specific 行為
 
-## Declaration Model
+## 宣告模型
 
-The font layer supports:
+字體層支援：
 
-- global bindings
-- local command families
-- centralized family registration with `\FontRegisterFamily`
+- 全域綁定
+- 局部命令字族
+- 以 `\FontRegisterFamily` 為中心的集中註冊
 
-### Ordinary Local Family
+### 一般局部字族
 
-This is the target format for normal user-added families. A normal local family
-uses one directory under `assets/fonts/` and leaves future global
-behavior:
+這是一般使用者新增字族時的目標格式。一般局部字族使用 `assets/fonts/` 下的一個目錄；日後若需全域行為，可另外宣告：
 
 ```tex
 \FontRegisterFamily{
@@ -192,75 +175,61 @@ behavior:
 }
 ```
 
-For a local command supply `command` and `regular`. An optional `name`
-identifies the binding. Use `path` for a directory and `boldpath` or
-`italicpath` for faces stored elsewhere. A local `\textsf` uses the
-family's sans mapping. Supplying `mono` enables the local `\texttt`
-mapping, with `monobold` for bold. Omitted coordinates follow the style matrix.
+局部命令需指定 `command` 與 `regular`，可另以 `name` 命名。字體目錄用 `path` 指定，
+另放的粗體或斜體檔案可分別設定 `boldpath`、`italicpath`。
+局部 `\textsf` 依該字族的無襯線設定選字。指定 `mono` 後，`\texttt` 會切換到局部等寬字族，
+粗體則用 `monobold`。省略的樣式按矩陣順序補足。
 
-### Global families
+### 全域字族
 
-A `global` block can supply a Latin or CJK primary or specify `unicodeblocks`
-for selected ranges. Hindi, Sanskrit and Tibetan use ranges so other text
-keeps its current face. Some local entries also expose global routing
-through `rangeprofile`. A request for global mode needs a global declaration
-or a usable range profile.
+`global` 區塊可以提供西文或 CJK 主字體，也可用 `unicodeblocks` 限定範圍。
+印地語、梵語和藏文預設採用範圍路由，保留其餘文字的原有字體。
+部分局部條目也能透過 `rangeprofile` 提供全域路由。使用全域模式須有全域宣告或可用的區段設定。
 
-### CJK routing
+### CJK 路由
 
-`scriptclass=cjk` selects CJK handling. A regional Writing Profile determines
-the fallback pool independently of the selected file. For a shared Han
-code point, choose the intended form with `\JP{...}` or `\KR{...}` after
-activating the preset. Use `\HN{...}` for Vietnamese Han-Nom.
+`scriptclass=cjk` 啟用 CJK 處理。書寫系統設定檔決定地區備援範圍，字體檔案可另選。
+共用漢字需要指定地區字形時，啟用相應預設後可用 `\JP{...}` 或 `\KR{...}`。漢喃文使用 `\HN{...}`。
 
-### Direction and line breaking
+### 雙向文字與斷行
 
-The paragraph direction comes from TeX. Use the `RTL` environment for a
-right-to-left paragraph and `\RL{...}` or `\LR{...}` for an explicit inline
-direction. Alignment remains separate. The Lua router uses Unicode 18
-direction classes to insert opposite-direction runs before shaping. The
-implementation covers common mixed runs, with limits on isolates, neutrals
-and arbitrary nested boxes. Check complex numbers and punctuation in context.
+段落基礎方向由 TeX 決定。右起段落可用 `RTL` 環境，行內方向可用 `\RL{...}` 或 `\LR{...}`，
+對齊方式另行設定。Lua 路由器在塑形前依 Unicode 18 方向類別插入反向文字區段。
+隔離符、中性字符及複雜巢狀盒子的處理有一定限制，請核對混排的數字與標點。
 
-Thai uses TeX Live's `hyphen-thai` patterns. Tibetan text permits breaks
-after U+0F0B before a Tibetan letter or sign. U+0F0C is the nonbreaking tsheg.
+泰語斷詞使用 TeX Live 的 `hyphen-thai` 模式。藏文 U+0F0B 後接藏文字母或符號時可斷行，
+U+0F0C 則為不換行的音節分隔符。
 
-### Shaping, Layout, and Special Modules
+### Shaping、Layout 與特殊模組
 
-`script`, `language`, and `features = { RawFeature = { script=... } }`
-provide standard fontspec/OpenType shaping options.
+`script`、`language`、`features = { RawFeature = { script=... } }` 提供標準 fontspec / OpenType shaping 選項。
 
-`layout = vertical` selects the core built-in vertical layout route for existing
-Mongolian, Manchu, and Old Uyghur-style entries. Its parameters are:
+`layout = vertical` 會選擇 core 內建的 vertical layout route，用於現有蒙古文、滿文、回鶻文一類條目。它的參數包括：
 
 - `verticalstrategy`
 - `verticalrotation`
 - `verticalorigin`
 - `verticaltopcorrection`
 
-`specialmodule` is reserved for external or custom TeX support modules under
-`modules/fonts/`, such as:
+`specialmodule` 保留給 `modules/fonts/` 下的外部或自定義 TeX 支持模組，例如：
 
 - `pahlavi`
 - `khitan_small`
-- custom module names created by local extensions
+- 本地擴展建立的自定義模組名
 
-For backward compatibility, the core still treats old
-`specialmodule = vertical` declarations as `layout = vertical` and emits a
-deprecation warning. New catalog entries and generated entries use
-`layout = vertical`.
+為了向後相容，core 仍會把舊的 `specialmodule = vertical` 宣告視為 `layout = vertical`，並發出 deprecation warning。新的 catalog 條目和生成條目使用 `layout = vertical`。
 
-## Registration Syntax
+## 註冊語法
 
-Font families are registered centrally in:
+字族的註冊資料集中存放在：
 
 ```text
 catalog/impe-fonts-catalog.tex
 ```
 
-The current model is based on `\FontRegisterFamily{...}` declarations.
+現行模型以 `\FontRegisterFamily{...}` 宣告為中心。
 
-An ordinary local entry looks like:
+普通區域條目例如：
 
 ```tex
 \FontRegisterFamily{
@@ -276,34 +245,30 @@ An ordinary local entry looks like:
 }
 ```
 
-In practice:
+實際上：
 
-- `command` defines the local command name as a bare identifier
-- `path` points to the font directory
-- `regular` / `bold` / `italic` / `bolditalic` define concrete files
-- `local = {...}` creates a local command family
-- `global = {...}` binds a family into document-wide defaults
-- `unicodeblocks = {...}` routes the specified Unicode blocks through LuaLaTeX
-  transitions while retaining the existing main/sans/mono stack for other text
-- `layout = vertical` selects the built-in vertical layout route
-- `verticalstrategy` / `verticalrotation` / `verticalorigin` / `verticaltopcorrection` configure `layout = vertical`
-- `specialmodule` selects an external/custom TeX module route
-- standard OpenType shaping uses `script`, `language`, and `features`
+- `command` 以純識別符定義區域命令名稱
+- `path` 指向字體所在目錄
+- `regular` / `bold` / `italic` / `bolditalic` 指向具體字體檔案
+- `local = {...}` 會建立區域命令字族
+- `global = {...}` 會把字族綁定進文件全域預設
+- `unicodeblocks = {...}` 透過 LuaLaTeX Unicode block transitions 路由指定區段，其餘文字沿用原有 main/sans/mono 字體棧
+- `layout = vertical` 會選擇內建 vertical layout route
+- `verticalstrategy` / `verticalrotation` / `verticalorigin` / `verticaltopcorrection` 會配置 `layout = vertical`
+- `specialmodule` 指定外部或自定義 TeX module route
+- 標準 OpenType shaping 使用 `script`、`language`、`features` 表達
 
-### Routing precedence and scalability
+### 路由優先級與擴展性
 
-Explicit local commands have final authority inside their brace scope. IMPE's
-Unicode-range transitions pause there, so a command such as `\HI{...}`
-keeps its local family over a global Devanagari owner. Leaving the command scope
-restores automatic routing.
+明確的局部命令在其大括號作用域內具有最終優先級。IMPE 的 Unicode-range
+transition 會在該作用域內暫停，因此 `\HI{...}` 之類的命令維持局部字體
+優先於全域 Devanagari owner；離開作用域後會恢復自動路由。
 
-Lua compiles the active interval boundaries before shaping. The callback
-uses the priority of the winning declaration. Local selections are recorded
-as scoped node attributes.
+Lua 在塑形前按優先級查詢作用中的 Unicode 區間。局部字體使用有作用域的節點屬性。
 
-## Minimal Examples
+## 最小示例
 
-Automatic family-loading example:
+自動載入字族的例子：
 
 ```tex
 \UseTemplateSet{
@@ -314,187 +279,174 @@ Automatic family-loading example:
 \AR{السلام}
 ```
 
-Deliberate global override:
+明確指定全域模式的例子：
 
 ```tex
 \UseFont{libertinus}
 ```
 
-This means:
+這代表：
 
-- mode-free `fonts = {...}` follows each family's registered behavior
-- `cmu` and `shanggu` apply their registered global behavior
-- `hebrew` and `arabic` define their registered local commands
+- 省略 mode 的 `fonts = {...}` 會依每個字族的註冊行為載入
+- `cmu` 與 `shanggu` 會採用其註冊的 global 行為
+- `hebrew` 與 `arabic` 會建立其註冊的 local 命令
 
-## Registered Families
+## 已註冊字族
 
 
-| Family id | Local command | Global available | Notes |
+| 字族 id | Local 命令 | 提供 global | 說明 |
 |---|---|---|---|
-| `cmu` | `-` | yes | CMU Latin family; global binding |
-| `noto` | `NOT` | yes | Noto Latin family |
-| `times` | `TIM` | yes | Windows Times/Arial/Consolas bundle |
-| `gentium` | `GEN` | yes | Gentium Plus Latin family |
-| `charis` | `CHA` | yes | Charis SIL Latin family |
-| `libertinus` | `LIB` | yes | TeX Live Libertinus Serif/Sans/Mono family |
-| `mlmodern` | `MLM` | no | MLModern legacy package route; math follows through the `math` feature |
-| `anatolian` | `CA` | no | Carian |
-| `coptic` | `CO` | no | Coptic |
-| `bopomofo` | `ZY` | no | Bopomofo / Zhuyin |
-| `cuneiform` | `CU` | no | Cuneiform |
-| `glagolitic` | `GL` | no | Glagolitic |
-| `italic` | `OI` | no | Old Italic |
-| `hungarian` | `OH` | no | Old Hungarian |
-| `runic` | `RU` | no | Runic |
-| `armenian` | `HY` | no | Armenian |
-| `hindi` | `HI` | yes | Hindi; global applies to Devanagari Unicode blocks with Hindi line-breaking behavior |
-| `sanskrit` | `SA` | yes | Sanskrit; global applies only to Devanagari and Vedic Unicode blocks |
-| `devanagari` | `DEV` | no | Devanagari generic family |
-| `tamil` | `TA` | no | Tamil |
-| `brahmi` | `BR` | no | Brahmi |
-| `georgian` | `KA` | no | Georgian |
-| `tibetan` | `TI` | yes | Tibetan; global applies only to the Tibetan Unicode block |
-| `arabic` | `AR` | no | Arabic |
-| `urdu` | `UR` | no | Urdu |
-| `aramaic` | `IA` | no | Imperial Aramaic |
-| `nabataean` | `NB` | no | Nabataean |
-| `hebrew` | `HE` | no | Hebrew |
-| `syriac` | `SY` | no | Syriac |
-| `syriac_eastern` | `SYE` | no | Eastern Syriac |
-| `kharosthi` | `KH` | no | Kharosthi |
-| `khitan_small` | `KHS` | no | Khitan Small Script |
-| `pahlavi_parthian` | `PAR` | no | Inscriptional Parthian |
-| `pahlavi_inscriptional` | `PAH` | no | Inscriptional Pahlavi |
-| `pahlavi_psalter` | `PSP` | no | Psalter Pahlavi |
-| `avestan` | `AV` | no | Avestan |
-| `manichaean` | `MA` | no | Manichaean |
-| `phoenician` | `PH` | no | Phoenician |
-| `samaritan` | `SM` | no | Samaritan |
-| `sogdian` | `SG` | no | Sogdian |
-| `sogdian_old` | `SGO` | no | Old Sogdian |
-| `chinese_simplified` | `SC` | no | Simplified Chinese |
-| `chinese_traditional` | `TC` | no | Traditional Chinese |
-| `japanese` | `JP` | yes | Japanese; global uses the IMPE CJK font channels |
-| `wenjin` | `WJ` | yes | WenJin Mincho with P0 primary and P2/P3 IMPE fallback |
-| `shanggu` | `-` | yes | Global CJK family for Han text |
-| `sim` | `-` | yes | Windows CJK family |
-| `korean` | `KR` | no | Korean |
-| `tangut` | `TG` | no | Tangut |
-| `mongolian` | `MO` | no | Mongolian |
-| `mongolian_baiti` | `MOb` | no | Mongolian Baiti |
-| `manchu` | `MC` | no | Manchu |
-| `segoe` | `SEG` | no | Segoe UI Historic |
-| `thai` | `TH` | no | Thai |
-| `turkic` | `OT` | no | Old Turkic |
-| `uyghur` | `UY` | no | Old Uyghur |
-| `vietnamese_quocngu` | `VI` | no | Vietnamese Quoc Ngu |
-| `vietnamese_hannom` | `HN` | no | Vietnamese Han-Nom |
+| `cmu` | `-` | 是 | CMU 拉丁字族；全域綁定 |
+| `noto` | `NOT` | 是 | Noto 拉丁字族 |
+| `times` | `TIM` | 是 | Windows Times/Arial/Consolas 組合 |
+| `gentium` | `GEN` | 是 | Gentium Plus 拉丁字族 |
+| `charis` | `CHA` | 是 | Charis SIL 拉丁字族 |
+| `libertinus` | `LIB` | 是 | TeX Live Libertinus Serif/Sans/Mono 字族 |
+| `mlmodern` | `MLM` | 否 | MLModern 傳統 package 路線；數學由 `math` feature 跟隨 |
+| `anatolian` | `CA` | 否 | Carian |
+| `coptic` | `CO` | 否 | 科普特文 |
+| `bopomofo` | `ZY` | 否 | 注音 / Bopomofo |
+| `cuneiform` | `CU` | 否 | 楔形文字 |
+| `glagolitic` | `GL` | 否 | 格拉哥里文 |
+| `italic` | `OI` | 否 | 古義大利文 |
+| `hungarian` | `OH` | 否 | 古匈牙利文 |
+| `runic` | `RU` | 否 | 盧恩文 |
+| `armenian` | `HY` | 否 | 亞美尼亞文 |
+| `hindi` | `HI` | 是 | 天城文；global 套用於 Devanagari Unicode 區段及印地語斷行行為 |
+| `sanskrit` | `SA` | 是 | 天城文（梵語）；global 套用於 Devanagari 與 Vedic Unicode 區段 |
+| `devanagari` | `DEV` | 否 | 通用天城文字族 |
+| `tamil` | `TA` | 否 | 泰米爾文 |
+| `brahmi` | `BR` | 否 | 婆羅米文 |
+| `georgian` | `KA` | 否 | 格魯吉亞文 |
+| `tibetan` | `TI` | 是 | 藏文；global 套用於 Tibetan Unicode 區段 |
+| `arabic` | `AR` | 否 | 阿拉伯文 |
+| `urdu` | `UR` | 否 | 阿拉伯文（波斯體） |
+| `aramaic` | `IA` | 否 | 帝國亞蘭文 |
+| `nabataean` | `NB` | 否 | 納巴泰文 |
+| `hebrew` | `HE` | 否 | 希伯來文 |
+| `syriac` | `SY` | 否 | 敘利亞文 |
+| `syriac_eastern` | `SYE` | 否 | 東敘利亞文 |
+| `kharosthi` | `KH` | 否 | 佉盧文 |
+| `khitan_small` | `KHS` | 否 | 契丹小字 |
+| `pahlavi_parthian` | `PAR` | 否 | 碑銘安息文 |
+| `pahlavi_inscriptional` | `PAH` | 否 | 碑銘缽羅婆文 |
+| `pahlavi_psalter` | `PSP` | 否 | 詩篇缽羅婆文 |
+| `avestan` | `AV` | 否 | 阿維斯陀文 |
+| `manichaean` | `MA` | 否 | 摩尼文 |
+| `phoenician` | `PH` | 否 | 腓尼基文 |
+| `samaritan` | `SM` | 否 | 撒馬利亞文 |
+| `sogdian` | `SG` | 否 | 粟特文 |
+| `sogdian_old` | `SGO` | 否 | 古粟特文 |
+| `chinese_simplified` | `SC` | 否 | 簡體中文 |
+| `chinese_traditional` | `TC` | 否 | 繁體中文 |
+| `japanese` | `JP` | 是 | 日文；global 使用 IMPE 的 CJK 字體通道 |
+| `wenjin` | `WJ` | 是 | 文津宋體，P0 爲主字體，P2/P3 作 IMPE 備援 |
+| `shanggu` | `-` | 是 | 尙古字體（明體／黑體），全域 CJK 字族 |
+| `sim` | `-` | 是 | Windows CJK 字族 |
+| `korean` | `KR` | 否 | 朝鮮文 |
+| `tangut` | `TG` | 否 | 番文（西夏文） |
+| `mongolian` | `MO` | 否 | 蒙古文 |
+| `mongolian_baiti` | `MOb` | 否 | Mongolian Baiti |
+| `manchu` | `MC` | 否 | 滿文 |
+| `segoe` | `SEG` | 否 | Segoe UI Historic |
+| `thai` | `TH` | 否 | 泰文 |
+| `turkic` | `OT` | 否 | 古突厥文 |
+| `uyghur` | `UY` | 否 | 回鶻文 |
+| `vietnamese_quocngu` | `VI` | 否 | 越南文（國語字） |
+| `vietnamese_hannom` | `HN` | 否 | 越南文（漢喃文） |
 
-For the current Arabic-script split:
-- `arabic` uses Naskh for regular/bold, Ruqaa for italic/bolditalic, Noto Sans Arabic for `sans` / `sansbold`, and Noto Kufi Arabic for `sansitalic` / `sansbolditalic`.
-- `urdu` keeps Nastaliq as its dedicated local family.
+目前阿拉伯文相關字族的分工為：
+- `arabic`：regular/bold 使用 Naskh，italic/bolditalic 使用 Ruqaa，`sans` / `sansbold` 使用 Noto Sans Arabic，`sansitalic` / `sansbolditalic` 使用 Noto Kufi Arabic；局部字體樣式涵蓋正文與 sans 通道。
+- `urdu`：Nastaliq 作為波斯體阿拉伯文的專用字體。
 
-Families with a local command marker expose a local command; `-` marks a
-global family in the current catalog.
+若 local 命令欄位為 `-`，表示該字族在目前 catalog 中是純 global 用途。
 
-## Family Mapping Notes
+## 字體映射說明
 
-This section lists families with specialized internal mapping. Simple families use the usual `regular` / `bold` / `italic` / `bolditalic` files.
+這一節列出具有特殊內部映射的字族。一般字族採用 `regular` / `bold` / `italic` / `bolditalic` 四態字體檔案映射。
 
 - `shanggu`
-  This global Han/CJK family covers the main Han text channels used in Chinese-facing layouts.
+  這個全域 Han/CJK 字族主要負責中文向版面中的漢字主文字通道。
 - `sim`
-  This Windows-side global CJK fallback family serves as a global Han/CJK binding.
+  這個 Windows 側的全域 CJK 備援字族用於全域 Han/CJK 綁定。
 - `times`
-  Uses a mixed Windows font bundle:
-  `regular` / `bold` / `italic` / `bolditalic` come from Times New Roman,
-  `sans*` comes from Arial,
-  and `mono*` comes from Consolas.
+  使用多款 Windows 字體組合：
+  `regular` / `bold` / `italic` / `bolditalic` 來自 Times New Roman，
+  `sans*` 來自 Arial，
+  `mono*` 來自 Consolas。
 - `arabic`
-  Uses Naskh for `regular` / `bold`, Ruqaa for `italic` / `bolditalic`, Noto Sans Arabic for `sans` / `sansbold`, and Noto Kufi Arabic for `sansitalic` / `sansbolditalic`. Local faces cover the text and sans channels.
+  `regular` / `bold` 使用 Naskh，`italic` / `bolditalic` 使用 Ruqaa，`sans` / `sansbold` 使用 Noto Sans Arabic，`sansitalic` / `sansbolditalic` 使用 Noto Kufi Arabic。局部字體樣式涵蓋正文與 sans 通道。
 - `urdu`
-  Keeps Nastaliq as the dedicated local Urdu family; `arabic` uses its separate Naskh/Ruqaa mapping.
+  Nastaliq 作為波斯體阿拉伯文的專用字體；`arabic` 使用獨立的 Naskh/Ruqaa 映射。
 - `egyptian`
-  `\UseFont{egyptian}` selects the catalog font. Each contiguous run or entire
-  `\IMPEEgyptianText{...}` argument selects one grammar. Initial U+13430,
-  13431, 13436, 13432–13435 or 13439–1343B selects binary prefix vertical,
-  horizontal, overlay or insertion respectively. Signs and opening delimiters
-  start EHFC. Ordinary spaces and punctuation end automatic runs. Polish
-  excludes EHFC segment delimiters. Paired enclosures inherit the selected
-  grammar. Variation, mirror and damage suffixes keep their scope. Each PDF
-  quadrat retains its original text. Wrap macro-built sequences in the explicit command.
+  `\UseFont{egyptian}` 依目錄選擇字體。每個連續聖書文片段或完整 `\IMPEEgyptianText{...}`
+  參數只選一次文法。開頭為 U+13430、13431、13436、13432–13435 或 13439–1343B 時，
+  分別按垂直、水平、覆疊或插入的二元前綴運算解析。字形或開始分組符選擇 EHFC。
+  普通空格及標點終止自動片段。波蘭記法不接受 EHFC 分段符，成對圍合內仍沿用原文法。
+  變體、鏡像、損傷後綴保留，PDF 每格保留輸入順序。宏拼接請用顯式命令包住完整序列。
 - `khitan_small`
-  `\KHS{...}` renders native stacked clusters through Lua by default, including
-  Type B clusters using U+16FE4 KHITAN SMALL SCRIPT FILLER. The existing
-  Load `\UseFont{egyptian,khitan_small}` with a Khitan font file available;
-  \Font{khitan_small}{...} selects the same renderer.
+  `\KHS{...}` 預設由 Lua 排出原生二維 cluster；
+  請先載入 `\UseFont{egyptian,khitan_small}` 並設定實際契丹字體檔案；
+  Lua 處理 cluster 與 Type B 的 U+16FE4 標記；`\Font{khitan_small}{...}`
+  也使用相同的堆疊排版。
 
-## Local Font Library and Distribution
+## 本地字體庫與公開封裝
 
-The Git repository contains source and documentation. Local font binaries can
-be placed in `assets/fonts/` and selected using `impe.local.tex` or
-`\SetCatalogFontRoot{...}`. The Full build checks every [approved path](../font_licenses/approved-public-fonts.txt)
-against its recorded SHA-256 digest. It can obtain Libertinus from TeX Live.
-Missing or changed files stop packaging.
+Git 倉庫收錄原始碼與文件。本地字體二進位檔案可存放於 `assets/fonts/`，
+並透過 `impe.local.tex` 或 `\SetCatalogFontRoot{...}` 指定。
+Full 建製時按[核准清單](../font_licenses/approved-public-fonts.txt)逐一比對檔案和 SHA-256。
+Libertinus 也可從 TeX Live 取得。必要檔案缺失或雜湊值不同時，封裝程序會停止。
 
-Core archives rely on installed TeX Live or system fonts and user
-font directories. See [third-party font licenses](../font_licenses/README.md).
+Core 封裝則使用已安裝的 TeX Live／系統字體或用戶指定的字體庫。
+授權細節見[第三方字體授權](../font_licenses/README-zh.md)。
 
-## External Font Resolution
+## 外部字體解析
 
-Installed fonts are resolved through fontspec and the TeX font system after
-the local-file search. For example, `cmu` uses the installed Computer Modern
-Unicode fonts ([project page](https://cm-unicode.sourceforge.io/)).
+本地檔案解析後，fontspec 與 TeX 字體系統會繼續尋找已安裝字體。
+例如 `cmu` 使用 Computer Modern Unicode
+（[專案網站](https://cm-unicode.sourceforge.io/)）。
 
-## Fallback Behavior
+## 備援行為
 
-IMPE LaTeX System supports two fallback modes for font declarations:
+IMPE LaTeX System 目前支援兩種字體備援模式：
 
 - `strict`
-  Unresolved fonts are treated as errors.
+  字體解析失敗時視為錯誤。
 - `soft`
-  Unresolved fonts emit a warning and fall back to LaTeX default families.
+  字體解析失敗時發出 warning，並退回 LaTeX 預設字族。
 
-The current default is `soft`.
+目前預設值是 `soft`。
 
-In `soft` mode:
+在 `soft` 模式下：
 
-- local font commands fall back to LaTeX defaults such as `\rmfamily`, `\sffamily`, and `\ttfamily`
-- global declarations preserve the current LaTeX defaults for unresolved target fonts
+- 區域字體命令會退回 `\rmfamily`、`\sffamily`、`\ttfamily` 等 LaTeX 預設字族
+- 全域宣告在目標字體解析失敗時會保留目前 LaTeX 的預設字體
 
-This preserves compilation while recording the unresolved-font state in the log.
+這樣既能保住編譯流程，也能在 log 中明確看到缺字體狀態。
 
-## Layout and Special Modules
+## Layout 與特殊模組
 
-The catalog distinguishes font shaping, built-in layout routes and specialized
-TeX modules:
+Catalog 分別處理字體 shaping、內建 layout route 與專用 TeX 模組：
 
-- `script`, `language`, and `features` are standard fontspec shaping fields
-- `layout = vertical` selects the built-in vertical layout route in
-  `core/fonts/impe-fonts-interface.tex`
-- `verticalstrategy`, `verticalrotation`, `verticalorigin`, and
-  `verticaltopcorrection` are parameters for `layout = vertical`
-- `specialmodule = pahlavi`, `specialmodule = khitan_small`, and
-  `specialmodule = mlmodern` import
-  script-specific support modules from `modules/fonts/`
-- custom extension modules are also expressed through
-  `specialmodule = <custom_module_name>`
+- `script`、`language`、`features` 是標準 fontspec shaping 欄位
+- `layout = vertical` 會選擇 `core/fonts/impe-fonts-interface.tex` 內建的 vertical layout route
+- `verticalstrategy`、`verticalrotation`、`verticalorigin`、`verticaltopcorrection` 是 `layout = vertical` 的參數
+- `specialmodule = pahlavi`、`specialmodule = khitan_small` 與
+  `specialmodule = mlmodern` 會從 `modules/fonts/` 載入 script-specific 或
+  package-specific 支援模組
+- 自定義擴展模組也透過 `specialmodule = <custom_module_name>` 表達
 
-This means:
+這代表：
 
-- dispatch is managed by the font interface
-- ordinary shaping is handled by fontspec options assembled from `script`,
-  `language`, and `features`
-- built-in vertical capabilities are handled inside `core/fonts/impe-fonts-interface.tex`
-- script-specific or user-provided TeX logic resides under
-  `modules/fonts/`
-- Pahlavi special handling attaches to the families that need
-  it, such as `pahlavi_psalter`; Parthian and Inscriptional Pahlavi remain
-  standard fontspec registrations when RawFeature is sufficient
+- 字體介面負責 dispatch
+- 一般 shaping 由 `script`、`language`、`features` 組裝成 fontspec 選項
+- 內建 vertical 能力由 `core/fonts/impe-fonts-interface.tex` 處理
+- script-specific 或使用者提供的 TeX 邏輯存放於 `modules/fonts/`
+- 缽羅婆文的特殊處理掛在需要的字族上，例如 `pahlavi_psalter`；碑銘安息文與碑銘缽羅婆文在 RawFeature 足夠時維持標準 fontspec 註冊
 
-## Mongolian Local Mapping and Redistribution
+## 蒙古文區域字體映射與分發說明
 
-The `mongolian` local family currently uses:
+目前 `mongolian` 的區域字族映射如下：
 
 - `regular = mnglwhiteotf.ttf`
 - `italic = mnglwritingotf.ttf`
@@ -502,43 +454,46 @@ The `mongolian` local family currently uses:
 - `bolditalic = mnglartotf.ttf`
 - `sans = NotoSansMongolian-Regular.ttf`
 
-`MO` remains the ordinary linear Mongolian local command, while `MOv` is the vertical variant built on top of the same local family.
+其中：
 
-The `manchu` family follows the same vertical model:
+- `MO` 是普通的線性蒙古文字體命令
+- `MOv` 是建立在同一字族之上的豎排變體
 
-- `MC` is the ordinary linear command
-- `MCv` is the vertical variant
+`manchu` 採用同樣的 vertical 模型：
 
-The `uyghur` family also uses the vertical route:
+- `MC` 是普通線性命令
+- `MCv` 是豎排變體
 
-- `UY` is horizontal RTL
-- `UYv` is the vertical left-to-right variant
+`uyghur` 也採用 vertical 路線：
 
-Additional Mongolian-family registrations for local use:
+- `UY` 是橫排 RTL 命令
+- `UYv` 是豎排、由左往右排列的變體
 
-- `mongolian_baiti` provides `\MOb`
+另外新增兩個本地專用字體註冊：
+
+- `mongolian_baiti` 對應 `\MOb`
   - `regular = monbaiti.ttf`
-  - Microsoft font for local use
-- `segoe` provides `\SEG`
+  - 微軟字體，只供本地使用
+- `segoe` 對應 `\SEG`
   - `regular = seguihis.ttf`
-  - Microsoft font for local use
+  - 微軟字體，只供本地使用
 
-Important redistribution note:
+重要的再分發說明：
 
-- the four `mngl*.ttf` files above are kept for local use; public `full` packaging uses fonts with confirmed redistribution terms
-- their redistribution status awaits confirmation for public bundling
-- users who need them should obtain them from the original source themselves:
+- 上述四款 `mngl*.ttf` 字體目前保留作本地使用
+- 其授權／可再分發狀態仍待確認；公開 `full` release 套件收錄已確認可再分發的字體
+- 如需使用，請使用者自行由原始來源取得：
   http://www.mongolfont.com/cn/font/index.html
-- `assets/fonts/mongolian_baiti/monbaiti.ttf` is a Microsoft font reserved for local use; the public `full` release uses fonts with confirmed redistribution terms
-  - reference:
+- `assets/fonts/mongolian_baiti/monbaiti.ttf` 屬於微軟字體，保留供本地使用；公開 `full` release 收錄已確認可再分發的字體
+  - 參考頁面：
     https://learn.microsoft.com/zh-tw/typography/font-list/mongolian-baiti
-- `assets/fonts/segoe/seguihis.ttf` is a Microsoft font reserved for local use; the public `full` release uses fonts with confirmed redistribution terms
-  - reference:
+- `assets/fonts/segoe/seguihis.ttf` 屬於微軟字體，保留供本地使用；公開 `full` release 收錄已確認可再分發的字體
+  - 參考頁面：
     https://learn.microsoft.com/en-us/typography/font-list/segoe-ui-historic
 
-## Syriac Local Mapping
+## Syriac 區域字體映射
 
-The `syriac` family uses:
+`syriac` 字族使用：
 
 - `regular = SyrCOMEdessa.otf`
 - `bold = SyrCOMMidyat.otf`
@@ -549,7 +504,7 @@ The `syriac` family uses:
 - `sansitalic = NotoSansSyriacWestern-Regular.ttf`
 - `sansbolditalic = NotoSansSyriacWestern-Bold.ttf`
 
-The `syriac_eastern` family uses:
+`syriac_eastern` 字族使用：
 
 - `regular = SyrCOMAdiabene.otf`
 - `bold = SyrCOMCtesiphon.otf`
@@ -560,10 +515,9 @@ The `syriac_eastern` family uses:
 - `sansitalic = NotoSansSyriacWestern-Regular.ttf`
 - `sansbolditalic = NotoSansSyriacWestern-Bold.ttf`
 
-The bundled `SyrCOM*.otf` files now have their license text stored under `font_licenses/`.
+目前 `SyrCOM*.otf` 的授權全文已整理到 `font_licenses/` 目錄中。
 
-## Audit Surface
+## 稽核範圍
 
-The canonical public font audit is
-`manual/showcase/impe-showcase.tex`. Focused automated checks live under
-`tests/`.
+標準公開字體稽核位於 `manual/showcase/impe-showcase.tex`；聚焦的自動檢查則位於
+`tests/`。

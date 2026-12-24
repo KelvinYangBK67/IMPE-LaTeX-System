@@ -1,38 +1,32 @@
-# System
+# 系統
 
-[繁體中文](SYSTEM-zh.md)
+[English](SYSTEM.md)
 
-IMPE is organized into four runtime layers:
+IMPE 的執行環境分為四層：
 
 ```text
-core/       stable subsystem mechanisms
-catalog/    public ids and registrations
-modules/    concrete, extensible implementations
-assets/     local runtime resources
+core/       穩定子系統機制
+catalog/    公開 id 與註冊資料
+modules/    具體且可擴充的實作
+assets/     本地執行資源
 ```
 
-Public package and class entries are under `package/`; build and installation
-tools are under `scripts/`.
+公開 package 與 class 入口位於 `package/`；建置與安裝工具位於 `scripts/`。
 
-## Runtime Layers
+## 執行環境分層
 
 ### `core/`
 
-- `core/fonts/`: declarations, fallback resolution, writing models, routing,
-  shaping options and registry behavior; script-specific Lua font backends
-- `core/layout/`: class detection, preset parsing, component application, and
-  the layout registry
-- `core/features/impe-features-system.tex`: feature catalog loading,
+- `core/fonts/`：宣告、備援解析、writing model、路由、shaping 選項、
+  registry 行為；按文字需要載入 Lua 字體後端
+- `core/layout/`：class 偵測、preset 解析、component 套用與 layout registry
+- `core/features/impe-features-system.tex`：feature catalog 載入、
   `\UseFeature`
-- `core/system/`: unified setup, wrapper defaults, title handling, and Chinese
-  UI behavior
+- `core/system/`：統一設定、wrapper 預設值、標題處理與中文 UI 行為
 
-### Lua typesetting
+### Lua 排版流程
 
-`core/lua/impe-router.lua` reads scope and style attributes before shaping,
-selects ranges, handles direction and checks CJK coverage. Stack runs load
-`impe-render.lua` on demand. `impe-assets.lua` reads inline images on first
-use and reuses PDF resources. Ordinary compilation runs inside LuaLaTeX.
+`core/lua/impe-router.lua` 在塑形前讀取節點上的樣式和作用域，套用區段路由、方向和 CJK 備援。遇到堆疊文字時才載入 `impe-render.lua`。`impe-assets.lua` 在首次繪製時讀取圖像，重複使用時共用 PDF 資源。一般編譯直接使用 LuaLaTeX。
 
 ### `catalog/`
 
@@ -40,12 +34,12 @@ use and reuses PDF resources. Ordinary compilation runs inside LuaLaTeX.
 - `catalog/impe-layouts-catalog.tex`
 - `catalog/impe-features-catalog.tex`
 
-These files register public ids and the metadata consumed by the core loaders.
+這些檔案註冊公開 id，以及 core loader 使用的 metadata。
 
 ### `modules/`
 
-Concrete layout, font, and feature implementations live here. Script-specific
-font modules use namespaced filenames, including:
+具體的版面、字體與功能實作放在這一層。特定文字的字體模組使用帶 namespace 的
+檔名，例如：
 
 - `modules/fonts/impe-font-khitan_small.tex`
 - `modules/fonts/impe-font-pahlavi.tex`
@@ -53,21 +47,19 @@ font modules use namespaced filenames, including:
 
 ### `assets/`
 
-`assets/fonts/` is the optional local font root. Git tracks source files; full
-distributions can bundle permitted fonts. Core packages carry the
-runtime and installers. Manuals are separate assets. See
-`assets/FONT-LIBRARY.md`.
+`assets/fonts/` 是選用的本地字體根目錄。Git 追蹤原始碼；full 封裝可收入
+允許再分發的字體。Core 提供執行環境和安裝工具，手冊另行提供。詳見 `assets/FONT-LIBRARY-zh.md`。
 
-## Public Entries
+## 公開入口
 
-Installed documents use a wrapper class:
+安裝後可使用 wrapper class：
 
 ```tex
 \documentclass{impebeamer}
 \UseTemplateSet{...}
 ```
 
-or a standard class with the package:
+或使用標準 class 加上 package：
 
 ```tex
 \documentclass{article}
@@ -75,7 +67,7 @@ or a standard class with the package:
 \UseTemplateSet{...}
 ```
 
-Checkout-local documents may load the package-layer source:
+checkout 內的文件可載入 package 層原始碼：
 
 ```tex
 \usepackage{import}
@@ -83,11 +75,11 @@ Checkout-local documents may load the package-layer source:
 \UseTemplateSet{...}
 ```
 
-Canonical entries are `impe.sty` and the `impeart`, `impebook`, `impereport`,
-and `impebeamer` classes. Set `lang=zh` on a canonical class for Chinese
-text.
+標準入口是 `impe.sty`，以及 `impeart`、`impebook`、`impereport`、
+`impebeamer` 類別。中文文件在標準類別上使用 `lang=zh`；原有
 
-## Unified Setup
+
+## 統一設定
 
 ```tex
 \UseTemplateSet{
@@ -97,13 +89,13 @@ text.
 }
 ```
 
-Supported keys:
+支援的 key：
 
-- `layout`: one public layout preset
-- `fonts`: each family uses its registered automatic mode
-- `features`: comma-separated feature ids
+- `layout`：一個公開 layout preset
+- `fonts`：每個字族使用其註冊的自動模式
+- `features`：以逗號分隔的 feature id
 
-Equivalent focused commands include:
+對應的單項命令包括：
 
 ```tex
 \UseFeature{headers,hyperlinks}
@@ -111,75 +103,69 @@ Equivalent focused commands include:
 \UseFont{arabic,tibetan}
 ```
 
-Use \Font{arabic}{...} for a local passage. The fonts key and \UseFont share activation order.
+`\UseFont` 與 `fonts` key 預設遵循各字族的註冊行為。
+局部覆寫可直接使用 \Font{arabic}{...}。
 
-## Wrapper Defaults
+## Wrapper 預設值
 
 | Class | Layout | Global fonts | UI |
 | --- | --- | --- | --- |
-| `impeart` | `en_doc` | `libertinus` | English |
-| `impeart[lang=zh]` | `zh_doc` | `libertinus,shanggu` | Chinese |
-| `impebook` | `en_book` | `libertinus` | English |
-| `impebook[lang=zh]` | `zh_book` | `libertinus,shanggu` | Chinese |
-| `impereport` | `en_report` | `libertinus` | English |
-| `impereport[lang=zh]` | `zh_report` | `libertinus,shanggu` | Chinese |
-| `impebeamer` | `beamer` | `libertinus` | English |
-| `impebeamer[lang=zh]` | `beamer_zh` | `libertinus,shanggu` | Chinese |
+| `impeart` | `en_doc` | `libertinus` | 英文 |
+| `impeart[lang=zh]` | `zh_doc` | `libertinus,shanggu` | 中文 |
+| `impebook` | `en_book` | `libertinus` | 英文 |
+| `impebook[lang=zh]` | `zh_book` | `libertinus,shanggu` | 中文 |
+| `impereport` | `en_report` | `libertinus` | 英文 |
+| `impereport[lang=zh]` | `zh_report` | `libertinus,shanggu` | 中文 |
+| `impebeamer` | `beamer` | `libertinus` | 英文 |
+| `impebeamer[lang=zh]` | `beamer_zh` | `libertinus,shanggu` | 中文 |
 
-Defaults are applied when the wrapper loads `impe`. Use a standard class and
-an explicit `\UseTemplateSet` to select every component manually.
+Wrapper 載入 `impe` 時會套用這些預設值。若要手動選擇每個 component，請使用標準
+class 加上明確的 `\UseTemplateSet`。
 
-## Layout defaults
+## 版面預設
 
-The canonical layout defaults are book: ISO B5; article/report: distinct A4
-geometries, and Madrid 4:3 for Beamer. Typography follows the language option.
-For paper layouts, use `\geometry{...}` for the text block and `fancyhdr` for headers. Both
-are already loaded by canonical paper layouts. See [Layouts](LAYOUTS.md).
+標準 Layout 預設：Book 採 ISO B5；Article／Report 各有獨立 A4
+版式；Beamer 預設恢復 Madrid／4:3。兩種語言的正文參數不同。
+紙本 Layout 已載入 `geometry` 與 `fancyhdr`，用戶可直接以其原生
+命令覆寫。詳見 [Layouts](LAYOUTS-zh.md)。
 
-## Title and Header State
+## 標題與頁眉狀態
 
-`\subtitle{...}` is available with the standard `\title{...}`. The article
-title block uses a compact top skip; report and book title blocks begin lower
-on the page. Chinese wrappers italicize the author line. The corresponding
-format and spacing commands (`\NextTitleFont`, `\NextSubtitleFont`,
-`\NextTitleAuthorFont`, `\NextTitleDateFont`, `\NextTitleTopSkip`, and
-`\NextTitleBottomSkip`) may be overridden before `\maketitle`.
+`\subtitle{...}` 可與標準 `\title{...}` 一起使用。article 的標題區上方留白較
+緊湊；report 與 book 的標題區位置較低。中文 wrapper 的作者列預設使用斜體。可在
+`\maketitle` 前覆寫相關格式與間距命令：`\NextTitleFont`、
+`\NextSubtitleFont`、`\NextTitleAuthorFont`、`\NextTitleDateFont`、
+`\NextTitleTopSkip` 與 `\NextTitleBottomSkip`。
 
-The first line of `\title{...}` is also the default fixed running title used by
-the `headers` feature and book header layout. `\HeaderTitle{...}` supplies a
-shorter value; `\HeaderStyle{title}` selects headers displaying the fixed title in the
-feature module.
+`\title{...}` 第一行也是 `headers` feature 與書籍頁眉版面的預設固定頁眉標題。
+`\HeaderTitle{...}` 可指定較短文字；在 feature 模組中，
+`\HeaderStyle{title}` 會改用只有固定標題的頁眉。
 
-## Writing and Font Registries
+## Writing 與字體註冊
 
-Unicode block data, curated Writing Profiles, font resource packs, and
-backward-compatible presets are distinct registries. For global CJK bindings
-the active Writing Profile is recorded independently of the resource identity;
-IMPE handles glyph-level fallback with the 2×2×2 face matrix.
-See [USEWRITING-1.0.5.md](USEWRITING-1.0.5.md).
+Unicode 區段資料、人工維護的書寫系統設定檔、字體資源包及與舊版
+相容的 preset 分開註冊。全域 CJK 綁定會獨立保存書寫系統設定檔，
+字形缺漏由 IMPE 及 2×2×2 字體面矩陣處理。
+詳見 [USEWRITING-1.0.5.md](USEWRITING-1.0.5.md)。
 
-## Font Root
+## 字體根目錄
 
-The default local font root is `assets/fonts`. Override it with
-`impe.local.tex` or `\SetCatalogFontRoot{...}`.
+預設本地字體根目錄是 `assets/fonts`。可用 `impe.local.tex` 或
+`\SetCatalogFontRoot{...}` 覆寫。
 
-## Support and Extension Contracts
+## 支援與擴充契約
 
-The tested engine and platform matrix is in the project [README](../README.md).
-The 2.x public API boundaries are
-defined in [STABILITY.md](STABILITY.md).
+已測試的引擎與平台矩陣見專案 [README](../README-zh.md)。2.x 的公開介面範圍定義於 [STABILITY-zh.md](STABILITY-zh.md)。
 
-Extensions should start in the catalog: ordinary font and script differences
-belong in `catalog/`, with namespaced modules for custom behavior. Shared
-generic mechanisms belong in `core/`. See
-[EXTENDING.md](EXTENDING.md).
+擴充應優先使用 catalog：可由既有 metadata 表達的一般字體與文字差異應放在
+`catalog/`；需要自定義行為時加入帶 namespace 的 module。跨字族共用的
+通用機制放在 `core/`。詳見
+[EXTENDING-zh.md](EXTENDING-zh.md)。
 
-## Releases
+## 發佈封裝
 
-- `IMPE-LaTeX-System-vX.Y.Z-full.zip`: runtime, Lua modules, and
-  permitted local fonts
-- `IMPE-LaTeX-System-vX.Y.Z-core.zip`: runtime and Lua modules;
-  installed fonts resolve through TeX Live or the system
-The `\ProvidesPackage{impe}` identifier, class names, runtime file prefixes,
-and the `tex/latex/impe/` installation namespace retain the canonical IMPE names. The version comes
-from the repository `VERSION` file.
+- `IMPE-LaTeX-System-vX.Y.Z-full.zip`：執行環境、Lua 模組與允許收錄的本地字體
+- `IMPE-LaTeX-System-vX.Y.Z-core.zip`：執行環境與Lua 模組；已安裝字體可透過
+  TeX Live 或系統環境解析
+`\ProvidesPackage{impe}`、class 名稱、執行檔前綴與
+`tex/latex/impe/` 安裝 namespace 沿用 IMPE 標準名稱。版本號取自倉庫根目錄的 `VERSION`。

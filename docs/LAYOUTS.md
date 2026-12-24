@@ -1,103 +1,95 @@
-# Layouts — IMPE 2.0.0
+# Layouts（IMPE 2.0.0）
 
-[繁體中文](LAYOUTS-zh.md)
+[English](LAYOUTS.md)
 
-## Principle
+## 原則
 
-IMPE supplies high-quality, complete **defaults**, a small set of convenience
-settings, and access to **native LaTeX interfaces** for everything else. It is
-not a replacement for geometry, fancyhdr, setspace or Beamer.
+IMPE 負責提供完整、成熟的**默認排版**，只保留少量便捷設定。
+詳細自訂直接使用 **LaTeX 原生套件**（geometry、fancyhdr、setspace、
+Beamer 等），不為每個原生參數再包裝一層 IMPE 專用 API。
 
-Start with the class layout or choose a compatible preset with `\UseLayout`.
-Apply individual overrides with `\LayoutSetup`. Use `LayoutScope` for changes
-that end with a group of paragraphs.
+先用類別選擇版面，再以 `\UseLayout` 套用相容的預設。個別參數可用
+`\LayoutSetup` 覆寫，段落內的調整則放在 `LayoutScope` 中。
 
-## Canonical class defaults
+## 各類別的默認頁面
 
-Sizes below are physical page sizes; text blocks exclude the header and footer.
-The book's 3mm binding offset is additional to its 19mm inner margin.
+版心數值不包含頁眉與頁腳；Book 的裝訂補償 3mm 額外計入內側留白。
 
-| Class | Page | Geometry (mm) | Text block (mm) | Header / page number |
+| 類別 | 紙張與結構 | 頁邊距（mm） | 正文版心（mm） | 頁眉／頁碼 |
 | --- | --- | --- | --- | --- |
-| impebook, en/zh | ISO B5 (176×250), twoside, openright | inner 19, outer 31, binding 3, top 22, bottom 32 | 123×196 | book title even / chapter odd; page number centered in footer |
-| impeart, en/zh | A4 (210×297), oneside | left/right 29, top 28, bottom 32 | 152×237 | no running head; centered footer page number |
-| impereport, en/zh | A4, oneside, openany | left 31, right 29, top 29, bottom 34 | 150×234 | short report title / current chapter; centered footer page number |
-| impebeamer, en/zh | 4:3 (128×96 mm logical canvas) | Beamer/Madrid theme-managed | Beamer-managed | Madrid heading and footer; navigation symbols hidden |
+| impebook（en/zh） | ISO B5（176×250）；雙面、章節右頁開始 | 內 19、外 31、裝訂 3、上 22、下 32 | 123×196 | 偶頁書名／奇頁章名；頁腳中央頁碼 |
+| impeart（en/zh） | A4（210×297）；單面 | 左右 29、上 28、下 32 | 152×237 | 無頁眉，頁腳中央頁碼 |
+| impereport（en/zh） | A4；單面、章節任意頁開始 | 左 31、右 29、上 29、下 34 | 150×234 | 報告短題／章名；頁腳中央頁碼 |
+| impebeamer（en/zh） | 4:3；128×96mm 邏輯畫布 | 由 Beamer／Madrid 主題管理 | 由 Beamer 管理 | Madrid 標題與頁腳；隱藏導航圖示 |
 
-For book/report, chapter-opening `plain` pages retain their page number and
-omit the running header. Filler blank pages use `empty` (no visible number).
-Book layouts honor explicit native `oneside` / `openany` class options.
-Article/report typography stays single-column unless an author requests otherwise.
+Book／Report 的章首頁使用 `plain`：不顯示頁眉，但**保留頁腳頁碼**。
+補入的純空白頁使用 `empty`，不顯示頁碼。明確使用
+`oneside`／`openany` 時尊重底層 Class 選項。
 
-### Typography
+### 正文字體與間距
 
-All points are TeX points. Baseline skip is an **absolute dimension**, not the
-setspace stretch factor; paragraph spacing is additional to baseline skip.
+表中的基線距（baseline skip）為**實際 TeX 長度**，不是行距倍數。
 
-| Class | lang=en font/baseline, indent, parskip | lang=zh font/baseline, indent, parskip |
+| 類別 | lang=en | lang=zh |
 | --- | --- | --- |
-| book | 10.5/14.5pt; 1.3em; 0 | 10.5/18pt; 2em; 0 |
-| article | 11/15.5pt; 1.3em; 0 | 11/19pt; 2em; 0 |
-| report | 11/15.5pt; 0; .35em | 11/19pt; 2em; 0 |
-| beamer | Madrid's native font sizing and spacing | Madrid's native font sizing and spacing |
+| Book | 10.5/14.5pt；縮排 1.3em、段後 0 | 10.5/18pt；縮排 2em、段後 0 |
+| Article | 11/15.5pt；縮排 1.3em、段後 0 | 11/19pt；縮排 2em、段後 0 |
+| Report | 11/15.5pt；不縮排、段後 0.35em | 11/19pt；縮排 2em、段後 0 |
+| Beamer | Madrid 原生字號及間距 | Madrid 原生字號及間距 |
 
-With no class size option, IMPE applies the curated font sizes and absolute
-baseline skips shown above. An explicit `10pt`, `11pt` or `12pt` preserves the
-base class's font size and scales the baseline to the publication preset's
-leading-to-font-size ratio. This applies equally to en and zh article, report
-and book, so explicit sizes no longer silently fall back to the compact native
-LaTeX baseline. `\small` and `\footnotesize` use the corresponding preset
-small-text/footnote leading ratio. Chinese publication lists use body leading
-by default (override with `text.list-line-stretch`); quotes use the smaller
-text's matching leading. Authors may still use native `\fontsize`, `\setstretch`
-and `\LayoutSetup{text.line-stretch=...}` for intentional overrides.
-Book headings default to 18pt chapters, 13.5/14pt sections and 11.5/12pt
-subsections (en/zh). Article sections are 14/15pt. Report chapters are 18pt.
-Standard native overrides and normal font-size commands remain available.
+未指定字號選項時，IMPE 使用上表經校準的字號及絕對基線距。
+顯式指定 `10pt`、`11pt` 或 `12pt` 時，保留底層類別的正文字號，
+但仍按出版預設的「基線距／字號」比例設定行距；英文與中文
+Article、Report、Book 均遵循這項規則，不再因指定字號而意外退回
+LaTeX 較緊湊的原生行距。`\small`、`\footnotesize` 亦使用對應的
+小字／註腳行距比例。中文出版預設的列表行距跟隨正文；可使用
+`text.list-line-stretch` 覆寫，引用區塊則使用小字的相應行距。
+使用者仍可藉由 `\fontsize`、`\setstretch` 或
+`\LayoutSetup{text.line-stretch=...}` 自訂。
+Book 章題 18pt、節題英文 13.5pt／中文 14pt；
+Article 節題英文 14pt／中文 15pt；
+Report 章題 18pt。
 
-## Native customization (preferred for detailed adjustments)
+## 自訂方式：優先使用原生套件
 
 ```tex
 \documentclass[lang=zh]{impebook}
-% geometry is ALREADY loaded by the paper-layout preset:
+% 標準 Book/Article/Report 已經載入 geometry：
 \geometry{a5paper,inner=25mm,outer=20mm,top=23mm,bottom=28mm,
           bindingoffset=0mm}
-% fancyhdr is ALREADY loaded by the canonical paper classes:
-\fancyhead[RO]{\itshape My running head}
+% 也已經載入 fancyhdr：
+\fancyhead[RO]{\itshape 自訂頁眉}
 \fancyfoot[C]{\thepage}
 \begin{document}
 ...
 \end{document}
 ```
 
-No second `\usepackage{geometry}` or `\usepackage{fancyhdr}` call
-is needed for canonical book/article/report. Apply native overrides **after**
-the class and any alternative `\UseLayout` selection. IMPE does not
-reapply its defaults at `\begin{document}`, so later author settings win.
-Use native `\geometry` to change the page and geometry together; changing
-only the paper size does not imply automatic proportional margins. For
-Beamer use `aspectratio=...`, `\setbeamersize`, `\setbeamerfont` and
-`\setbeamertemplate` instead of the paper-layout geometry preset.
+**不必再呼叫** `\usepackage{geometry}` 或
+`\usepackage{fancyhdr}`。請在 Class、可選
+`\UseLayout` 之後覆寫；IMPE 不會在
+`\begin{document}` 偷偷重新套用默認。
+若只切換紙張尺寸，舊的頁邊距不會自動按比例重算：
+應當同時明確指定所需邊距。Beamer 的尺寸及外觀應使用原生
+`aspectratio=...`、`\setbeamersize`、
+`\setbeamerfont`、`\setbeamertemplate`。
 
-## Minimal convenience interface
+## 少量便捷接口
 
-The existing API remains supported:
+- `\UseLayout{en_book}`、`\UseLayout{zh_doc}` 等；
+  新增 `en_report`、`zh_report` 及 `beamer_zh`。
+- 現有 `\LayoutSetup{page.inner=...,text.line-stretch=...}`、
+  `\LayoutSet{key}{value}` 照常使用；同作用域每個非空鍵
+  仍只允許明確賦值一次。
+- `LayoutScope` 用於局部段落參數覆寫。
+- `\HeaderStyle{running|title|classic|minimal|report}`
+  和 `\HeaderTitle{...}`；複雜頁眉直接使用 fancyhdr。
+- `\UseTemplateSet{layout=...,fonts=...,features=...}` 保持相容。
 
-- `\UseLayout{en_book}`, `\UseLayout{zh_doc}` etc., including
-  new `en_report`, `zh_report`, and `beamer_zh`.
-- `\LayoutSetup{page.inner=...,page.top=...,text.line-stretch=...}`
-  and `\LayoutSet{key}{value}`. Unset keys retain the chosen defaults.
-  A nonblank key may be set only once in the same scope.
-- `\begin{LayoutScope}{text.par-indent=...}...\end{LayoutScope}`
-  for paragraph-local settings.
-- `\HeaderStyle{running|title|classic|minimal|report}` and
-  `\HeaderTitle{...}`; complex page styles use native fancyhdr.
-- `\UseTemplateSet{layout=...,fonts=...,features=...}`.
+### 相關檔案
 
-### Relevant files
-
-- `catalog/impe-layouts-catalog.tex`: public class defaults / optional presets
-- `modules/layout/impe-layout-components.tex`: reusable preset components
-- `modules/features/impe-feature-headers.tex`: one fancyhdr owner
-- `core/layout/impe-layout-config.tex`: existing convenience parameters
-- `tests/layout-publication-*.tex`: size, typography and override regressions
+- `catalog/impe-layouts-catalog.tex`：標準類別預設與可選 preset
+- `modules/layout/impe-layout-components.tex`：共用版面元件
+- `modules/features/impe-feature-headers.tex`：頁眉管理
+- `core/layout/impe-layout-config.tex`：便捷版面參數
+- `tests/layout-publication-*.tex`：版面、字號與覆寫測試

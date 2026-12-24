@@ -1,0 +1,185 @@
+# System
+
+[繁體中文](SYSTEM-zh.md)
+
+IMPE is organized into four runtime layers:
+
+```text
+core/       stable subsystem mechanisms
+catalog/    public ids and registrations
+modules/    concrete, extensible implementations
+assets/     local runtime resources
+```
+
+Public package and class entries are under `package/`; build and installation
+tools are under `scripts/`.
+
+## Runtime Layers
+
+### `core/`
+
+- `core/fonts/`: declarations, fallback resolution, writing models, routing,
+  shaping options and registry behavior; script-specific Lua font backends
+- `core/layout/`: class detection, preset parsing, component application, and
+  the layout registry
+- `core/features/impe-features-system.tex`: feature catalog loading,
+  `\UseFeature`
+- `core/system/`: unified setup, wrapper defaults, title handling, and Chinese
+  UI behavior
+
+### Lua typesetting
+
+`core/lua/impe-router.lua` reads scope and style attributes before shaping,
+selects ranges, handles direction and checks CJK coverage. Stack runs load
+`impe-render.lua` on demand. `impe-assets.lua` reads inline images on first
+use and reuses PDF resources. Ordinary compilation runs inside LuaLaTeX.
+
+### `catalog/`
+
+- `catalog/impe-fonts-catalog.tex`
+- `catalog/impe-layouts-catalog.tex`
+- `catalog/impe-features-catalog.tex`
+
+These files register public ids and the metadata consumed by the core loaders.
+
+### `modules/`
+
+Concrete layout, font, and feature implementations live here. Script-specific
+font modules use namespaced filenames, including:
+
+- `modules/fonts/impe-font-khitan_small.tex`
+- `modules/fonts/impe-font-pahlavi.tex`
+- `modules/fonts/impe-font-mlmodern.tex`
+
+### `assets/`
+
+`assets/fonts/` is the optional local font root. Git tracks source files; full
+distributions can bundle permitted fonts. Core packages carry the
+runtime and installers. Manuals are separate assets. See
+`assets/FONT-LIBRARY.md`.
+
+## Public Entries
+
+Installed documents use a wrapper class:
+
+```tex
+\documentclass{impebeamer}
+\UseTemplateSet{...}
+```
+
+or a standard class with the package:
+
+```tex
+\documentclass{article}
+\usepackage{impe}
+\UseTemplateSet{...}
+```
+
+Checkout-local documents may load the package-layer source:
+
+```tex
+\usepackage{import}
+\subimport{../../package/}{impe-system.tex}
+\UseTemplateSet{...}
+```
+
+Canonical entries are `impe.sty` and the `impeart`, `impebook`, `impereport`,
+and `impebeamer` classes. Set `lang=zh` on a canonical class for Chinese
+text.
+
+## Unified Setup
+
+```tex
+\UseTemplateSet{
+  layout = <preset>,
+  fonts = {a,b,c},
+  features = {a,b,c}
+}
+```
+
+Supported keys:
+
+- `layout`: one public layout preset
+- `fonts`: each family uses its registered automatic mode
+- `features`: comma-separated feature ids
+
+Equivalent focused commands include:
+
+```tex
+\UseFeature{headers,hyperlinks}
+\UseFont{libertinus}
+\UseFont{arabic,tibetan}
+```
+
+Use \Font{arabic}{...} for a local passage. The fonts key and \UseFont share activation order.
+
+## Wrapper Defaults
+
+| Class | Layout | Global fonts | UI |
+| --- | --- | --- | --- |
+| `impeart` | `en_doc` | `libertinus` | English |
+| `impeart[lang=zh]` | `zh_doc` | `libertinus,shanggu` | Chinese |
+| `impebook` | `en_book` | `libertinus` | English |
+| `impebook[lang=zh]` | `zh_book` | `libertinus,shanggu` | Chinese |
+| `impereport` | `en_report` | `libertinus` | English |
+| `impereport[lang=zh]` | `zh_report` | `libertinus,shanggu` | Chinese |
+| `impebeamer` | `beamer` | `libertinus` | English |
+| `impebeamer[lang=zh]` | `beamer_zh` | `libertinus,shanggu` | Chinese |
+
+Defaults are applied when the wrapper loads `impe`. Use a standard class and
+an explicit `\UseTemplateSet` to select every component manually.
+
+## Layout defaults
+
+The canonical layout defaults are book: ISO B5; article/report: distinct A4
+geometries, and Madrid 4:3 for Beamer. Typography follows the language option.
+For paper layouts, use `\geometry{...}` for the text block and `fancyhdr` for headers. Both
+are already loaded by canonical paper layouts. See [Layouts](LAYOUTS.md).
+
+## Title and Header State
+
+`\subtitle{...}` is available with the standard `\title{...}`. The article
+title block uses a compact top skip; report and book title blocks begin lower
+on the page. Chinese wrappers italicize the author line. The corresponding
+format and spacing commands (`\NextTitleFont`, `\NextSubtitleFont`,
+`\NextTitleAuthorFont`, `\NextTitleDateFont`, `\NextTitleTopSkip`, and
+`\NextTitleBottomSkip`) may be overridden before `\maketitle`.
+
+The first line of `\title{...}` is also the default fixed running title used by
+the `headers` feature and book header layout. `\HeaderTitle{...}` supplies a
+shorter value; `\HeaderStyle{title}` selects headers displaying the fixed title in the
+feature module.
+
+## Writing and Font Registries
+
+Unicode block data, curated Writing Profiles, font resource packs, and
+backward-compatible presets are distinct registries. For global CJK bindings
+the active Writing Profile is recorded independently of the resource identity;
+IMPE handles glyph-level fallback with the 2×2×2 face matrix.
+See [USEWRITING-1.0.5.md](USEWRITING-1.0.5.md).
+
+## Font Root
+
+The default local font root is `assets/fonts`. Override it with
+`impe.local.tex` or `\SetCatalogFontRoot{...}`.
+
+## Support and Extension Contracts
+
+The tested engine and platform matrix is in the project [README](../README.md).
+The 2.x public API boundaries are
+defined in [STABILITY.md](STABILITY.md).
+
+Extensions should start in the catalog: ordinary font and script differences
+belong in `catalog/`, with namespaced modules for custom behavior. Shared
+generic mechanisms belong in `core/`. See
+[EXTENDING.md](EXTENDING.md).
+
+## Releases
+
+- `IMPE-LaTeX-System-vX.Y.Z-full.zip`: runtime, Lua modules, and
+  permitted local fonts
+- `IMPE-LaTeX-System-vX.Y.Z-core.zip`: runtime and Lua modules;
+  installed fonts resolve through TeX Live or the system
+The `\ProvidesPackage{impe}` identifier, class names, runtime file prefixes,
+and the `tex/latex/impe/` installation namespace retain the canonical IMPE names. The version comes
+from the repository `VERSION` file.

@@ -1,17 +1,14 @@
-# Font-library assets
+# 字體庫資源
 
-The Git repository tracks source files; local font binaries live under `assets/fonts/`.
+Git 倉庫追蹤原始碼；本地字體二進位檔存放於 `assets/fonts/`。
 
-`assets/fonts/` is the expected local font-library location used by
-`scripts/build_release.ps1` when it constructs the full distribution. Public
-full packages include only exact font paths listed in
-`font_licenses/approved-public-fonts.txt` after redistribution review.
-Unlisted fonts are excluded from the public archive, regardless of the local
-library contents. The local library remains unchanged.
+`assets/fonts/` 是 `scripts/build_release.ps1` 生成 full 套件時預期的本地
+字體庫位置。公開的 full 封裝僅收錄 `font_licenses/approved-public-fonts.txt` 核准、
+且本地實際存在的字體檔案；本地字體庫本身保持不變。
 
-The Core distribution contains the runtime and documentation. Fontspec resolves installed fonts directly; users
-may also provide a local library through `impe.local.tex` or
-`\SetCatalogFontRoot{...}`.
+Core 套件提供執行環境與文件。
+fontspec 可解析已安裝的 TeX Live／系統字體；使用者也可透過
+`impe.local.tex` 或 `\SetCatalogFontRoot{...}` 指定獨立字體庫。
 
-Keep local font binaries in `assets/fonts/` and consult `font_licenses/` and
-`docs/FONTS.md` for licensing and sourcing notes.
+本地字體二進位檔請存放於 `assets/fonts/`。授權與來源說明見 `font_licenses/` 與
+`docs/FONTS.md`。

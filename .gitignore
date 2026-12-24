@@ -10,6 +10,7 @@
 *.synctex.gz
 *.pdf
 !manual/*/impe-manual-*.pdf
+!manual/zh/impe-manual.pdf
 *-SAVE-ERROR
 *.idx
 *.ilg

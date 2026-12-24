@@ -1,29 +1,25 @@
-# Moving from IMPE 1.x to 2.0.0
+# 從 IMPE 1.x 遷移到 2.0.0
 
-[繁體中文](MIGRATING-zh.md)
+[English](MIGRATING.md)
 
-If your source uses `impeart`, `impebook`, `impereport` or `impebeamer`,
-the standard Writing commands and native LaTeX environments, try it first
-with `latexmk -lualatex main.tex` in a clean output directory. With a
-standard class, keep `\usepackage{impe}`. Use the same class options and
-check the resulting pagination before adjusting dimensions.
+如果原稿使用 `impeart`、`impebook`、`impereport` 或 `impebeamer`，並採用公開的 Writing 命令和 LaTeX 原生環境，可先保留原稿，在新的輸出目錄以 `latexmk -lualatex main.tex` 試編。使用標準類別的文件可保留 `\usepackage{impe}`。
 
-## What to change
+## 搜尋舊用法
 
-| Search the source or project settings for | Change in 2.0.0 |
+| 在原稿或編輯器中找到的項目 | 轉換方式 |
 |---|---|
-| XeLaTeX, a Python build launcher or a separate XSR rendering pass | Select LuaLaTeX or the LaTeX Workshop recipe **IMPE LuaLaTeX**. Keep Biber and index processing when needed. |
-| `nextart`, `nextbook`, `nextreport`, `nextbeamer`, `nextsystem` | Use the corresponding `impe` class or the `impe` package. |
-| `impebook_zh` and other Chinese class names with an underscore | Use `\documentclass[lang=zh]{impebook}`, retaining other class options. Layout IDs such as `beamer_zh` remain valid. |
-| `nextsystem.local.tex` | Copy your site settings to `impe.local.tex`. Set `\SetCatalogFontRoot{...}` before activating the relevant presets. |
-| `\UseLegacyLayout` or a previous layout snapshot | Choose a [class layout](LAYOUTS.md) and specify margins with `\geometry` and leading with `\LayoutSetup`. |
-| `\KHSstack`, `\KHSstackblock` | Activate `\UseFont{khitan_small}` and use `\KHS{...}` within a paragraph. |
-| `\Term` or `\IndexTitle` | Use `\index` and `\printindex[title={...}]` for an index. Use `glossaries-extra` for first-use terminology. |
-| `\TableInlineFit`, `\TableLong`, `TableBook*`, `NiceBooktable*` | Enable `tables`. Choose `tabularx` for a target width, `longtable` for page breaks, or `threeparttable` for notes. |
-| `OneImage*`, `Panel*`, `ExampleBlock` | Use `figure` with `\includegraphics` or `subfigure`, and `quote` for a block quotation. |
-| Direct XeTeX primitives, xeCJK hooks or private XSR providers | Review these individually. Use [Writing Profiles](FONTS.md) and [glyph registration](FEATURES.md#glyphs) for portable source. |
+| XeLaTeX、Python 編譯啟動器、外部 XSR 排版步驟 | 選用 LuaLaTeX 或 LaTeX Workshop 的 **IMPE LuaLaTeX**。按需要保留 Biber 和索引處理。 |
+| `nextart`、`nextbook`、`nextreport`、`nextbeamer`、`nextsystem` | 改用對應的 `impe` 類別或 `impe` 套件。 |
+| `impebook_zh` 等中文類別 | 改用 `\documentclass[lang=zh]{impebook}`，保留其餘選項。`beamer_zh` 等版面識別碼仍有效。 |
+| `nextsystem.local.tex` | 將個人設定移至 `impe.local.tex`。啟用字體前以 `\SetCatalogFontRoot{...}` 設定字體庫。 |
+| `\UseLegacyLayout`、舊版面快照 | 選取[類別版面](LAYOUTS-zh.md)，用 `\geometry` 設定邊距，用 `\LayoutSetup` 設定行距。 |
+| `\KHSstack`、`\KHSstackblock` | 啟用 `\UseFont{khitan_small}`，在段落內用 `\KHS{...}` 組排。 |
+| `\Term`、`\IndexTitle` | 用 `\index` 登記索引項，以 `\printindex[title={...}]` 指定標題。術語首次出現的展開可交給 `glossaries-extra`。 |
+| `\TableInlineFit`、`\TableLong`、`TableBook*`、`NiceBooktable*` | 啟用 `tables`，按指定寬度、跨頁、表註等需要選用 `tabularx`、`longtable` 或 `threeparttable`。 |
+| `OneImage*`、`Panel*`、`ExampleBlock` | 插圖採用 `figure` 配合 `\includegraphics` 或 `subfigure`，引文可用 `quote`。 |
+| XeTeX 原語、xeCJK 鉤子或自訂 XSR 後端 | 逐項核對實作，優先選用[書寫系統設定檔](FONTS-zh.md)與[行內字形](FEATURES-zh.md#glyphs)。 |
 
-## Check an actual page
+## 試排一頁
 
 ```tex
 \documentclass[lang=zh]{impeart}
@@ -33,19 +29,14 @@ check the resulting pagination before adjusting dimensions.
 \end{document}
 ```
 
-The class Latin face is Libertinus. To retain CMU, put `\UseFont{cmu}`
-before other explicit global fonts. Check text widths, running heads, math,
-mixed-direction numbers and PDF copy order. Select regional Han forms
-explicitly where the same code points occur in multiple languages.
+西文預設改為 Libertinus。若原稿需要 CMU，請在其他全域選擇之前加入 `\UseFont{cmu}`。
+核對行長、分頁、頁眉、數學公式、雙向文字中的數字，以及從 PDF 複製出的字符順序。中日韓共用碼位時，請明確選擇地區字形。
 
-A shared preamble now checks many resources on first use. Include actual
-examples of each script and local style. If a font is missing, verify the
-root, spelling, and installed files. A glyph-coverage warning means the
-file loaded but another face was needed. Review the [Core font list](FONTS.md)
-and [installation instructions](RELEASE.md) before distributing your project.
+共用導言區會延後查找許多字體。驗證環境時請實際排出各種文字及局部樣式。
+缺少檔案時先核對字體根目錄、檔名和系統字體。若日誌提示字形備援，表示已找到字體，但需要其他字體面補字。
+交付前可按[字體指南](FONTS-zh.md)及[安裝說明](RELEASE.md)核對 Core 所需的字體。
 
-## Font activation in 2.0
-Replace \UseFont{sanskrit}[global] with \UseFont{sanskrit}. Remove
-\UseFont{hindi}[local] and use \HI{...} or \Font{hindi}{...} directly.
-Shortcuts are available at document start if the name is free. Use the full
-command on collision. Resources without a profile or main binding stay local.
+## 2.0 字體啟用
+全域選擇請刪除 [global]，直接使用 \UseFont{sanskrit}。局部使用請刪除整行
+\UseFont{hindi}[local]，直接寫 \HI{...} 或 \Font{hindi}{...}。文件開始時
+只註冊尚未占用的快捷命令。若有同名命令，請用完整形式。沒有適用範圍或主字體綁定的資源仍供局部使用。

@@ -1,33 +1,26 @@
-# IMPE 2.x compatibility
+# IMPE 2.x 相容性
 
-[繁體中文](STABILITY-zh.md)
+[English](STABILITY.md)
 
-## Public interfaces
+## 公開介面
 
-The four classes, `lang` option and `impe` package are the document entry
-points. The supported authoring surface includes `\UseTemplateSet`,
-[layout controls](LAYOUTS.md), [feature IDs and aliases](FEATURES.md),
-[font presets, shortcuts and Writing Profiles](FONTS.md), and the documented
-inline glyph and stack commands. Catalog extensions use the registration
-interfaces described in [Extending IMPE](EXTENDING.md).
+文件入口為四個標準類別、`lang` 選項和 `impe` 套件。公開寫作介面涵蓋
+`\UseTemplateSet`、[版面設定](LAYOUTS-zh.md)、[功能識別碼與別名](FEATURES-zh.md)、
+[字體預設、快捷命令和書寫系統設定檔](FONTS-zh.md)，以及手冊列出的行內字形與堆疊命令。
+擴充字體、版面或功能時，請使用[擴充指南](EXTENDING-zh.md)列出的註冊介面。
 
-## What a document can rely on
+## 文件可依賴的行為
 
-Explicit choices take priority over class defaults. The first explicit choice
-wins within a priority tier. A local binding ends with its group. Activating
-a script prepares its route or shortcut. Check file availability by typesetting
-the script. Invalid declarations can fail earlier. See [migration from 1.x](MIGRATING.md)
-for retired entry points and replacement commands.
+使用者的明確設定優先於類別預設。同一優先級內，先宣告的選擇優先。
+局部字體的作用域隨群組結束。啟用文字時先準備路由或快捷命令，檢查字體檔案是否可用時請實際試排。
+宣告本身有誤時可在導言區報錯。已移除的舊入口與替代命令見[遷移指南](MIGRATING-zh.md)。
 
-## What can vary
+## 可能變動的部分
 
-A font revision, TeX update or changed default can affect glyph selection,
-line breaks, PDF object numbers and page count. For a fixed edition retain
-the source, font versions, TeX environment and final PDF. Internal expl3
-names, Lua tables, callback order, cache keys and generated NFSS names can
-change. Extend through the catalog and native package APIs.
+字體版本、TeX 環境或預設值的變動可能影響選字、換行、PDF 物件編號與頁數。
+需要重現特定版次時，請保留原稿、字體版本、編譯環境及定稿 PDF。
+內部 expl3 名稱、Lua 資料表、回呼順序、快取鍵和自動產生的 NFSS 名稱可能調整，擴充時請使用目錄註冊與原生套件介面。
 
-Use LuaLaTeX. Windows and Linux are CI targets. Check local fonts and tools on
-macOS. Vertical commands rotate inline word boxes. Choose a regional Han
-profile explicitly. The SVG reader implements a limited path vocabulary.
-See [build verification](RELEASE.md) for what the public fixtures cover.
+文件使用 LuaLaTeX 編譯。CI 涵蓋 Windows 和 Linux，macOS 需自行核對字體與工具。
+豎排命令以詞為單位旋轉行內盒子。共用漢字須明確指定地區字形。SVG 僅支援部分路徑語法。
+公開測試字體的適用範圍見[建製驗證](RELEASE.md)。
