@@ -97,10 +97,13 @@ local function lookup(cp)
     local last
     for _,x in ipairs(points) do
       if x~=last then
-        local chain={}
+        local chain,seen={},{}
         for priority=2,1,-1 do
           for _,r in ipairs(ranges) do
-            if r.priority==priority and x>=r.lo and x<=r.hi then chain[#chain+1]=r.name end
+            if r.priority==priority and x>=r.lo and x<=r.hi and not seen[r.name] then
+              chain[#chain+1]=r.name
+              seen[r.name]=true
+            end
           end
         end
         intervals[#intervals+1]=chain
@@ -114,7 +117,7 @@ local function lookup(cp)
     local mid=(lo+hi)//2
     if intervals[mid].start<=cp then lo=mid+1 else hi=mid-1 end
   end
-  if hi>0 then return resources[intervals[hi][1]],intervals[hi] end
+  if hi>0 and intervals[hi][1] then return resources[intervals[hi][1]],intervals[hi] end
 end
 -- Cache by the actual luaotfload request and scaled size. File and family
 -- selectors are distinct even when their spelling happens to match.
@@ -234,8 +237,7 @@ luatexbase.add_to_callback("finish_pdffile",function()
   end
 end,"impe.cjk.aliases")
 local warned,warningCount={},0
--- Only explicit declarations may cross a regional boundary via their
--- own planes. Shared Han code points are not a fallback relationship.
+-- Local bindings keep regional fallback. Global overlap is handled by lookup.
 local function region(profile)
   if profile=="han" then return "chinese" end
   if profile=="chinese" or profile=="japanese" or profile=="korean" then return profile end
@@ -288,7 +290,9 @@ local function choose(r,size,s,c,allow,chain)
       return id
     end
   end
+  local shanggu
   local function candidate(f)
+    if f.shanggu then shanggu=f end
     for _,i in ipairs(ranks[s]) do
       if f.faces[i] then
         local loaded,path=load_face(f,i,size)
@@ -305,8 +309,8 @@ local function choose(r,size,s,c,allow,chain)
   end
   local id=candidate(r)
   if id then return id end
-  -- CJK candidates go through the regional eligibility checks below.
-  if chain and not r.cjk then
+  -- Each interval already orders explicit choices before class defaults.
+  if chain then
     for i=2,#chain do
       local f=resources[chain[i]]
       if f and f~=r and f.global then
@@ -315,7 +319,7 @@ local function choose(r,size,s,c,allow,chain)
       end
     end
   end
-  if allow and r.cjk then
+  if allow and r.cjk and not chain then
     for same=1,0,-1 do
       for priority=2,1,-1 do
         for _,name in ipairs(order) do
@@ -330,7 +334,8 @@ local function choose(r,size,s,c,allow,chain)
       end
     end
   end
-  if allow and r.shanggu then
+  if allow and shanggu then
+    local r=shanggu
     local path=wenjin_path(r,c)
     if not path then return first end
     local loaded=instance(path,size)

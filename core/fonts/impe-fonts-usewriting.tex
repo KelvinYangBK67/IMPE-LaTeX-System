@@ -851,18 +851,9 @@
     \bool_if:NTF \l__writing_local_call_bool
       { \tl_set:Nn \l__writing_selected_scope_tl {local} }
       {
-        % Global CJK selection uses the full profile priority policy.
-        \str_case:Vn \l__writing_profile_tl
-          {
-            {chinese}{\tl_set:Nn \l__writing_selected_scope_tl {global}}
-            {han}{\tl_set:Nn \l__writing_selected_scope_tl {global}}
-            {japanese}{\tl_set:Nn \l__writing_selected_scope_tl {global}}
-            {korean}{\tl_set:Nn \l__writing_selected_scope_tl {global}}
-          }
-      }
-    \cs_if_exist:NT \l__writing_force_global_bool
-      {
-        \bool_if:NT \l__writing_force_global_bool
+        % The catalog's local recipe supplies shaping, not the scope of
+        % UseWriting. Only special modules install their own renderers.
+        \tl_if_blank:VT \l__font_special_module_tl
           { \tl_set:Nn \l__writing_selected_scope_tl {global} }
       }
     \bool_if:NT \l__writing_valid_bool
@@ -904,11 +895,8 @@
             \clist_clear:N \l__font_unicode_blocks_clist
             \str_if_eq:VnT \l__writing_selected_scope_tl {global}
               {
-                \str_if_eq:VnF \l__font_script_class_tl {cjk}
-                  {
-                    \str_if_eq:VnF \l__writing_profile_tl {latin}
-                      { \clist_set_eq:NN \l__font_unicode_blocks_clist \l__writing_coverage_blocks_clist }
-                  }
+                \str_if_eq:VnF \l__writing_profile_tl {latin}
+                  { \clist_set_eq:NN \l__font_unicode_blocks_clist \l__writing_coverage_blocks_clist }
               }
             \tl_set:NV \l__font_command_tl \l__writing_profile_command_tl
             % Each binding receives fresh NFSS identifiers: fontspec's
@@ -990,6 +978,10 @@
                   { \tl_clear:N \l__font_layout_tl }
                 \tl_clear:N \l__font_cjk_fallback_tl
               }
+            % A preset's optional vertical shortcut does not make its
+            % automatic Unicode route vertical. Reject explicit vertical below.
+            \str_if_eq:VnT \l__writing_selected_scope_tl {global}
+              { \tl_if_blank:VT \l__writing_writing_tl { \tl_clear:N \l__font_layout_tl } }
             \tl_if_blank:VF \l__writing_offset_tl
               {
                 \str_if_eq:VnF \l__font_layout_tl {vertical}

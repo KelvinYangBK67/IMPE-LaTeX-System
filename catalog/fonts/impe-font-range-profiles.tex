@@ -103,12 +103,8 @@
 
 \DeclareRangeProfile{cjk-sc}{han,cjk-punctuation}
 \DeclareRangeProfile{cjk-tc}{han,bopomofo,cjk-punctuation}
-% Japanese and Korean only claim their language-specific scripts automatically.
-% Shared Han ideographs stay on the document CJK family (normally Chinese);
-% use the local \JP / \KR commands when language-specific Han glyph forms are
-% required explicitly.
-\DeclareRangeProfile{cjk-jp}{kana,cjk-punctuation}
-\DeclareRangeProfile{cjk-kr}{hangul,cjk-punctuation}
+\DeclareRangeProfile{cjk-jp}{han,kana,cjk-punctuation}
+\DeclareRangeProfile{cjk-kr}{han,hangul,cjk-punctuation}
 \DeclareRangeProfile{bopomofo}{bopomofo}
 \DeclareRangeProfile{tangut}{tangut}
 \DeclareRangeProfile{egyptian}{egyptian}
@@ -117,9 +113,6 @@
 \DeclareRangeProfile{mongolian}{mongolian}
 \DeclareRangeProfile{tibetan}{tibetan}
 
-% Writing-profile composition in the new API.  These registrations do not
-% replace any legacy rangeprofile; e.g. cjk-jp deliberately stays Kana-only
-% for existing \UseFont documents, while new japanese owns Han+Kana.
 % The Coptic codepoints 03E2..03EF must not be consumed by Greek.
 \DeclareRangeCodepointKey{greek-main}{"0370}{"03E1}
 \DeclareRangeCodepointKey{greek-post-coptic}{"03F0}{"03FF}

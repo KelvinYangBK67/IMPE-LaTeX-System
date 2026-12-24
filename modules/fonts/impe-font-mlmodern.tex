@@ -1,27 +1,11 @@
 % Special font module: mlmodern
 %
 % MLModern is a traditional LaTeX font package, not an OpenType family.
-% Loading it here lets the font registry expose `fonts={mlmodern}` while
-% keeping its NFSS/package behavior separate from fontspec registrations.
-
+% NFSS loads T1 family definitions on demand, even on first use in the
+% document body. Loading mlmodern.sty here would also reset math defaults.
 \ExplSyntaxOn
-\tl_new:N \l__font_mlmodern_rmdefault_tl
-\tl_new:N \l__font_mlmodern_sfdefault_tl
-\tl_new:N \l__font_mlmodern_ttdefault_tl
-\tl_new:N \l__font_mlmodern_bfdefault_tl
-
 \cs_new_protected:Npn \__font_define_special_mlmodern:
   {
-    % Loading a local preset must not replace the document's Unicode defaults.
-    \tl_set:No \l__font_mlmodern_rmdefault_tl {\rmdefault}
-    \tl_set:No \l__font_mlmodern_sfdefault_tl {\sfdefault}
-    \tl_set:No \l__font_mlmodern_ttdefault_tl {\ttdefault}
-    \tl_set:No \l__font_mlmodern_bfdefault_tl {\bfdefault}
-    \RequirePackage{mlmodern}
-    \cs_set:Npx \rmdefault {\exp_not:V \l__font_mlmodern_rmdefault_tl}
-    \cs_set:Npx \sfdefault {\exp_not:V \l__font_mlmodern_sfdefault_tl}
-    \cs_set:Npx \ttdefault {\exp_not:V \l__font_mlmodern_ttdefault_tl}
-    \cs_set:Npx \bfdefault {\exp_not:V \l__font_mlmodern_bfdefault_tl}
     % Select Type1 NFSS faces directly inside the caller's local group.
     \cs_set_protected:cpn { __fontrm_\l__font_name_tl }
       { \fontencoding{T1}\fontfamily{mlmr}\selectfont }

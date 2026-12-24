@@ -8,7 +8,6 @@
 \prop_new:N \g__writing_local_offset_prop
 \tl_new:N \l__writing_cache_key_tl
 \tl_new:N \l__writing_cached_command_tl
-\bool_new:N \l__writing_force_global_bool
 \int_new:N \l__writing_local_entry_count_int
 
 % Declarative only: do not perform font declarations or activate a route.
@@ -255,9 +254,7 @@
   {
     \prop_get:NnNTF \g__writing_named_prop {#1} \l_tmpa_tl
       {
-        \bool_set_true:N \l__writing_force_global_bool
         \exp_args:NV \__writing_parse:n \l_tmpa_tl
-        \bool_set_false:N \l__writing_force_global_bool
       }
       {
         \prop_if_in:NnTF \g__font_family_registered_prop {#1}

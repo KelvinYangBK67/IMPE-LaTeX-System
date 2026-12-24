@@ -275,8 +275,19 @@
         \__font_family_claim_profile:n {#1}
         \tl_if_blank:VF \l__font_family_owned_unicode_blocks_tl
           {
+            % Re-enter once on promotion, at the explicit declaration position.
+            \bool_if:NF \g__font_registering_defaults_bool
+              {
+                \prop_if_in:NnT \g__font_family_loaded_default_prop {#1/auto-global}
+                  {
+                    \prop_gremove:Nn \g__font_family_loaded_default_prop {#1/auto-global}
+                    \prop_remove:Nn \g__font_family_loaded_prop {#1/auto-global}
+                  }
+              }
             \prop_if_in:NnF \g__font_family_loaded_prop { #1 / auto-global }
               {
+                \bool_if:NT \g__font_registering_defaults_bool
+                  { \prop_gput:Nnn \g__font_family_loaded_default_prop {#1/auto-global}{default} }
                 \prop_get:NnNTF \g__font_family_global_prop {#1} \l_tmpa_tl
                   {
                     \tl_set:Nx \l_tmpb_tl
