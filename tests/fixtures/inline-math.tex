@@ -1,0 +1,39 @@
+% The reference starts with a literal style command. Compare all three
+% dimensions, including the depth of limits and nested fractions.
+\newbox\InlineActual
+\newbox\InlineReference
+\newcommand{\SameMath}[2]{%
+  \begingroup
+  \setbox\InlineActual=\hbox{$#1$}%
+  \setbox\InlineReference=\hbox{$#2$}%
+  \ifdim\wd\InlineActual=\wd\InlineReference\else\errmessage{Inline math width mismatch}\fi
+  \ifdim\ht\InlineActual=\ht\InlineReference\else\errmessage{Inline math height mismatch}\fi
+  \ifdim\dp\InlineActual=\dp\InlineReference\else\errmessage{Inline math depth mismatch}\fi
+  \endgroup}
+\newcommand{\MathSample}{\frac{1}{1+\frac{1}{x}}+\sum_{i=1}^{n}a_i+x_{i_j}+\sqrt{x^2}}
+\newcommand{\CheckInline}[1]{\SameMath{\MathSample}{#1\MathSample}}
+\newcommand{\CheckSwitches}{%
+  \edef\OriginalMath{\the\everymath}%
+  \edef\OriginalDisplay{\the\everydisplay}%
+  \SetInlineMathStyle{text}\CheckInline\textstyle
+  {\SetInlineMathStyle{display}\SetInlineMathStyle{display}\CheckInline\displaystyle}%
+  \CheckInline\textstyle
+  \setbox\InlineReference=\hbox{$\displaystyle\frac12$}%
+  \SetInlineMathStyle{display}%
+  \setbox\InlineActual=\hbox{$\frac12$}%
+  \ifdim\ht\InlineActual=\ht\InlineReference\else\errmessage{Explicit display failed}\fi
+  \setbox\InlineActual=\hbox{$\textstyle\frac12$}%
+  \ifdim\ht\InlineActual<\ht\InlineReference\else\errmessage{Explicit text failed}\fi
+  \setbox\InlineReference=\hbox{$\scriptstyle\frac12$}%
+  \ifdim\ht\InlineReference<\ht\InlineActual\else\errmessage{Explicit script failed}\fi
+  \ifdefined\dfrac
+    \SameMath{\tfrac12}{\textstyle\frac12}%
+    {\SetInlineMathStyle{text}\SameMath{\dfrac12}{\displaystyle\frac12}}%
+    \SameMath{\begin{matrix}\frac12\end{matrix}}{\begin{matrix}\textstyle\frac12\end{matrix}}%
+  \fi
+  \SameMath{\begin{array}{c}\frac12\end{array}}{\begin{array}{c}\textstyle\frac12\end{array}}%
+  \SetInlineMathStyle{text}\SetInlineMathStyle{text}\CheckInline\textstyle
+  \edef\FinalMath{\the\everymath}\edef\FinalDisplay{\the\everydisplay}%
+  \ifx\OriginalMath\FinalMath\else\errmessage{everymath changed}\fi
+  \ifx\OriginalDisplay\FinalDisplay\else\errmessage{everydisplay changed}\fi
+  \typeout{IMPE-INLINE-STYLE-PASS}}

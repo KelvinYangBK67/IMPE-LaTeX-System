@@ -11,6 +11,27 @@
 \@ifundefined{ifNextSystemInstalled}
   {\newif\ifNextSystemInstalled\NextSystemInstalledfalse}
   {}
+
+\ifdefined\impe@inline@start\else
+% LaTeX increments \@math@level before running \everymath. Internal
+% formulas (e.g. array and matrix cells) keep their native styles.
+\protected\def\impe@inline@start{%
+  \ifnum\@math@level=\@ne \impe@inline@style\fi}
+\ExplSyntaxOn
+\NewDocumentCommand \SetInlineMathStyle { m }
+  {
+    \str_case:nnF {#1}
+      {
+        {display}{\cs_set_eq:NN \impe@inline@style \displaystyle}
+        {text}   {\cs_set_eq:NN \impe@inline@style \@empty}
+      }
+      {\PackageError{impe}{Unknown~inline~math~style~'#1'}{Use~display~or~text.}}
+  }
+\ExplSyntaxOff
+\SetInlineMathStyle{display}
+% Install once. Style changes never replace or restore the token list.
+\everymath\expandafter{\expandafter\impe@inline@start\the\everymath}
+\fi
 \makeatother
 
 \ifNextSystemInstalled

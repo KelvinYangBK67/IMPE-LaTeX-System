@@ -267,6 +267,7 @@ try {
         "font-bundled-priority",
         "drawing",
         "libertinus-math",
+        "inline-math",
         "longtable-links",
         "feature-api-compat",
         "layout-config",

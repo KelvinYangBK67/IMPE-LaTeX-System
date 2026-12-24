@@ -1,0 +1,33 @@
+\documentclass{article}
+\newcount\BeforeMath
+\newcount\AfterMath
+\newcount\DisplayCount
+\everymath\expandafter{\the\everymath\global\advance\BeforeMath1\relax}
+\everydisplay\expandafter{\the\everydisplay\global\advance\DisplayCount1\relax}
+\usepackage{impe}
+\input{tests/fixtures/inline-math.tex}
+\AtBeginDocument{\everymath\expandafter{\the\everymath\global\advance\AfterMath1\relax}}
+\begin{document}
+\makeatletter
+\@for\pkg:=amsmath,amsthm,mathtools,unicode-math,bm\do{%
+  \@ifpackageloaded{\pkg}{\errmessage{Unexpected math package \pkg}}{}}
+\makeatother
+\ifdefined\NextMathResolvedFont\errmessage{Unexpected math font setup}\fi
+\ifdefined\NextFeatureMathLoaded\errmessage{Unexpected math feature}\fi
+\CheckInline\displaystyle
+\CheckSwitches
+\global\BeforeMath=0 \global\AfterMath=0
+\SetInlineMathStyle{display}$\frac12$
+\SetInlineMathStyle{text}$\frac12$
+\ifnum\BeforeMath=2\else\errmessage{Lost or duplicated original everymath}\fi
+\ifnum\AfterMath=2\else\errmessage{Lost or duplicated appended everymath}\fi
+\global\DisplayCount=0
+\[\frac12\]
+\ifnum\DisplayCount=1\else\errmessage{Lost or duplicated everydisplay}\fi
+\SetInlineMathStyle{display}
+\begin{tabular}{lp{5em}}\CheckInline\displaystyle $x$&\CheckInline\displaystyle $y$\end{tabular}
+\mbox{\CheckInline\displaystyle $x$}
+\parbox{4em}{\CheckInline\displaystyle $x$}
+\begin{minipage}{5em}\CheckInline\displaystyle $x$\end{minipage}
+\begin{itemize}\item \CheckInline\displaystyle $x$\footnote{\CheckInline\displaystyle $y$}\end{itemize}
+\end{document}
