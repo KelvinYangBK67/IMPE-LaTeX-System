@@ -488,12 +488,24 @@ M.bidi_controls={
   [0x202A]=true, [0x202B]=true, [0x202C]=true, [0x202D]=true, [0x202E]=true,
   [0x2066]=true, [0x2067]=true, [0x2068]=true, [0x2069]=true
 }
+local verbatim=luatexbase.attributes.IMPEVerbatim
+local kern=node.id("kern")
+local function decimal_digit(n)
+  return n and n.id==glyph and n.char>=48 and n.char<=57
+end
 local function route(head)
   local n,prev,breaks=head
   local fontid,size,runs
   while n do
     local nextnode=n.next
-    if n.id==glyph and M.bidi_controls[n.char] then
+    -- LaTeX's no-ligature kern before a verbatim comma separates
+    -- the two numbers before UAX #9 rule W4 can see their separator.
+    -- Preserve the barrier for literal punctuation such as two commas.
+    if n.id==kern and n.kern==0 and nextnode and nextnode.id==glyph
+        and nextnode.char==44 and node.has_attribute(nextnode,verbatim)
+        and decimal_digit(n.prev) and decimal_digit(nextnode.next) then
+      head=node.remove(head,n,true)
+    elseif n.id==glyph and M.bidi_controls[n.char] then
       -- Preserve logical controls for unibidi, without routing them or
       -- treating them as visible neighbors for inter-script spacing.
     elseif n.id==glyph then

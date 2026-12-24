@@ -7,6 +7,9 @@
 \providecommand\LR[1]{\leavevmode{\textdir TLT #1}}
 \newenvironment{RTL}{\setRTL}{\par}
 \newenvironment{LTR}{\setLTR}{\par}
+% The kernel's \@noligs makes punctuation active in verbatim material.
+\newattribute\IMPEVerbatim
+\AddToHook{cmd/@noligs/after}{\IMPEVerbatim=1\relax}
 \newattribute\IMPEForced
 \newattribute\IMPEStyle
 \newattribute\IMPEEmphasis

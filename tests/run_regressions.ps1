@@ -617,6 +617,8 @@ $env:TEXINPUTS = $testTexInputs
 try {
     & python (Join-Path $TestRoot "check_verbatim.py") (Join-Path $BuildRoot "verbatim")
     if ($LASTEXITCODE) { throw "Verbatim layout regression failed" }
+    & python (Join-Path $TestRoot "check_source_runs.py") (Join-Path $BuildRoot "verbatim")
+    if ($LASTEXITCODE) { throw "Multilingual verbatim rendering failed" }
     $shapingInput = if ($PublicFonts) { 'tests/shaping.tex' } else { '\def\LocalProbe{}\input{tests/shaping.tex}' }
     & $lualatex.Source -no-shell-escape -recorder -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" "-jobname=shaping" $shapingInput | Out-Host
     if ($LASTEXITCODE) { throw "OpenType shaping regression failed" }
