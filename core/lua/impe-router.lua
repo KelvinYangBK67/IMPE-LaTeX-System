@@ -14,12 +14,9 @@ function M.binding(name)
   return r and r.binding or 1
 end
 local ranks={[0]={0},{1,0},{2,0},{3,2,1,0},{4,0},{5,4,1,0},{6,4,2,0},{7,6,5,3,4,2,1,0}}
-local tags={Arabic="arab",Hebrew="hebr",Devanagari="deva",Mongolian="mong",
-  Tibetan="tibt",Thai="thai",Syriac="syrc",Hangul="hang",Bengali="beng",
-  Tamil="taml",Greek="grek",Cyrillic="cyrl",Latin="latn",Khmer="khmr"}
-function M.register(name,profile,script,class,special,scope,priority,planes,wenjin,mode)
+function M.register(name,profile,class,special,scope,priority,planes,wenjin,mode)
   M.revision=M.revision+1
-  current={mode=mode,special=special,wenjin=wenjin,name=name,profile=profile,script=tags[script],cjk=class=="cjk",
+  current={mode=mode,special=special,wenjin=wenjin,name=name,profile=profile,cjk=class=="cjk",
            global=scope=="global",priority=priority,faces={},planes={}}
   for path,file in planes:gmatch("Path%s*=%s*{([^}]+)}%s*%]%s*{([^}]+)}") do
     current.planes[#current.planes+1]=path..file
@@ -47,8 +44,33 @@ function M.activate_special(name)
     M[special]=M[special] or current
   end
 end
-function M.face(index,root,path)
-  current.faces[index]={root=root,file=path}
+-- Match luaotfload's HarfBuzz GSUB/GPOS capability checks. A single
+-- candidate is also fontspec's fallback when no table advertises it.
+function M.plain_options(path,script,language)
+  if script=="" or not path:lower():match("%.[ot]tf$") then return end
+  local hb=luaotfload.harfbuzz
+  if script:find(",") or language:find(",") then
+    local face=hb.Face.new(path,0)
+    if not face or face:get_glyph_count()==0 then return end
+    local tables={hb.Tag.new("GSUB"),hb.Tag.new("GPOS")}
+    local function pick(list,lang)
+      for value in list:gmatch("[^,]+") do
+        for _,layout in ipairs(tables) do
+          local found,index=face:ot_layout_find_script(layout,hb.Tag.new(lang or value))
+          if found and (not lang or face:ot_layout_find_language(layout,index,hb.Tag.new(value))) then
+            return value
+          end
+        end
+      end
+      return list:match("^[^,]+")
+    end
+    script=pick(script)
+    language=pick(language,script)
+  end
+  return "script="..script..";language="..(language and language~="" and language or "dflt")..";"
+end
+function M.face(index,root,path,selector)
+  current.faces[index]={root=root,file=path,selector=selector~="" and selector or nil}
   if index==1 or index==3 then
     current.kai=current.kai or {}
     current.kai[index]=path:find("LXGWWenKaiTC-",1,true)~=nil
@@ -97,10 +119,10 @@ end
 -- Cache by the actual luaotfload request and scaled size. File and family
 -- selectors are distinct even when their spelling happens to match.
 local fontExtensions={ttf=true,otf=true,ttc=true,otc=true,pfb=true,woff=true,woff2=true}
-local function instance(path,size,script)
+local function instance(path,size,selector)
   local ext=path:match("%.(%w+)$")
   local source=(ext and fontExtensions[ext:lower()]) and ("["..path.."]") or ("name:"..path)
-  local spec=source..":mode=harf;script="..(script or "dflt")..";"
+  local spec=selector and selector..":"..source or source..":mode=harf;script=dflt;"
   local bySize=instances[spec]
   if not bySize then bySize={} instances[spec]=bySize end
   local cached=bySize[size]
@@ -110,7 +132,20 @@ local function instance(path,size,script)
   end
   assert(luaotfload and type(luaotfload.define_font)=="function",
     "IMPE requires luaotfload.define_font for routed fonts")
-  local f=luaotfload.define_font(spec,size)
+  local f
+  if selector and not bySize.options then
+    -- Token identity is independent of verbatim catcodes. The selector
+    -- captures source, style and all options; NFSS shares equivalent fonts.
+    local previous=M.request
+    M.request={size=size}
+    tex.runtoks(function() tex.sprint(token.create(selector)) end)
+    f=M.request.id
+    bySize.options=M.request.options
+    M.request=previous
+  end
+  if not selector or bySize.options then
+    f=luaotfload.define_font(bySize.options and source..":mode=harf;"..bySize.options or spec,size)
+  end
   if not f then bySize[size]=-M.revision return false end
   local id=type(f)=="number" and f or font.define(f)
   bySize[size]=id
@@ -142,7 +177,7 @@ end
 local function load_face(r,i,size)
   local face=r.faces[i]
   local path=resolve(face)
-  local id=instance(path,size,r.script)
+  local id=instance(path,size,face.selector)
   if id then return id,path end
   face.failed=face.failed or {}
   if face.failed[size]==M.revision then return end
@@ -455,7 +490,11 @@ local function route(head)
       local r=not lock and special(cp)
       -- Keep the selector in the base glyph's HarfBuzz cluster. A glue
       -- node here would detach the IVS and print a missing glyph at a break.
-      if prev and cjk(prev) and (cp>=0xfe00 and cp<=0xfe0f or
+      if prev and prev>=0x1800 and prev<=0x18af and not lock and
+          (cp==0x200c or cp==0x200d or cp>=0x180b and cp<=0x180f) and
+          not node.has_attribute(n.prev,forced) then
+        n.font=n.prev.font
+      elseif prev and cjk(prev) and (cp>=0xfe00 and cp<=0xfe0f or
           cp>=0xe0100 and cp<=0xe01ef) then
         n.font=n.prev.font
       elseif r or lock==2 or lock==3 then

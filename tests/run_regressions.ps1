@@ -608,6 +608,9 @@ if ($PublicFonts) {
 # Probe actual text with the public CJK face, after replacing dummy fonts.
 $env:TEXINPUTS = $testTexInputs
 try {
+    $shapingInput = if ($PublicFonts) { 'tests/shaping.tex' } else { '\def\LocalProbe{}\input{tests/shaping.tex}' }
+    & $lualatex.Source -no-shell-escape -recorder -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" "-jobname=shaping" $shapingInput | Out-Host
+    if ($LASTEXITCODE) { throw "OpenType shaping regression failed" }
     foreach ($case in @("default-fonts", "default-override")) {
         & $lualatex.Source -no-shell-escape -recorder -interaction=nonstopmode -halt-on-error "-output-directory=$BuildRoot" "tests/$case.tex" | Out-Host
         if ($LASTEXITCODE) { throw "Default face probe failed for $case" }

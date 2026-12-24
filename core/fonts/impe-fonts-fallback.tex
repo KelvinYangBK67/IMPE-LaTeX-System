@@ -63,6 +63,112 @@
           }
       }
   }
+% Save declaration tokens, not a second translation of OpenType keys.
+% A routed face is a one-face fontspec family. Map only its style-specific
+% options to UprightFeatures, leaving all feature parsing to fontspec.
+\prop_new_linked:N \g__font_route_selectors_prop
+\tl_new:N \l__font_route_options_tl
+\tl_new:N \l__font_route_selector_tl
+\tl_new:N \l__font_route_plain_tl
+\tl_new:N \l__font_route_file_tl
+\tl_new:N \l__font_route_path_tl
+\keys_define:nn {font/route}
+  {
+    UprightFeatures .tl_set:N = \l__font_route_upright_tl,
+    ItalicFeatures .tl_set:N = \l__font_route_italic_tl,
+    BoldFeatures .tl_set:N = \l__font_route_bold_tl,
+    BoldItalicFeatures .tl_set:N = \l__font_route_bolditalic_tl,
+  }
+\cs_new_protected:Npn \__font_route_capture:nnn #1#2#3
+  {
+    \tl_clear:N \l__font_route_selector_tl
+    \tl_if_empty:NF \l__font_route_options_tl
+      {
+        \tl_set:Nx \l__font_local_key_tl
+          { {#1}{#2}{#3}{\exp_not:V \l__font_route_options_tl} }
+        \prop_get:NVNF \g__font_route_selectors_prop \l__font_local_key_tl
+          \l__font_route_selector_tl
+          {
+            \tl_set:Nx \l__font_route_selector_tl
+              { __font_route_\prop_count:N \g__font_route_selectors_prop : }
+            \cs_gset_protected:cpx { \l__font_route_selector_tl }
+              { \exp_not:N \__font_route_select:nnnnn \exp_not:V \l__font_local_key_tl { \exp_not:V \l__font_route_plain_tl } }
+            \prop_gput:NVV \g__font_route_selectors_prop \l__font_local_key_tl
+              \l__font_route_selector_tl
+          }
+      }
+  }
+% For plain Script/Language declarations, ask fontspec's registered
+% choices for their ordered candidates without creating NFSS probe fonts.
+% Keep this adapter local. If fontspec's probe interface is absent or the
+% declaration needs other options, use the full one-face resolver below.
+\clist_new:N \l__font_route_scripts_clist
+\clist_new:N \l__font_route_languages_clist
+\cs_new_protected:Npn \__font_route_tags:n #1
+  {
+    \group_begin:
+    \cs_set_protected:Npn \__fontspec_check_script:NnT ##1##2##3
+      {
+        \clist_put_right:Nn \l__font_route_scripts_clist {##2}
+        \bool_set_true:N \l__fontspec_scriptlang_exist_bool
+      }
+    \cs_set_protected:Npn \__fontspec_check_lang:NnTF ##1##2##3
+      {
+        \clist_put_right:Nn \l__font_route_languages_clist {##2}
+        \bool_set_true:N \l__fontspec_scriptlang_exist_bool
+      }
+    \keys_set:nn {fontspec-opentype} {#1}
+    \directlua{impe.request.options=impe.plain_options(
+      "\luaescapestring{\l__font_route_file_tl}",
+      "\luaescapestring{\clist_use:Nn \l__font_route_scripts_clist {,}}",
+      "\luaescapestring{\clist_use:Nn \l__font_route_languages_clist {,}}")}
+    \group_end:
+  }
+\cs_new_protected:Npn \__font_route_select:nnnnn #1#2#3#4#5
+  {
+    \group_begin:
+    \tl_set:Nn \l__font_route_path_tl {#2}
+    \tl_set:Nn \l__font_route_file_tl {#3}
+    \tl_clear:N \l__font_missing_face_tl
+    \__font_check_face:nnVV {route}{#3} \l__font_route_file_tl \l__font_route_path_tl
+    \tl_if_empty:NT \l__font_missing_face_tl
+      {
+        \bool_lazy_all:nT
+          {
+            { !\tl_if_empty_p:n {#5} }
+            { \cs_if_exist_p:N \__fontspec_check_script:NnT }
+            { \cs_if_exist_p:N \__fontspec_check_lang:NnTF }
+            { \cs_if_exist_p:N \l__fontspec_scriptlang_exist_bool }
+            { \clist_if_empty_p:N \g__fontspec_default_fontopts_clist }
+            { !\exp_args:NNV \prop_if_in_p:Nn \g__fontspec_fontopts_prop \l__font_route_file_tl }
+          }
+          {
+            \__font_route_tags:n {#5}
+          }
+        \int_compare:nNnT { \directlua{tex.sprint(impe.request.options~and~1~or~0)} } = {0}
+          { \__font_route_full:nn {#4}{#1} }
+      }
+    \group_end:
+  }
+\cs_new_protected:Npn \__font_route_full:nn #1#2
+  {
+    \keys_set_known:nnN {font/route} {#1} \l__font_route_options_tl
+    \tl_put_left:Nn \l__font_route_options_tl
+      { BoldFont={},ItalicFont={},BoldItalicFont={},SmallCapsFont={}, }
+    \tl_put_right:Nx \l__font_route_options_tl
+      { ,UprightFeatures={\int_case:nn {#2}
+          {
+            {0}{\exp_not:V \l__font_route_upright_tl}
+            {1}{\exp_not:V \l__font_route_italic_tl}
+            {2}{\exp_not:V \l__font_route_bold_tl}
+            {3}{\exp_not:V \l__font_route_bolditalic_tl}
+          }} }
+    \__font_local_cache:vv {l__font_route_options_tl}{l__font_route_file_tl}
+    \fontencoding{TU}\fontfamily{\l__font_selected_family_tl}
+    \fontseries{m}\fontshape{n}
+    \fontsize{\directlua{tex.sprint(impe.request.size)}sp}{0pt}\selectfont
+    \directlua{impe.request.id=font.current()}
+  }
 \cs_new_eq:NN \__writing_base_apply_declaration: \__font_apply_declaration:
 \cs_set_protected:Npn \__font_apply_declaration:
   {
@@ -71,10 +177,21 @@
       {
         \__writing_fallback_effective_profile:
         \__font_global_candidate_origin:
+        \tl_clear:N \l__font_route_options_tl
+        \__font_append_script_language_feature_options:N \l__font_route_options_tl
+        \tl_clear:N \l__font_route_plain_tl
+        \tl_if_empty:NT \l__font_effective_features_tl
+          {
+            \tl_if_empty:NF \l__font_script_tl
+              { \tl_set_eq:NN \l__font_route_plain_tl \l__font_route_options_tl }
+          }
+        \tl_if_empty:NF \l__font_route_options_tl
+          {
+            \tl_put_left:Nn \l__font_route_options_tl { Renderer=HarfBuzz, }
+          }
         \directlua{impe.register(
           "\luaescapestring{\l__font_name_tl}",
           "\luaescapestring{\l__writing_effective_profile_tl}",
-          "\luaescapestring{\l__font_script_tl}",
           "\luaescapestring{\l__font_script_class_tl}",
           "\luaescapestring{\l__font_special_module_tl}",
           "\luaescapestring{\l__font_scope_tl}",
@@ -90,7 +207,9 @@
             \tl_if_blank:VT \l_tmpa_tl
               { \prop_get:NnN \l__font_matrix_path_prop {0} \l_tmpa_tl }
             \str_if_eq:VnT \l_tmpa_tl {__impe_none__} { \tl_clear:N \l_tmpa_tl }
-            \directlua{impe.face(##1,"\luaescapestring{\l_tmpa_tl}","\luaescapestring{##2}")}
+            \__font_route_capture:nnn {\int_mod:nn {##1}{4}}{\l_tmpa_tl}{##2}
+            \directlua{impe.face(##1,"\luaescapestring{\l_tmpa_tl}","\luaescapestring{##2}",
+              "\l__font_route_selector_tl")}
           }
         \str_if_eq:VnT \l__font_scope_tl {global}
           { \exp_args:NV \__writing_pool_register_active:n \l__writing_effective_profile_tl }

@@ -26,16 +26,16 @@ local function route(id,cp,style)
   router.route(n)
   return n.font
 end
-router.register("probe","latin","Latin","","","global",1,"","","soft")
+router.register("probe","latin","","","global",1,"","","soft")
 router.face(0,"","probe.otf")
 router.range(65,65,"probe",1)
 assert(route(1,65)==1 and route(1,65)==1 and route(2,65)==3)
 assert(#calls==2 and #messages==2 and messages[2]:find("retaining font"))
 ready=true
-router.register("probe","latin","Latin","","","global",1,"","","soft")
+router.register("probe","latin","","","global",1,"","","soft")
 router.face(0,"","probe.otf")
 assert(route(1,65)==3 and route(2,65)==3 and #calls==3)
-router.register("han","chinese","","cjk","","global",1,"","fixture/","strict")
+router.register("han","chinese","cjk","","global",1,"","fixture/","strict")
 router.face(0,"","ShangguSerif-Regular.ttf")
 router.face(1,"","LXGWWenKaiTC-Regular.ttf")
 router.primary="han"
@@ -58,15 +58,15 @@ luaotfload.define_font=function(spec,size)
   if available and spec:find("Preferred",1,true) then return 6 end
   return original(spec,size)
 end
-router.register("override","chinese","","cjk","","global",2,"","","soft")
+router.register("override","chinese","cjk","","global",2,"","","soft")
 router.face(0,"","Preferred.otf")
 router.primary="override"
 assert(route(1,0x4e00)==4 and messages[#messages]:find("Using Shanggu"))
 available=true
-router.register("later","latin","Latin","","","global",1,"","","soft")
+router.register("later","latin","","","global",1,"","","soft")
 assert(route(1,0x4e00)==6)
 -- Local registration must neither capture a range nor activate a renderer.
-router.register("private","egyptian","","","egyptian","local",2,"","","soft")
+router.register("private","egyptian","","egyptian","local",2,"","","soft")
 assert(not router.egyptian)
 router.activate_special("private")
 assert(router.egyptian.name=="private")
@@ -75,7 +75,7 @@ for i,name in ipairs{"default","first","second","later"} do
   faces[10+i]={characters={[65]={},[66]={}}}
   if name=="first" then faces[10+i].characters[66]=nil end
   local priority=i==1 and 1 or 2
-  router.register(name,"latin","Latin","","","global",priority,"","","soft")
+  router.register(name,"latin","","","global",priority,"","","soft")
   router.face(0,"",name..".otf")
   router.range(65,66,name,priority)
 end

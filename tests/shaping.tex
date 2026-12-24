@@ -1,0 +1,79 @@
+% Run after staging the real public script fonts (or with the local catalog).
+\documentclass[12pt,lang=zh]{impeart}
+\UseFont{sanskrit}
+\UseTemplateSet{fonts={mongolian}}
+\UseWriting{[naskh]arabic}
+\UseFont{arabic}
+\DeclareWriting{probe-sa}{[tiro]devanagari}
+\ifdefined\LocalProbe\UseFont{tibetan,tamil}\fi
+% Same physical face with different overrides, including a face-specific key.
+\DeclareUnicodeBlock{ShapeQ}{"71}{"71}
+\DeclareUnicodeBlock{ShapeR}{"72}{"72}
+\FontDeclare{scope=global,name=shapeq,regular=LibertinusSerif-Regular.otf,
+  bold=LibertinusSerif-Regular.otf,unicodeblocks=ShapeQ,script=Latin,
+  features={RawFeature={-smcp},BoldFeatures={RawFeature={+smcp}}}}
+\FontDeclare{scope=global,name=shaper,regular=LibertinusSerif-Regular.otf,
+  unicodeblocks=ShapeR,features={RawFeature={script=latn;language=ENG;+smcp}}}
+\setmonofont[BoldFont=lmmonolt10-bold.otf,ItalicFont=lmmono10-italic.otf,
+  BoldItalicFont=lmmonolt10-boldoblique.otf]{lmmono10-regular.otf}
+\directlua{probe=dofile(kpse.find_file("tests/shaping.lua","tex"))}
+\newcommand\StartProbe[1]{\par\directlua{probe.start("#1")}}
+\newcommand\EndProbe{\par\directlua{probe.finish()}}
+% Independent reference: raw luaotfload request, no IMPE selection or
+% fontspec script lookup. Match the exact file and size used in this run.
+\newcommand\Reference[3]{%
+  \par\begingroup
+  \font\refFace="[\CatalogFontRoot/#1]:mode=harf;#2;" at 12pt
+  \IMPEForced=1\relax\refFace
+  \directlua{probe.reference(font.current())}#3\EndProbe\endgroup}
+\newcommand\Check[2]{\StartProbe{#1}#2\EndProbe}
+\begin{document}\pagestyle{empty}
+\Reference{sanskrit/TiroDevanagariSanskrit-Regular.ttf}{script=dev2;language=SAN}{अर्ध कि संस्कृतम् क्ष ज्ञ श्र}
+\Check{auto}{अर्ध कि संस्कृतम् क्ष ज्ञ श्र}
+\Check{shortcut}{\SA{अर्ध कि संस्कृतम् क्ष ज्ञ श्र}}
+\Check{font}{\Font{sanskrit}{अर्ध कि संस्कृतम् क्ष ज्ञ श्र}}
+\Check{writing}{\Writing{[tiro]devanagari}{अर्ध कि संस्कृतम् क्ष ज्ञ श्र}}
+\Check{nested}{\Font{probe-sa}{अर्ध \MO{ᠮᠣ}कि} संस्कृतम् क्ष ज्ञ श्र}
+\Check{mono}{\texttt{अर्ध कि संस्कृतम् क्ष ज्ञ श्र}}
+\Check{mono-local}{\texttt{\SA{अर्ध कि संस्कृतम् क्ष ज्ञ श्र}}}
+\StartProbe{verb}\verb|अर्ध कि संस्कृतम् क्ष ज्ञ श्र|\EndProbe
+\StartProbe{verbatim}
+\begin{verbatim}
+  \SA{अर्ध कि संस्कृतम् क्ष ज्ञ श्र}
+\end{verbatim}
+\EndProbe
+\Reference{mongolian/mnglwhiteotf.ttf}{script=mong}{ᠮᠣᠩᠭᠣᠯ ᠠ᠋ᠨ ᠨ᠎ᠠ ᠠ‍ᠨ ᠠ‌ᠨ}
+\Check{mongolian}{ᠮᠣᠩᠭᠣᠯ ᠠ᠋ᠨ ᠨ᠎ᠠ ᠠ‍ᠨ ᠠ‌ᠨ}
+\Check{local-mongolian}{\MO{ᠮᠣᠩᠭᠣᠯ ᠠ᠋ᠨ ᠨ᠎ᠠ ᠠ‍ᠨ ᠠ‌ᠨ}}
+\Check{mono-mongolian}{\texttt{ᠮᠣᠩᠭᠣᠯ ᠠ᠋ᠨ ᠨ᠎ᠠ ᠠ‍ᠨ ᠠ‌ᠨ}}
+\StartProbe{verb-mongolian}\verb|ᠮᠣᠩᠭᠣᠯ ᠠ᠋ᠨ ᠨ᠎ᠠ ᠠ‍ᠨ ᠠ‌ᠨ|\EndProbe
+\StartProbe{verbatim-mongolian}
+\begin{verbatim}
+  \MO{ᠮᠣᠩᠭᠣᠯ ᠠ᠋ᠨ ᠨ᠎ᠠ ᠠ‍ᠨ ᠠ‌ᠨ}
+\end{verbatim}
+\EndProbe
+\Reference{arabic/NotoNaskhArabic-Regular.ttf}{script=arab;language=ARA}{اَلْعَرَبِيَّةُ السَّلَامُ عَلَيْكُمْ}
+\Check{arabic}{اَلْعَرَبِيَّةُ السَّلَامُ عَلَيْكُمْ}
+\Check{local-arabic}{\AR{اَلْعَرَبِيَّةُ السَّلَامُ عَلَيْكُمْ}}
+\ifdefined\LocalProbe
+\Reference{tibetan/NotoSerifTibetan-Regular.ttf}{script=tibt;language=TIB}{བསྒྲུབས་}
+\Check{tibetan}{བསྒྲུབས་}
+\Check{local-tibetan}{\TI{བསྒྲུབས་}}
+\Reference{tamil/NotoSerifTamil-Regular.ttf}{script=tml2;language=TAM}{கொக்கு}
+\Check{tamil}{கொக்கு}
+\Check{local-tamil}{\TA{கொக்கு}}
+\Reference{tamil/NotoSerifTamil-Bold.ttf}{script=tml2;language=TAM}{கொக்கு}
+\Check{bold}{\textbf{கொக்கு}}
+\Check{local-bold}{\textbf{\TA{கொக்கு}}}
+\Reference{tamil/NotoSerifTamil-Italic.ttf}{script=tml2;language=TAM}{கொக்கு}
+\Check{italic}{\textit{கொக்கு}}
+\Check{local-italic}{\textit{\TA{கொக்கு}}}
+\fi
+{\font\caps="[LibertinusSerif-Regular.otf]:mode=harf;script=latn;+smcp;" at 12pt
+\IMPEForced=1\relax\caps\directlua{probe.reference(font.current())}qr\EndProbe}
+\Check{face-options}{\textbf{q}r}
+% The same literal ASCII should survive alongside routed clusters.
+{\ttfamily\IMPEForced=1\relax
+\directlua{probe.reference(font.current())}\verb|fi fl ffi -- --- `` '' \SA{} % # &|\EndProbe}
+\StartProbe{literal-ascii}\verb|fi fl ffi -- --- `` '' \SA{अर्ध} % # &|\EndProbe
+\end{document}
