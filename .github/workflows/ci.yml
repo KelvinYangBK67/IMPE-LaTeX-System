@@ -21,26 +21,33 @@ jobs:
 
     steps:
       - name: Check out repository
+        id: checkout
         uses: actions/checkout@v7
 
       - name: Set up TeX Live 2026
+        id: tex
         uses: TeX-Live/setup-texlive-action@v4
         with:
           version: 2026
           package-file: .github/texlive.packages
 
       - name: Install PDF regression dependency
+        id: pdf
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         # PDF link destinations and their clickable number rectangles are tested.
         shell: pwsh
         run: python -m pip install PyMuPDF pypdf fonttools
 
       - name: Audit Unicode 18.0 writing registry
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python tests/check_writing_registry.py
 
       - name: Verify safe IMPE VS Code configuration merger
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python tests/test_configure_vscode.py
 
       - name: Validate release-tool syntax and public font allowlist
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         shell: pwsh
         run: |
           foreach ($path in @('scripts/build_release.ps1', 'scripts/stage_public_fonts.ps1', 'scripts/build_showcase.ps1', 'scripts/install.ps1', 'scripts/configure_vscode.ps1')) {
@@ -56,6 +63,7 @@ jobs:
           }
 
       - name: Verify canonical Chinese manual language ID
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         shell: pwsh
         run: |
           $ids = @(Get-ChildItem -LiteralPath manual -Directory | ForEach-Object {
@@ -71,8 +79,10 @@ jobs:
           ./scripts/build_manual.ps1 -ListLanguages
           python tests/check_documentation.py
 
-      # The always() regression step also needs these fonts if an earlier test fails.
       - name: Prepare public regression fonts
+        id: fonts
+        shell: bash
+        if: ${{ !cancelled() && steps.tex.outcome == 'success' && steps.pdf.outcome == 'success' }}
         run: |
           python tests/fetch_noto.py --family NotoSerifCJKtc --output tests/build/NotoSerifCJKtc-Regular.otf
           python tests/fetch_noto.py --family NotoSansMongolian --output tests/build/NotoSansMongolian.ttf
@@ -80,6 +90,7 @@ jobs:
           python tests/prepare_cjk.py
 
       - name: Verify native multilingual ToUnicode in generated PDF
+        if: ${{ !cancelled() && steps.fonts.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = (Get-Location).Path.Replace([char]92, [char]47)
@@ -92,28 +103,36 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Unicode text extraction failed.' }
 
       - name: Validate POSIX installer
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         shell: bash
         run: sh -n scripts/install.sh
 
       - name: Install into the active personal TeX tree
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.tex.outcome == 'success' && runner.os == 'Linux' }}
         run: sh tests/check_posix_install.sh
 
       - name: Test native parser and assets
+        shell: bash
+        if: ${{ !cancelled() && steps.tex.outcome == 'success' }}
         run: |
           texlua tests/parser.lua
           texlua tests/svg.lua
           texlua tests/font_contracts.lua
 
       - name: Fetch pinned Egyptian and Khitan fonts
+        id: stacks
+        shell: bash
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python tests/fetch_khitan.py --output assets/fonts/khitan_small/NotoSerifKhitanSmallScript-Regular.ttf
           python tests/fetch_noto.py --output assets/fonts/egyptian/NotoSansEgyptianHieroglyphs-Regular.ttf
 
       - name: Check book pages, font loading and extracted text
+        if: ${{ !cancelled() && steps.fonts.outcome == 'success' && steps.stacks.outcome == 'success' }}
         run: python tests/check_candidate.py
 
       - name: Test native stacks and CJK face selection
+        if: ${{ !cancelled() && steps.fonts.outcome == 'success' && steps.stacks.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = (Get-Location).Path.Replace([char]92, [char]47)
@@ -130,6 +149,7 @@ jobs:
           python tests/check_fallback_cjk_matrix.py tests/build/fallback-cjk-glyph-matrix.pdf
 
       - name: Exercise installed Unicode paths
+        if: ${{ !cancelled() && steps.fonts.outcome == 'success' && steps.stacks.outcome == 'success' }}
         shell: pwsh
         run: |
           $tree = Join-Path $env:RUNNER_TEMP 'IMPE tree'
@@ -138,7 +158,7 @@ jobs:
           python tests/check_installed_flow.py
 
       - name: Run public regression suite
-        if: always()
+        if: ${{ !cancelled() && steps.fonts.outcome == 'success' && steps.stacks.outcome == 'success' }}
         shell: pwsh
         run: ./tests/run_regressions.ps1 -PublicFonts
 
@@ -150,4 +170,5 @@ jobs:
             tests/build/*.pdf
             tests/build/*.log
             tests/build-lua/*.pdf
-            tests/build-lua/*.log
+            tests/build-lua/**/*.log
+            tests/build-lua/**/*.blg

@@ -18,6 +18,8 @@ cm-unicode
 csquotes
 ctex
 fontspec
+framed
+fvextra
 geometry
 hyperref
 imakeidx
