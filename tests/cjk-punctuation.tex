@@ -1,0 +1,30 @@
+% Compile with LuaLaTeX. The PDF check also exercises public CJK fixtures.
+\documentclass[lang=zh]{impeart}
+\pagestyle{empty}
+\parindent=0pt
+\newcommand{\Probe}{漢——漢……漢}
+\begin{document}
+\Probe\par
+\textbf{\Probe}\par
+\textit{\Probe}\par
+{\Large\Probe\par}
+{\small\Probe\par}
+\ifdefined\LocalCJK
+  \SC{\Probe}\par
+  \TC{\Probe}\par
+  \SC{\textbf{\Probe}}\par
+  \TC{\textit{\Probe}}\par
+\fi
+A—B–C…D “English” ‘test’ Straße–Weg\par
+中文A—B…C中文\par
+漢—漢…漢⸺漢──漢\par
+「——」（……）？！志！！志～～志『書』“書”‘語’\par
+% At four cells the pair cannot fit on line one. At five it ends the line.
+\newcommand{\Narrow}[2]{%
+  \setbox0=\hbox{漢}%
+  \vbox{\hsize=#1\wd0\rightskip=0pt plus 1fil
+    \noindent 天地人#2春秋冬\par}}
+\Narrow{4}{——}\Narrow{4}{……}
+\Narrow{5}{——}\Narrow{5}{……}
+\Narrow{4}{「——」}\Narrow{4}{（……）}
+\end{document}

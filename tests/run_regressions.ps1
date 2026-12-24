@@ -238,6 +238,8 @@ try {
         "bidi-engine-independence",
         "bidi-box-mixed",
         "bidi-paragraph",
+        "cjk-punctuation",
+        "cjk-punctuation-beamer",
         "usewriting-api",
         "global-font-priority",
         "usewriting-local-first-use",
@@ -305,6 +307,9 @@ try {
         foreach ($pass in 1..$passes) {
             Write-Host "Running $name (pass $pass of $passes)..."
             $texInput = "tests/$name.tex"
+            if (!$PublicFonts -and $name -eq "cjk-punctuation") {
+                $texInput = "\def\LocalCJK{}\input{$texInput}"
+            }
             $texOutput = "tests/build-lua"
             & $lualatex.Source `
                 -interaction=nonstopmode `
@@ -425,6 +430,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Declared direction and list geometry PDF regression failed." }
     & python (Join-Path $TestRoot "check_declared_bidi_audit.py") (Join-Path $BuildRoot "declared-bidi-audit.pdf")
     if ($LASTEXITCODE -ne 0) { throw "Nested labels, serial numbers or counter references failed PDF regression." }
+    $punctuationMode = if ($PublicFonts) { "--public" } else { "--local" }
+    & python (Join-Path $TestRoot "check_cjk_punctuation.py") $BuildRoot $punctuationMode
+    if ($LASTEXITCODE -ne 0) { throw "CJK punctuation glyphs, spacing or line breaks failed." }
     $zhContentsPdfs = @("article", "book", "report") | ForEach-Object { Join-Path $BuildRoot "zh-contents-$_.pdf" }
     & python (Join-Path $TestRoot "check_zh_contents.py") @zhContentsPdfs
     if ($LASTEXITCODE -ne 0) { throw "Chinese contents geometry, links or bookmarks failed PDF regression." }
