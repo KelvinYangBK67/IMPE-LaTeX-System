@@ -33,7 +33,8 @@ for flavor in ("core", "full"):
                     continue
                 key = src.name if folder == "package" else src.as_posix()
                 assert archive.read(key) == release_text(src), key
-        for name in ("install.ps1", "install.sh", "configure_vscode.py"):
+        assert not any(n.lower().endswith((".py", ".pyc")) for n in names)
+        for name in ("install.ps1", "install.sh", "configure_vscode.ps1"):
             assert archive.read(name) == release_text(Path("scripts") / name), name
         fonts = {n for n in names if Path(n).suffix.lower() in (
             ".ttf", ".otf", ".ttc", ".woff", ".woff2")}

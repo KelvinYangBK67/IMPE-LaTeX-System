@@ -193,23 +193,23 @@ if (-not $NoRefresh) {
 
 Write-Host ""
 $VSCodeUserDirectory = if ($env:APPDATA) { Join-Path $env:APPDATA "Code/User" } else { "" }
-$VSCodeHelper = Join-Path $ScriptRoot "configure_vscode.py"
+$VSCodeHelper = Join-Path $ScriptRoot "configure_vscode.ps1"
 $EnableVSCode = [bool]$ConfigureVSCode
 if (-not $EnableVSCode -and -not $SkipVSCodePrompt -and
     -not $env:CI -and [Environment]::UserInteractive -and
     $VSCodeUserDirectory -and (Test-Path -LiteralPath $VSCodeUserDirectory)) {
     Write-Host ""
     Write-Host "LaTeX Workshop can use latexmk -lualatex."
-    $reply = Read-Host "Configure VS Code user settings for IMPE? [y/N]"
+    $reply = Read-Host "Configure VS Code and make IMPE LuaLaTeX the default recipe? [y/N]"
     $EnableVSCode = ($reply -match '^(y|yes)$')
 }
 if ($EnableVSCode) {
-    $PythonCommand = Get-Command python -ErrorAction SilentlyContinue
-    if (-not $PythonCommand) {
-        Add-InstallWarning "The optional VS Code settings editor requires Python."
-    } else {
-        & $PythonCommand.Source $VSCodeHelper
-        if ($LASTEXITCODE -ne 0) { Add-InstallWarning "VS Code configuration failed." }
+    try {
+        & $VSCodeHelper
+        if ($LASTEXITCODE -ne 0) { Add-InstallWarning "VS Code configuration failed. See the settings error above." }
+    }
+    catch {
+        Add-InstallWarning "VS Code configuration failed: $($_.Exception.Message)"
     }
 }
 Write-Host "Installation complete."
