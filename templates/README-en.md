@@ -1,6 +1,6 @@
 # Starter Templates
 
-[繁體中文](README-zh.md)
+[繁體中文](README.md)
 
 The eight starter documents use IMPE 2.0.0's canonical classes and their
 default typography and page layouts:
@@ -23,8 +23,8 @@ installed in TEXMF, so they use no source-checkout paths. Chinese documents
 select the canonical class with `lang=zh`. Class options such as `12pt`
 can be added when a different size is needed; leaving them out uses IMPE's
 language-specific defaults. Use native LaTeX packages and commands for
-further customization; see [Layouts](../docs/LAYOUTS.md) and
-[Fonts and Writing](../docs/FONTS.md).
+further customization; see [Layouts](https://github.com/KelvinYangBK67/IMPE-LaTeX-System/blob/main/docs/LAYOUTS-en.md) and
+[Fonts and Writing](https://github.com/KelvinYangBK67/IMPE-LaTeX-System/blob/main/docs/FONTS-en.md).
 
 Compile the article templates from their own directories with LuaLaTeX and
 Biber, including the supplied sample bibliography:

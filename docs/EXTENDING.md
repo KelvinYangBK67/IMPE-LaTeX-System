@@ -1,6 +1,6 @@
 # 擴充 IMPE
 
-[English](EXTENDING.md)
+[English](EXTENDING-en.md)
 
 字體、版面與功能應優先透過 catalog 及命名明確的 module 擴充。
 跨多個字族或文字系統共用的機制則實作於 `core/`。

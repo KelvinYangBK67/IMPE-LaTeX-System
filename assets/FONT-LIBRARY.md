@@ -1,5 +1,7 @@
 # 字體庫資源
 
+[English](FONT-LIBRARY-en.md)
+
 Git 倉庫追蹤原始碼；本地字體二進位檔存放於 `assets/fonts/`。
 
 `assets/fonts/` 是 `scripts/build_release.ps1` 生成 full 套件時預期的本地

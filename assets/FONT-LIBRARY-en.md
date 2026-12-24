@@ -1,5 +1,7 @@
 # Font-library assets
 
+[繁體中文](FONT-LIBRARY.md)
+
 The Git repository tracks source files; local font binaries live under `assets/fonts/`.
 
 `assets/fonts/` is the expected local font-library location used by
@@ -14,4 +16,4 @@ may also provide a local library through `impe.local.tex` or
 `\SetCatalogFontRoot{...}`.
 
 Keep local font binaries in `assets/fonts/` and consult `font_licenses/` and
-`docs/FONTS.md` for licensing and sourcing notes.
+`docs/FONTS-en.md` for licensing and sourcing notes.

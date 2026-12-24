@@ -1,11 +1,13 @@
 # ADR 001 • Default text families in IMPE 2.0
 
+[繁體中文](ADR-001-default-fonts.md)
+
 Accepted on 2026-12-15 for impeart, impebook, impereport and impebeamer.
 
 | Language | Class defaults | Explicit 1.1.5 selection |
 |---|---|---|
-| en | Libertinus | `\UseFont{cmu}[global]` |
-| zh | Libertinus and Shanggu | `\UseFonts{cmu,shanggu}[global]` |
+| en | Libertinus | `\UseFont{cmu}` |
+| zh | Libertinus and Shanggu | `\UseFont{cmu,shanggu}` |
 
 [Libertinus](https://github.com/alerque/libertinus) supplies serif, sans and
 monospaced Latin text. [Shanggu](https://github.com/GuiWonder/Shanggu)
@@ -39,7 +41,7 @@ to the existing Tangut punctuation policy. SIM stays opt-in and unbundled.
 Full carries eight Libertinus faces, four Shanggu faces, WenKai TC v1.530
 Regular (400) and Medium (500), and WenJin Mincho v2.010 P0/P2/P3 Regular.
 Keep Zhuque for explicit italic=zhuque. For Core install TeX Live
-libertinus-fonts and follow [the font setup](../FONTS.md). Missing Kai
+libertinus-fonts and follow [the font setup](../FONTS-en.md). Missing Kai
 files trigger a warning and reduced upright. A missing Shanggu family
 requires installation or a different Chinese declaration.
 

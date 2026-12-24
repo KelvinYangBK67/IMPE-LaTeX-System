@@ -1,13 +1,14 @@
 # IMPE LaTeX System
 
-[繁體中文](README-zh.md)
+[繁體中文](README.md)
 
-IMPE is a modular LuaLaTeX framework for reusable layouts, font routing,
-multilingual typesetting, and optional document features.
+## About IMPE
 
-**IMPE 2.0.0** uses LuaLaTeX for font routing, Egyptian and Khitan composition and inline graphics. Moving from 1.x? Start with the [migration guide](docs/MIGRATING.md) and [version notes](CHANGELOG.md).
+IMPE is a LaTeX “template”, or, if you prefer, a typesetting system for scholarly books and articles that use several scripts. Suppose you are comparing ancient mathematical traditions. Your sources might call for Devanagari, Arabic, Chinese and Egyptian hieroglyphs on the same page, alongside modern mathematics. Putting that preamble together once is quite enough. Why carry it from paper to paper? We wanted IMPE to take care of as much of it as possible.
 
-Both editions require [unibidi-lua](https://ctan.org/pkg/unibidi-lua) and luakeyval. Run <code>tlmgr install unibidi-lua luakeyval</code> on minimal installations. See [bidi integration](docs/RELEASE.md#unicode-bidi).
+**IMPE 2.0.0** uses LuaLaTeX for font routing, Egyptian and Khitan composition and inline graphics. Moving from 1.x? Start with the [migration guide](docs/MIGRATING-en.md) and [version notes](CHANGELOG-en.md).
+
+Both editions require [unibidi-lua](https://ctan.org/pkg/unibidi-lua) and luakeyval. Run <code>tlmgr install unibidi-lua luakeyval</code> on minimal installations. See [bidi integration](docs/RELEASE-en.md#unicode-bidi).
 
 The four classes use Libertinus for Latin text. Chinese mode adds Shanggu
 with LXGW WenKai TC emphasis and WenJin fallback. Math settings are unchanged. Put `\UseFont{cmu}`
@@ -20,7 +21,7 @@ Shanggu and WenJin. A gap in Kai coverage switches the Chinese italic span
 to 95% upright, preserving Shanggu bold. Alternatively select
 another Chinese family. Use LuaLaTeX or latexmk -lualatex in the editor.
 
-[ADR 001](docs/migration/ADR-001-default-fonts.md)
+[ADR 001](docs/migration/ADR-001-default-fonts-en.md)
 
 ## Quick Start
 
@@ -48,7 +49,7 @@ The canonical entries are `impe.sty` and the `impeart`, `impebook`,
 `impereport` and `impebeamer` classes. For Chinese documents, set the class
 option `lang=zh`, for example `\documentclass[lang=zh]{impeart}`.
 Use \LayoutSetup and LayoutScope for document-wide and
-paragraph-local parameters; see [Layouts](docs/LAYOUTS.md).
+paragraph-local parameters; see [Layouts](docs/LAYOUTS-en.md).
 
 ## Layout
 
@@ -60,12 +61,18 @@ but default PDF pagination is not frozen.
 
 Paper classes already load `geometry` and `fancyhdr`; for advanced control
 use native `\geometry{...}` and `\fancyhead{...}` after the defaults.
-See [Layouts](docs/LAYOUTS.md) and [stability policy](docs/STABILITY.md).
+See [Layouts](docs/LAYOUTS-en.md) and [stability policy](docs/STABILITY-en.md).
 
 ## Writing and font selection
 
+Computer Modern may be what we are used to in scientific papers, perhaps simply because it was the default. We chose Libertinus for a wider range of books and articles. The mathematics stays as it was. For Chinese we chose [Shanggu](https://github.com/GuiWonder/Shanggu), a Source Han derivative with traditional forms. WenJin uses mainland forms, so check the result against your source when the shape of a character matters.
+
+`\UseTemplateSet` (the `fonts` key), `\UseFont` and `\UseWriting` share one declaration order. In `\UseFont{shanggu,japanese}`, Shanggu takes Han and Japanese takes kana. Reverse the order and Japanese takes Han as well. Explicit choices precede implicit class defaults. Local commands override both for their argument.
+
+For regional forms choose `chinese_simplified`, `chinese_traditional`, `japanese`, `korean` or `vietnamese_hannom`. The `sim` preset requires the corresponding system fonts. HarfBuzz shapes complex scripts. Mongolian, Manchu and Old Uyghur can also be set vertically in rotated inline boxes. Whole-document vertical or right-to-left layout is outside the current scope.
+
 The recommended quick interface for existing registered font presets remains
-\UseFont{preset}. For a separate Unicode Writing Profile and font resource,
+`\UseFont{preset}`. For a separate Unicode Writing Profile and font resource,
 select a pack explicitly:
 
 ```tex
@@ -77,11 +84,10 @@ select a pack explicitly:
 \end{document}
 ```
 
-The configuration in \DeclareWriting is stored without activating a font;
-\Font and \Writing select their fonts only within the supplied text.
-CJK missing glyphs use IMPE's 2×2×2 face-priority fallback; non-CJK
-automatic missing-glyph substitution is intentionally excluded.
-See [Writing API](docs/USEWRITING-1.0.5.md).
+The configuration in `\DeclareWriting` is stored without activating a font;
+`\Font` and `\Writing` select their fonts only within the supplied text.
+CJK missing glyphs use IMPE's 2×2×2 face-priority fallback; other overlapping routes also try eligible candidates in order.
+See [Writing API](docs/USEWRITING-1.0.5-en.md).
 
 Shared preambles can activate multiple presets. IMPE resolves routed faces
 at the first matching character and builds local families on first selection.
@@ -94,7 +100,7 @@ Enable `\UseFeature{index}` and use the native `imakeidx` commands
 integrates ordinary occurrences with its unique PDF hyperlink targets;
 advanced encapsulations, cross-references and named indexes retain their
 native interfaces.
-See [Feature reference](docs/FEATURES.md#index-native-first).
+See [Feature reference](docs/FEATURES-en.md#index-native-first).
 
 ## Support Matrix
 
@@ -107,8 +113,8 @@ See [Feature reference](docs/FEATURES.md#index-native-first).
 | Windows and Linux | CI targets for the public font suite |
 | macOS | Best effort; validation relies on local builds |
 
-The [API and compatibility policy](docs/STABILITY.md) defines the 2.x public
-contract. The [extension guide](docs/EXTENDING.md) describes the catalog-first
+The [API and compatibility policy](docs/STABILITY-en.md) defines the 2.x public
+contract. The [extension guide](docs/EXTENDING-en.md) describes the catalog-first
 rule for new fonts, scripts, layouts, and features.
 
 ## Installation
@@ -116,7 +122,7 @@ rule for new fonts, scripts, layouts, and features.
 Use LuaLaTeX with a current TeX Live installation. On POSIX, run
 `sh ./install.sh` from an extracted archive. In a checkout, use
 `sh scripts/install.sh` or `.\scripts\install.ps1`. The optional
-LaTeX Workshop recipe is **IMPE LuaLaTeX**. See the [installation and build guide](docs/RELEASE.md).
+LaTeX Workshop recipe is **IMPE LuaLaTeX**. See the [installation and build guide](docs/RELEASE-en.md).
 
 
 Thai line breaking requires the TeX Live package **hyphen-thai**. On Windows with CP1252, latexmk 4.90 may replace Unicode arguments with question marks before launching TeX. Run LuaLaTeX directly in that case. Create the output directory and its chapter subdirectories first.
@@ -132,7 +138,7 @@ install.bat
 ```
 
 Run `lualatex main.tex` or `latexmk -lualatex main.tex`. The optional Windows
-VS Code settings editor uses Python during configuration only. Choose
+VS Code settings editor uses PowerShell. Choose
 `-ConfigureVSCode` or `-SkipVSCodePrompt`.
 
 The installer writes to the user TEXMF tree under `tex/latex/impe/`. The full
@@ -184,18 +190,18 @@ controls the boundary with the immediately preceding glyph. Each glyph
 remains indivisible. SVG root `role` and `aria-label` and plain-text
 `title`/`desc` under `svg`, `g` and `path` stay out of PDF text.
 The two Egyptian runs above use EHFC and Polish for the same layout.
-Each complete run uses one grammar. See [Fonts](docs/FONTS.md).
+Each complete run uses one grammar. See [Fonts](docs/FONTS-en.md).
 
 ## Documentation
 
-- [English manual](manual/en/impe-manual-en.pdf) — reference technical edition
-- [Traditional Chinese manual](manual/zh/impe-manual-zh.pdf)
+- [English manual](manual/en/impe-manual-en.pdf) — English translation
+- [Traditional Chinese manual](manual/zh/impe-manual.pdf)
 - [German manual](manual/de/impe-manual-de.pdf)
 - [Canonical showcase](manual/showcase/impe-showcase.pdf) and
   [source](manual/showcase/impe-showcase.tex)
-- [System](docs/SYSTEM.md), [fonts](docs/FONTS.md),
-  [layouts](docs/LAYOUTS.md), and [features](docs/FEATURES.md)
-- [API stability](docs/STABILITY.md) and [extension guide](docs/EXTENDING.md)
+- [System](docs/SYSTEM-en.md), [fonts](docs/FONTS-en.md),
+  [layouts](docs/LAYOUTS-en.md), and [features](docs/FEATURES-en.md)
+- [API stability](docs/STABILITY-en.md) and [extension guide](docs/EXTENDING-en.md)
 
 Build every manual with:
 
@@ -249,8 +255,8 @@ tests\run_regressions.ps1 -PublicFonts
 The suite covers canonical entries, font routing, starter templates,
 manual builds, and installation. Release packaging recompiles the Showcase and
 all manuals from source and checks reproducibility of the manual PDFs. See the
-[release verification guide](docs/RELEASE.md) and
-[font-library policy](assets/FONT-LIBRARY.md) for approved binaries.
+[release verification guide](docs/RELEASE-en.md) and
+[font-library policy](assets/FONT-LIBRARY-en.md) for approved binaries.
 
 ## Maintainer
 

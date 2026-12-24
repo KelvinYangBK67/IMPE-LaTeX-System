@@ -1,6 +1,6 @@
 # Fonts
 
-[繁體中文](FONTS-zh.md)
+[繁體中文](FONTS.md)
 
 The four classes use Libertinus for Latin text. Chinese mode adds Shanggu
 with LXGW WenKai TC emphasis and WenJin fallback. Math settings are unchanged. Put `\UseFont{cmu}`
@@ -13,7 +13,7 @@ Shanggu and WenJin. A gap in Kai coverage switches the Chinese italic span
 to 95% upright, preserving Shanggu bold. Alternatively select
 another Chinese family. Use LuaLaTeX or latexmk -lualatex in the editor.
 
-[ADR 001](migration/ADR-001-default-fonts.md)
+[ADR 001](migration/ADR-001-default-fonts-en.md)
 
 ## When fonts load
 
@@ -54,18 +54,12 @@ text and need no earlier \UseWriting or \UseFont call.
 Use \UseFont{preset} for automatic routing. Local shortcuts need no activation.
 The existing shorthand commands (\SA, \JP, \MOv, etc.) remain supported.
 
-Overlapping routes try eligible fonts in declaration order. CJK also has a broader fallback pool. The IMPE backend
-checks a missing character in explicitly available faces according to the
-Serif/Sans × Regular/Bold × Upright/Italic (2×2×2) Style Matrix. It first
-tries the active font resource's ranked faces, then registered fonts with the
-same Writing Profile. Chinese, Japanese and Korean remain separate. A face that exists but
-does not contain the character does not block further fallback. Registration
-during the document updates the chain; candidate-font cache changes do not
-silently retain an old selection. Non-CJK automatic missing-glyph fallback
-is deliberately out of scope. For overlapping ranges, the first explicit choice wins within its priority tier.
+The fonts key of `\UseTemplateSet`, `\UseFont` and `\UseWriting` share a single order. Each range uses its first explicit choice ahead of class defaults. Repetition preserves order. Local commands take precedence inside their arguments.
+
+For a missing glyph the router checks the resource's Serif/Sans × Regular/Bold × Upright/Italic matrix before other candidates covering the character. Explicitly overlapping Han routes permit cross-region fallback. Local selections retain regional restrictions. Registration refreshes the cache.
 
 For syntax, complete option and alias lists, and caveats, see
-[Writing and font selection](USEWRITING-1.0.5.md).
+[Writing and font selection](USEWRITING-1.0.5-en.md).
 
 ## Structure
 
@@ -438,7 +432,7 @@ against its recorded SHA-256 digest. It can obtain Libertinus from TeX Live.
 Missing or changed files stop packaging.
 
 Core archives rely on installed TeX Live or system fonts and user
-font directories. See [third-party font licenses](../font_licenses/README.md).
+font directories. See [third-party font licenses](../font_licenses/README-en.md).
 
 ## External Font Resolution
 

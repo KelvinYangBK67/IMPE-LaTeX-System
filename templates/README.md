@@ -1,6 +1,6 @@
 # 起稿模板
 
-[English](README.md)
+[English](README-en.md)
 
 八份起稿模板使用 IMPE 2.0.0 的標準類別及預設字號、版面：
 
@@ -19,7 +19,7 @@
 無須引用原始碼倉庫路徑。中文模板透過標準類別的 `lang=zh`
 選項選擇中文設定。預設字號經 IMPE 按語言校準；如需其他字號，
 可自行指定 `12pt` 等 Class 選項。詳細版面、字體調整可參閱
-[版面說明](../docs/LAYOUTS-zh.md)及[字體與 Writing](../docs/FONTS-zh.md)。
+[版面說明](https://github.com/KelvinYangBK67/IMPE-LaTeX-System/blob/main/docs/LAYOUTS.md)及[字體與 Writing](https://github.com/KelvinYangBK67/IMPE-LaTeX-System/blob/main/docs/FONTS.md)。
 
 論文模板請在各自目錄中依次執行 LuaLaTeX、Biber 和兩次 LuaLaTeX，
 以生成引文與參考書目：

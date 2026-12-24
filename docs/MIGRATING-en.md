@@ -1,6 +1,6 @@
 # Moving from IMPE 1.x to 2.0.0
 
-[繁體中文](MIGRATING-zh.md)
+[繁體中文](MIGRATING.md)
 
 If your source uses `impeart`, `impebook`, `impereport` or `impebeamer`,
 the standard Writing commands and native LaTeX environments, try it first
@@ -16,12 +16,12 @@ check the resulting pagination before adjusting dimensions.
 | `nextart`, `nextbook`, `nextreport`, `nextbeamer`, `nextsystem` | Use the corresponding `impe` class or the `impe` package. |
 | `impebook_zh` and other Chinese class names with an underscore | Use `\documentclass[lang=zh]{impebook}`, retaining other class options. Layout IDs such as `beamer_zh` remain valid. |
 | `nextsystem.local.tex` | Copy your site settings to `impe.local.tex`. Set `\SetCatalogFontRoot{...}` before activating the relevant presets. |
-| `\UseLegacyLayout` or a previous layout snapshot | Choose a [class layout](LAYOUTS.md) and specify margins with `\geometry` and leading with `\LayoutSetup`. |
+| `\UseLegacyLayout` or a previous layout snapshot | Choose a [class layout](LAYOUTS-en.md) and specify margins with `\geometry` and leading with `\LayoutSetup`. |
 | `\KHSstack`, `\KHSstackblock` | Activate `\UseFont{khitan_small}` and use `\KHS{...}` within a paragraph. |
 | `\Term` or `\IndexTitle` | Use `\index` and `\printindex[title={...}]` for an index. Use `glossaries-extra` for first-use terminology. |
 | `\TableInlineFit`, `\TableLong`, `TableBook*`, `NiceBooktable*` | Enable `tables`. Choose `tabularx` for a target width, `longtable` for page breaks, or `threeparttable` for notes. |
 | `OneImage*`, `Panel*`, `ExampleBlock` | Use `figure` with `\includegraphics` or `subfigure`, and `quote` for a block quotation. |
-| Direct XeTeX primitives, xeCJK hooks or private XSR providers | Review these individually. Use [Writing Profiles](FONTS.md) and [glyph registration](FEATURES.md#glyphs) for portable source. |
+| Direct XeTeX primitives, xeCJK hooks or private XSR providers | Review these individually. Use [Writing Profiles](FONTS-en.md) and [glyph registration](FEATURES-en.md#glyphs) for portable source. |
 
 ## Check an actual page
 
@@ -41,8 +41,8 @@ explicitly where the same code points occur in multiple languages.
 A shared preamble now checks many resources on first use. Include actual
 examples of each script and local style. If a font is missing, verify the
 root, spelling, and installed files. A glyph-coverage warning means the
-file loaded but another face was needed. Review the [Core font list](FONTS.md)
-and [installation instructions](RELEASE.md) before distributing your project.
+file loaded but another face was needed. Review the [Core font list](FONTS-en.md)
+and [installation instructions](RELEASE-en.md) before distributing your project.
 
 ## Font activation in 2.0
 Replace \UseFont{sanskrit}[global] with \UseFont{sanskrit}. Remove

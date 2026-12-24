@@ -1,5 +1,7 @@
 # Lazy font loading in IMPE 2.0.0
 
+[繁體中文](lazy-loading.md)
+
 Windows, 16 December 2026, LuaHBTeX 1.22.0 (TeX Live 2025).
 Baseline 24a3593 and the candidate share the absolute assets/fonts root,
 installed fonts, engine, job names, input bodies and SyncTeX settings.

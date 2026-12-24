@@ -1,13 +1,15 @@
 # Installing and building IMPE 2.0.0
 
+[繁體中文](RELEASE.md)
+
 ## Use an archive
 
 Extract Full or Core to a new directory. Both install the same classes and
 Lua modules under `tex/latex/impe` in a user TEXMF tree. Full adds the
-[reviewed library](../font_licenses/AUDIT-2.0.0.md). Core needs TeX Live
+[reviewed library](../font_licenses/AUDIT-2.0.0-en.md). Core needs TeX Live
 `libertinus-fonts` for the class defaults. For Chinese, follow the
-[font setup](FONTS.md) or choose a different Chinese family. The six
-[starter projects](../templates/README.md) and manuals are separate from the ZIPs.
+[font setup](FONTS-en.md) or choose a different Chinese family. The eight
+[starter projects](../templates/README-en.md) ship in both ZIPs. Manuals ship separately.
 
 On Windows run `install.bat` or `.\install.ps1 -SkipVSCodePrompt`.
 On POSIX run `sh ./install.sh`. The default destination is `~/texmf`.
@@ -27,27 +29,29 @@ TeX, run `lualatex` directly. Precreate any output subdirectories for `\include`
 ## VS Code
 
 Select the **IMPE LuaLaTeX** recipe in LaTeX Workshop after running
-`.\install.ps1 -ConfigureVSCode`. This optional setup uses Python, backs
+`.\install.ps1 -ConfigureVSCode`. This optional setup uses PowerShell, backs
 up existing settings before changes and selects the new default recipe.
 To configure a different settings file, run
-`python configure_vscode.py --settings path/to/settings.json` from an
+`.\configure_vscode.ps1 -Settings path/to/settings.json` from an
 extracted archive. A workspace override can take priority over user settings.
-Ordinary compilation uses LuaLaTeX. See [migration from 1.x](MIGRATING.md).
+Ordinary compilation uses LuaLaTeX. See [migration from 1.x](MIGRATING-en.md).
 
 ## Build a local candidate
 
 Use a Windows checkout with TeX Live, Biber, texindy, Python with PyMuPDF,
-the [font library](../assets/FONT-LIBRARY.md) and the extra faces used by
+the [font library](../assets/FONT-LIBRARY-en.md) and the extra faces used by
 the Showcase, including fonts outside the redistribution list. Use a fresh
 output path. The default release build cleans `dist/`.
 
 ```powershell
 .\scripts\build_release.ps1 -OutputRoot tmp/candidate -KeepStage -SkipManualReproducibility
 python tests/check_release_assets.py tmp/candidate
-foreach ($lang in 'de','en','zh') {
-    python tests/check_manual_pdf.py "tmp/candidate/impe-manual-$lang-2.0.0.pdf" tmp/candidate/impe-showcase-2.0.0.pdf
+foreach ($suffix in '', '-en', '-de') {
+    python tests/check_manual_pdf.py "tmp/candidate/impe-manual$suffix-2.0.0.pdf" tmp/candidate/impe-showcase-2.0.0.pdf
 }
 ```
+
+For the Showcase, run Biber after the first LuaLaTeX pass. After the second pass the script runs `texindy -L english -C utf8 -M impe-showcase-impe impe-showcase.idx` in the output directory. The third pass includes the index. Check the entries and page links on the last page.
 
 The build validates one Showcase, embeds it in each manual and produces
 `IMPE-LaTeX-System-v2.0.0-full.zip` and `IMPE-LaTeX-System-v2.0.0-core.zip`.

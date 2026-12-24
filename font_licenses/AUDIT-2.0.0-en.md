@@ -1,5 +1,7 @@
 # Full font audit • 2.0.0
 
+[繁體中文](AUDIT-2.0.0.md)
+
 The 131 binaries in the [prior audit](AUDIT-1.1.0.md) match the exact
 paths and SHA-256 records in [the notices](FONT-NOTICES.md). Fourteen of the 17
 previously excluded binaries remain outside the manifest. The eight new

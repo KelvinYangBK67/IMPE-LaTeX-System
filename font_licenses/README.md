@@ -1,6 +1,6 @@
 # 第三方字體授權
 
-[English](README.md)
+[English](README-en.md)
 
 IMPE 原始碼使用倉庫根目錄的 [MIT 授權](../LICENSE)，第三方字體則遵循各自
 的原始授權。本目錄保存經核對字體所需的授權全文與再分發聲明。
@@ -52,4 +52,4 @@ Microsoft Mongolian Baiti 與 Segoe UI Historic、兩款滿文字體、
 及 [Segoe UI Historic](https://learn.microsoft.com/en-us/typography/font-list/segoe-ui-historic)
 可參考微軟字體列表，使用與再分發仍應遵循各自的授權條款。
 
-其他字體來源、解析順序及設定方法見[字體參考](../docs/FONTS-zh.md)。
+其他字體來源、解析順序及設定方法見[字體參考](https://github.com/KelvinYangBK67/IMPE-LaTeX-System/blob/main/docs/FONTS.md)。

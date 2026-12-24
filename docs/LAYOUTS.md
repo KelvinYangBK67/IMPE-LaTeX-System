@@ -1,6 +1,6 @@
 # Layouts（IMPE 2.0.0）
 
-[English](LAYOUTS.md)
+[English](LAYOUTS-en.md)
 
 ## 原則
 

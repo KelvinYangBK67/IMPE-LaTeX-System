@@ -1,6 +1,6 @@
 # Layouts — IMPE 2.0.0
 
-[繁體中文](LAYOUTS-zh.md)
+[繁體中文](LAYOUTS.md)
 
 ## Principle
 

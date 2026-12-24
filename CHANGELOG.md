@@ -1,6 +1,6 @@
 # 變更日誌
 
-[English](CHANGELOG.md) · [後續變更](CHANGELOG.unreleased.md)
+[English](CHANGELOG-en.md) · [後續變更](CHANGELOG.unreleased.md)
 
 ## [2.0.0] - 發佈日期待定
 
@@ -20,7 +20,7 @@
 ### 安裝、遷移與限制
 
 - Full 依清單核對 144 個字體檔案，Core 使用外部字庫。兩者均提供 Windows 和 POSIX 安裝工具。Windows 可選用 Python 設定 LaTeX Workshop。
-- 移除舊類別、舊版面快照、部分表格、圖片和術語便利命令及外部 XSR 流程。替代寫法見[1.x 遷移指南](docs/MIGRATING-zh.md)。
+- 移除舊類別、舊版面快照、部分表格、圖片和術語便利命令及外部 XSR 流程。替代寫法見[1.x 遷移指南](docs/MIGRATING.md)。
 - 通用逐字備援限於 CJK，豎排以行內詞盒為單位，SVG 僅支援部分語法。複製雙向文字的順序也受 PDF 閱讀器影響。
 
 # 歷史版本與開發記錄
@@ -269,7 +269,7 @@ Feature API 維護版本，保持既有 IMPE 1.x 公開介面的原始碼相容�
 ## [0.1.1] - 2026-03-20
 
 ### 新增
-- 新增 `CHANGELOG.md`，用於追蹤版本更新歷史。
+- 新增 `CHANGELOG-en.md`，用於追蹤版本更新歷史。
 - 新增輔助檔案清理腳本：
   - `scripts/clean_aux.ps1`
   - `scripts/clean_aux.bat`

@@ -1,12 +1,14 @@
 # Writing and font selection in IMPE 2.0.0
 
+[繁體中文](USEWRITING-1.0.5.md)
+
 Introduced in 1.0.5 and supported in IMPE 2.0.0, this API separates
 Unicode Writing Profiles from font resources. The filename records its
 original release.
 New public interfaces are `\UseWriting`, `\DeclareWriting`, and `\Writing`.
 The existing `\Font` is redesigned as a forced-local preset selector.
-`\UseFont` retains its original `[local|global]` mode and historic presets;
-local shortcuts such as `\SA`, `\MO`, `\MOv` remain recommended aliases.
+`\UseFont` accepts a list of presets in declaration order.
+Local shortcuts such as `\SA`, `\MO`, `\MOv` remain recommended aliases.
 
 ## The four registries
 
@@ -40,16 +42,12 @@ compatibility data. For the new API, CJK punctuation is INCLUDED in
 \UseFont{arabic}
 \UseFont{mongolian}
 \UseFont{noto}          % legacy ID remains valid; NOT a new pack alias
-\UseFont{sanskrit}[global]
-\UseFonts{egyptian,khitan_small}
+\UseFont{egyptian,khitan_small}
 ```
 
-The old family namespace remains unchanged. `\UseFont{sanskrit}`
-retains its original Tiro font choice and Sanskrit shaping/legacy routing.
-The dispatcher checks the old Registry first and invokes the legacy loader
-as a compatibility recipe; for newly named font aliases, it uses the same
-writing/pack selection code as `\UseWriting`. This deliberately avoids
-rewriting old auto-global routes and changing output from existing documents.
+Presets retain their shaping settings. The fonts key, `\UseFont` and `\UseWriting` share declaration order within each range. The first explicit declaration wins over class defaults. Repetition preserves order.
+
+`\UseTemplateSet{fonts={shanggu}}` followed by `\UseFont{japanese,korean}` gives Han to Shanggu, kana to Japanese and Hangul to Korean. Reverse the lines and Japanese takes Han too. Within `\JP{漢字の研究}` the Japanese selection overrides both.
 
 ## Advanced interface
 
@@ -127,8 +125,7 @@ Public signatures:
   and built-in resources.
 - `\Writing{Configuration}{Text}`: anonymous forced local rendering,
   with the same profile/pack/options syntax as `\UseWriting`.
-- `\UseFont{Name}[local]`: prepare a named local binding;
-  `\UseFont{Name}[global]`: activate globally (subject to capability checks).
+- `\UseFont{Name}` activates a named preset globally when it has a profile.
 
 **Local is not mini-global routing.** A local binding uses one selected font
 resource and (if present) one Renderer for the *entire* text argument. It
@@ -142,7 +139,7 @@ selects a generic font renderer, with no IMPE script-specific processing.
 A Profile activates its associated renderer policy. This differs from global
 `\UseWriting`, in which Profile coverage determines the selected
 Unicode ranges. Global profile-less font declarations are rejected; a named
-profile-less configuration may still be prepared with `\UseFont{Name}[local]`.
+profile-less configuration can be used with `\Font{Name}{Text}`.
 
 Local vertical (e.g. Mongolian with `writing=vertical`) reuses IMPE's
 existing rotation renderer. **Global vertical writing remains unsupported**:
@@ -188,9 +185,7 @@ names, or historical combinations, not distinct Unicode profiles.
 
 Profiles can overlap: `chinese`, `japanese`, and `korean`
 share Han codepoints. Unicode alone cannot select a language-specific
-regional glyph; no language guessing is performed. Existing legacy
-global/range routing retains its prior conflict policy; unified new-API
-overlapping-range ownership is a separate integration concern.
+regional glyph; no language guessing is performed. The same ordering applies to presets and Writing profiles.
 
 ## Normalized font resources and packs
 
@@ -239,39 +234,13 @@ font faces and glyph fallback come from the selected Pack or explicit font.
 Lua selects bound faces before luaotfload shapes the text.
 
 Global `\UseWriting` bindings coexist with inline commands such as
-`\MOv` and `\IMPEEgyptianText`. The existing `\UseFont` presets,
+`\MOv` and ordinary Unicode Egyptian text after `\UseFont{egyptian}`. The existing `\UseFont` presets,
 scopes and script-specific renderers use the shared preset dispatcher.
 
 
-## Native CJK glyph fallback
+## Glyph fallback
 
-- A successfully loaded global font enters the reusable fallback pool under
-  its **explicit Writing Profile**, not under a profile inferred from its font
-  resource. Legacy `\UseFont` declarations preserve their old profile mapping.
-- For CJK text, the Lua router checks the selected face for each scalar.
-  In 2.0 Chinese, Japanese and Korean use distinct fallback pools.
-  Chinese defaults use Shanggu and then WenJin. Tangut punctuation retains
-  its own fallback to registered resources or TeX Live HaranoAji Mincho.
-- A late global registration joins the candidate pool for subsequent text. A cached primary hit still wins. A coverage miss searches the current pool.
-
-- The log emits a de-duplicated `Glyph fallback for ... to ...` warning after
-  actual IMPE substitution. Repeated identical substitutions from the same
-  source do not generate repeated IMPE warnings.
-- **CJK only:** the **2×2×2 Style Matrix** is applied at glyph-miss
-  time, not only at font declaration time. For a requested face, candidate
-  positions use the same rank list as missing-face resolution (for example,
-  Sans Bold Italic: 7 → 6 → 5 → 3 → 4 → 2 → 1 → 0). A face that exists but
-  lacks the character is skipped by IMPE's native glyph-coverage test.
-- Within the CJK fallback chain, candidate faces from the active font resource
-  come first, followed by globally registered resources of the same Writing
-  Profile. Chinese, Japanese and Korean fallback pools are separate. Only **explicitly declared** face
-  resources participate in the matrix walk; declaration-time substitutions
-  must not masquerade as additional font faces.
-- A style change selects the new matrix coordinate. IMPE reuses loaded faces by source, shaping request and size.
-
-- **Automatic glyph-miss fallback applies only to CJK.** Other scripts retain
-  their fontspec/renderer behavior, preserving shaping across character
-  sequences.
+Check the active style matrix before other candidates for the same range. Explicit overlapping Han declarations allow regional fallback. Local CJK selections retain their regional policy. WenJin uses separate planes. Tangut punctuation can also use HaranoAji Mincho. The `Glyph fallback` message identifies the code point and original binding, followed by the actual source on the `Using` line.
 
 Tests: `tests/fallback-native.tex`, `tests/fallback-precedence.tex`,
 `tests/fallback-profile-identity.tex`, `tests/fallback-late-registration.tex`,

@@ -1,6 +1,6 @@
 # System
 
-[繁體中文](SYSTEM-zh.md)
+[繁體中文](SYSTEM.md)
 
 IMPE is organized into four runtime layers:
 
@@ -56,7 +56,7 @@ font modules use namespaced filenames, including:
 `assets/fonts/` is the optional local font root. Git tracks source files; full
 distributions can bundle permitted fonts. Core packages carry the
 runtime and installers. Manuals are separate assets. See
-`assets/FONT-LIBRARY.md`.
+`assets/FONT-LIBRARY-en.md`.
 
 ## Public Entries
 
@@ -134,7 +134,7 @@ an explicit `\UseTemplateSet` to select every component manually.
 The canonical layout defaults are book: ISO B5; article/report: distinct A4
 geometries, and Madrid 4:3 for Beamer. Typography follows the language option.
 For paper layouts, use `\geometry{...}` for the text block and `fancyhdr` for headers. Both
-are already loaded by canonical paper layouts. See [Layouts](LAYOUTS.md).
+are already loaded by canonical paper layouts. See [Layouts](LAYOUTS-en.md).
 
 ## Title and Header State
 
@@ -156,7 +156,7 @@ Unicode block data, curated Writing Profiles, font resource packs, and
 backward-compatible presets are distinct registries. For global CJK bindings
 the active Writing Profile is recorded independently of the resource identity;
 IMPE handles glyph-level fallback with the 2×2×2 face matrix.
-See [USEWRITING-1.0.5.md](USEWRITING-1.0.5.md).
+See [USEWRITING-1.0.5-en.md](USEWRITING-1.0.5-en.md).
 
 ## Font Root
 
@@ -165,14 +165,14 @@ The default local font root is `assets/fonts`. Override it with
 
 ## Support and Extension Contracts
 
-The tested engine and platform matrix is in the project [README](../README.md).
+The tested engine and platform matrix is in the project [README](../README-en.md).
 The 2.x public API boundaries are
-defined in [STABILITY.md](STABILITY.md).
+defined in [STABILITY-en.md](STABILITY-en.md).
 
 Extensions should start in the catalog: ordinary font and script differences
 belong in `catalog/`, with namespaced modules for custom behavior. Shared
 generic mechanisms belong in `core/`. See
-[EXTENDING.md](EXTENDING.md).
+[EXTENDING-en.md](EXTENDING-en.md).
 
 ## Releases
 

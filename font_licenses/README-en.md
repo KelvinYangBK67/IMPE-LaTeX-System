@@ -1,6 +1,6 @@
 # Third-Party Font Licenses
 
-[繁體中文](README-zh.md)
+[繁體中文](README.md)
 
 IMPE source code is licensed under the repository's [MIT License](../LICENSE).
 Fonts retain their original licenses. This directory contains the notices
@@ -14,7 +14,7 @@ The Full release builder uses the exact-path
 [approved font manifest](approved-public-fonts.txt). The reviewed inventory
 contains **144 approved files** (134 SIL OFL 1.1, eight Meltho, one IPA and
 one MIT) and **14 excluded files**. The builder checks each approved SHA-256 and copies the license notices.
-It also searches TeX Live for the eight Libertinus faces. See [AUDIT-2.0.0.md](AUDIT-2.0.0.md) for the
+It also searches TeX Live for the eight Libertinus faces. See [AUDIT-2.0.0-en.md](AUDIT-2.0.0-en.md) for the
 file-level evidence, hashes and exceptions. Replacement binaries require
 new license and notice review.
 
@@ -58,4 +58,4 @@ and [Segoe UI Historic](https://learn.microsoft.com/en-us/typography/font-list/s
 from Microsoft's font listings, subject to their respective license terms.
 
 General sourcing, font lookup and configuration are documented in
-[Fonts](../docs/FONTS.md).
+[Fonts](https://github.com/KelvinYangBK67/IMPE-LaTeX-System/blob/main/docs/FONTS-en.md).

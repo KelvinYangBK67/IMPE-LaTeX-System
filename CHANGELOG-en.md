@@ -1,6 +1,6 @@
 # Changelog
 
-[繁體中文](CHANGELOG-zh.md) · [Subsequent changes](CHANGELOG.unreleased.md)
+[繁體中文](CHANGELOG.md) · [Subsequent changes](CHANGELOG.unreleased-en.md)
 
 ## [2.0.0] - Release date pending
 
@@ -15,12 +15,12 @@
 - Routing uses Unicode ranges and scope before shaping. The catalog retains 59 presets, 69 Writing Profiles and 85 resource aliases. CJK fallback searches eight combinations of family, weight and shape with separate Chinese, Japanese and Korean pools.
 - All four classes use Libertinus for Latin text. Chinese mode adds Shanggu with WenJin fallback. LXGW WenKai TC Regular and Medium supply italic and bold italic. A gap in Kai coverage switches the affected Chinese emphasis span to 95% upright, preserving bold.
 - Routed faces resolve on demand and local families are created on first selection. A shared preamble can activate unused scripts. Required stack fonts are checked on use.
-- In the Windows Latin probe with 57 compatible presets, engine font count fell from 335 to 26 and sampled peak memory from about 2223 to 180 MiB. A separate 30-preset latexmk build took 11.285 seconds before and 6.064 after. Host load and caches varied, so the timing includes environmental effects. See the [protocol and samples](docs/migration/lazy-loading.md).
+- In the Windows Latin probe with 57 compatible presets, engine font count fell from 335 to 26 and sampled peak memory from about 2223 to 180 MiB. A separate 30-preset latexmk build took 11.285 seconds before and 6.064 after. Host load and caches varied, so the timing includes environmental effects. See the [protocol and samples](docs/migration/lazy-loading-en.md).
 
 ### Installation, migration and limits
 
 - Full verifies 144 approved font files. Core uses external fonts. Both include Windows and POSIX installers. Windows can configure LaTeX Workshop with an optional Python helper.
-- Retired entry points include old classes, layout snapshots, selected table, figure and terminology helpers and the external XSR workflow. See the [1.x migration guide](docs/MIGRATING.md) for replacements.
+- Retired entry points include old classes, layout snapshots, selected table, figure and terminology helpers and the external XSR workflow. See the [1.x migration guide](docs/MIGRATING-en.md) for replacements.
 - Automatic glyph fallback covers CJK. Vertical commands rotate inline word boxes and the SVG reader supports a subset of SVG. Bidirectional copy order can depend on the PDF viewer.
 
 # Earlier versions and development history
@@ -267,7 +267,7 @@ optional steps; XSR integration is planned for a later version.
 ## [0.1.1] - 2026-03-20
 
 ### Added
-- Added `CHANGELOG.md` to track project release history.
+- Added `CHANGELOG-en.md` to track project release history.
 - Added auxiliary cleanup scripts:
   - `scripts/clean_aux.ps1`
   - `scripts/clean_aux.bat`

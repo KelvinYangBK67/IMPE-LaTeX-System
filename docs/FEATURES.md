@@ -1,6 +1,6 @@
 # 功能
 
-[English](FEATURES.md)
+[English](FEATURES-en.md)
 
 ## 功能介面
 
@@ -334,7 +334,7 @@ texindy -L english -C utf8 -M <job>-impe <job>.idx
 同一標籤重複指定同一路徑是安全的；不同路徑會報錯。底層 Lua 字形命令不作為 IMPE 公開 API。
 
 路徑從專案工作目錄算起。註冊標籤時只記下路徑，首次繪製時才讀取圖像。
-`\IMPEGlyphSetup{breakable=true}` 允許相鄰字形之間換行。SVG 讀取器支援
+`\IMPEGlyphSetup{breakable=true}` 是預設設定，允許相鄰圖片字形之間換行。若要連排，請在同一組花括號內設定 `breakable=false`。單個圖片字形不會拆開。SVG 讀取器支援
 部分路徑與座標變換，複雜圖稿可先轉成 PDF。
 
 ## 執行時行為

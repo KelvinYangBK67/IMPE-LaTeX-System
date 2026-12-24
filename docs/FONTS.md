@@ -1,6 +1,6 @@
 # 字體
 
-[English](FONTS.md)
+[English](FONTS-en.md)
 
 四個類別的西文文字預設使用 Libertinus，中文模式另用尙古，斜體使用霞鶩文楷 TC。
 數學字體配置不變。要恢復 1.1.5 的西文字體，請先宣告 `\UseFont{cmu}`。
@@ -46,12 +46,9 @@ Full 已附預設字體。Core 請安裝 TeX Live 的 libertinus-fonts，中文�
 以 \UseFont{preset} 啟用自動路由。局部命令無需預先啟用。
 \SA、\JP、\MOv 等舊捷徑也繼續相容。
 
-相同範圍內的候選字體依宣告順序備援。CJK 另有跨字體備援。 IMPE 以 Serif/Sans × Regular/Bold ×
-Upright/Italic 的 2×2×2 矩陣按逐字字形覆蓋選擇：
-先找目前字體資源中實際存在的其他字體樣式，再找相同書寫系統設定檔，
-中文、日文與韓文分別備援。字體樣式存在但缺少該字時繼續尋找；
-正文中途註冊新字體亦會更新候選鏈及快取。
-非 CJK 文字不提供通用缺字自動備援，同一優先級的重疊範圍由先宣告的字體優先。
+`\UseTemplateSet` 的 fonts、`\UseFont` 和 `\UseWriting` 共用宣告次序。每個重疊區段先選最早明確指定的字體，類別預設排在後面。重複宣告不改變次序。局部命令在文字參數內優先。
+
+缺字時先按 Serif/Sans × Regular/Bold × Upright/Italic 的 2×2×2 矩陣查同一資源，再查相同範圍內的其他候選。顯式重疊的漢字區段可跨地區補字，局部命令保留地區限制。新註冊的資源會更新快取。
 
 完整選項、別名及限制見 [Writing API](USEWRITING-1.0.5.md)。
 
@@ -398,7 +395,7 @@ Full 建製時按[核准清單](../font_licenses/approved-public-fonts.txt)逐�
 Libertinus 也可從 TeX Live 取得。必要檔案缺失或雜湊值不同時，封裝程序會停止。
 
 Core 封裝則使用已安裝的 TeX Live／系統字體或用戶指定的字體庫。
-授權細節見[第三方字體授權](../font_licenses/README-zh.md)。
+授權細節見[第三方字體授權](../font_licenses/README.md)。
 
 ## 外部字體解析
 

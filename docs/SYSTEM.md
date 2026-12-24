@@ -1,6 +1,6 @@
 # 系統
 
-[English](SYSTEM.md)
+[English](SYSTEM-en.md)
 
 IMPE 的執行環境分為四層：
 
@@ -48,7 +48,7 @@ assets/     本地執行資源
 ### `assets/`
 
 `assets/fonts/` 是選用的本地字體根目錄。Git 追蹤原始碼；full 封裝可收入
-允許再分發的字體。Core 提供執行環境和安裝工具，手冊另行提供。詳見 `assets/FONT-LIBRARY-zh.md`。
+允許再分發的字體。Core 提供執行環境和安裝工具，手冊另行提供。詳見 `assets/FONT-LIBRARY.md`。
 
 ## 公開入口
 
@@ -127,7 +127,7 @@ class 加上明確的 `\UseTemplateSet`。
 標準 Layout 預設：Book 採 ISO B5；Article／Report 各有獨立 A4
 版式；Beamer 預設恢復 Madrid／4:3。兩種語言的正文參數不同。
 紙本 Layout 已載入 `geometry` 與 `fancyhdr`，用戶可直接以其原生
-命令覆寫。詳見 [Layouts](LAYOUTS-zh.md)。
+命令覆寫。詳見 [Layouts](LAYOUTS.md)。
 
 ## 標題與頁眉狀態
 
@@ -155,12 +155,12 @@ Unicode 區段資料、人工維護的書寫系統設定檔、字體資源包及
 
 ## 支援與擴充契約
 
-已測試的引擎與平台矩陣見專案 [README](../README-zh.md)。2.x 的公開介面範圍定義於 [STABILITY-zh.md](STABILITY-zh.md)。
+已測試的引擎與平台矩陣見專案 [README](../README.md)。2.x 的公開介面範圍定義於 [STABILITY.md](STABILITY.md)。
 
 擴充應優先使用 catalog：可由既有 metadata 表達的一般字體與文字差異應放在
 `catalog/`；需要自定義行為時加入帶 namespace 的 module。跨字族共用的
 通用機制放在 `core/`。詳見
-[EXTENDING-zh.md](EXTENDING-zh.md)。
+[EXTENDING.md](EXTENDING.md)。
 
 ## 發佈封裝
 

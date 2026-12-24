@@ -1,6 +1,8 @@
 # Changes after the 2.0.0 candidate
 
-The [English](CHANGELOG.md) and [Traditional Chinese](CHANGELOG-zh.md)
+[繁體中文](CHANGELOG.unreleased.md)
+
+The [English](CHANGELOG-en.md) and [Traditional Chinese](CHANGELOG.md)
 changelogs cover the 2.0.0 candidate. Record subsequent changes here.
 The release date awaits maintainer confirmation.
 
@@ -10,11 +12,8 @@ The release date awaits maintainer confirmation.
 - Breaking API change for 2.0.0. Replace `\UseFonts`, `\UseFeatures` and
   `\UseLayouts` with `\UseFont`, `\UseFeature` and `\UseLayout`. Each accepts
   one ID or a comma-separated list in input order.
-- Replace `\UseLocalFont` and `\UseLocalFonts` with `\UseFont{ids}[local]`.
-  Replace `\UseGlobalFont`, `\UseGlobalFonts`, `\UseMainFont`, `\UseMainFonts`
-  and the removed `globalfonts` and `mainfonts` keys with a separate
-  `\UseFont{ids}[global]`. Only `layout`, `fonts` and `features` remain in
-  `\UseTemplateSet`. The `fonts` key uses each preset's automatic mode.
+- Use `\Font` or `\Writing` for local text and `\UseFont` for global presets. Template keys are layout, fonts and features.
+- Resolve overlapping ranges in explicit declaration order. Allow breaks between adjacent images by default. Traditional Chinese is the source language.
 - Replace `\UseNextSystem{...}` with `\UseTemplateSet{...}`. The feature IDs
   `bib` and `header` have been removed. Use `citations` and `headers` in
   `\UseFeature` or the `features` list.

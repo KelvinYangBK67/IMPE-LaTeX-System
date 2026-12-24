@@ -1,6 +1,6 @@
 # Extending IMPE
 
-[繁體中文](EXTENDING-zh.md)
+[繁體中文](EXTENDING.md)
 
 Extend fonts, layouts and features through the catalog and namespaced modules.
 Use `core/` for mechanisms shared across multiple families or scripts.
@@ -23,7 +23,7 @@ from its Unicode Writing Profile. Use `\UseWriting`, `\DeclareWriting`,
 `\Font` and `\Writing` to check bindings. Existing `\UseFont` presets and
 family shortcuts retain their behavior. The implementation lives in
 `core/fonts/impe-fonts-usewriting.tex` and its style/fallback modules.
-See [Writing API](USEWRITING-1.0.5.md).
+See [Writing API](USEWRITING-1.0.5-en.md).
 
 ## Adding Script-Specific Behavior
 
@@ -63,5 +63,5 @@ specialized module. Add focused regression coverage for new generic mechanisms.
 An extension should include a minimal regression when its behavior needs
 long-term protection, matching English and Traditional Chinese reference
 updates, and any required manual or showcase change. Use public fixtures for
-portable regression checks and the [approved font inventory](RELEASE.md)
+portable regression checks and the [approved font inventory](RELEASE-en.md)
 for release verification.

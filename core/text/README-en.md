@@ -1,12 +1,7 @@
-# Text direction
+# Bidirectional text
 
-The pre-shaping callback in core/lua/impe-router.lua reads Unicode bidi
-ranges from the generated catalog and emits paired LuaTeX direction nodes.
-The paragraph direction determines which runs need explicit nodes. Manual
-direction spans carry a scoped attribute. core/fonts/impe-fonts-bidi.tex
-defines the public commands and loads impe-list-context.tex for list labels.
+[繁體中文](README.md)
 
-Run tests/rtl-auto-runs.tex for node assertions and declared-bidi-audit.tex
-for visual checks. Neutral punctuation, numbers within opposite-direction
-runs and nested embeddings still require review against the reference.
-This implementation covers a subset of UAX #9.
+In pre_shaping_filter, `core/fonts/impe-fonts-bidi.tex` runs IMPE routing, then unibidi-lua for [UAX #9](https://www.unicode.org/reports/tr9/) resolution, then strips the twelve Bidi_Control characters. ZWJ and ZWNJ reach the shaper. Existing paragraph and box directions are respected. HarfBuzz handles mirroring for its fonts. The post_linebreak_filter calls resetlines.
+
+Use `tests/rtl-auto-runs.tex` for node assertions, `tests/declared-bidi-audit.tex` for visual examples and `python tests/check_controls.py` for painted full stop positions in articles and slides and zero control widths.

@@ -1,6 +1,6 @@
 # Features
 
-[繁體中文](FEATURES-zh.md)
+[繁體中文](FEATURES.md)
 
 ## Feature API
 
@@ -360,8 +360,7 @@ trim only clips the rendered TeX box, not the original source image.
 The same label/path pair can be repeated; a different path for an existing label is an error. The underlying Lua drawing commands are not IMPE's public API.
 
 Register paths relative to the project directory. A label records its path
-until the first drawing. Use `\IMPEGlyphSetup{breakable=true}` to permit a
-line break between adjacent glyphs. The SVG reader supports a subset of
+until the first drawing. Adjacent images can break by default (`breakable=true`). Group `\IMPEGlyphSetup{breakable=false}` with the glyphs to keep them together. Individual images stay intact. The SVG reader supports a subset of
 vector paths and transforms. Export complex artwork to PDF if needed.
 
 ## Runtime Behavior
