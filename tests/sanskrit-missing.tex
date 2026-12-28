@@ -1,0 +1,18 @@
+\documentclass{impeart}
+\UseFont{hindi}
+\begin{document}
+\directlua{
+  sa=dofile(kpse.find_file("tests/sanskrit-linebreaking.lua","tex"))
+  find=kpse.find_file
+  reads=0
+  kpse.find_file=function(name,...)
+    if name=="hyph-sa.pat.txt" then reads=reads+1 return nil end
+    return find(name,...)
+  end}
+संस्कृतव्याकरणशास्त्रम्\par
+\directlua{sa.check(0) assert(reads==0)}
+\Font{sanskrit}{संस्कृतव्याकरणशास्त्रम्}\par
+\Font{sanskrit}{संस्कृतभाषाध्ययनम्}\par
+\directlua{kpse.find_file=find sa.check(0) assert(reads==1)}
+\typeout{IMPE-TEST-SANSKRIT-MISSING-PASS}
+\end{document}

@@ -248,6 +248,11 @@ try {
         "cjk-punctuation",
         "cjk-punctuation-beamer",
         "danda-linebreaking",
+        "sanskrit-linebreaking",
+        "sanskrit-scope",
+        "sanskrit-writing",
+        "sanskrit-beamer",
+        "sanskrit-missing",
         "text-marks",
         "text-marks-beamer",
         "usewriting-api",
@@ -434,6 +439,8 @@ try {
         $enumitemWidthLog -match 'Negative labelwidth|Package impe Warning: Cannot (adapt|defer)') {
         throw "enumitem width regression failed or reported a list adaptation warning."
     }
+    & python (Join-Path $TestRoot "check_sanskrit.py") $BuildRoot
+    if ($LASTEXITCODE -ne 0) { throw "Sanskrit line breaking or PDF regression failed." }
     & python (Join-Path $TestRoot "check_bidi_box_mixed.py") (Join-Path $BuildRoot "bidi-box-mixed.pdf")
     if ($LASTEXITCODE -ne 0) { throw 'Bidi glyph order or mirroring failed.' }
     & python (Join-Path $TestRoot "check_bidi_paragraph.py") (Join-Path $BuildRoot "bidi-paragraph.pdf")

@@ -1,0 +1,31 @@
+\documentclass[lang=zh]{impebook}
+\UseFont{sanskrit}
+\newbox\SanskritLines
+\newbox\SanskritWidth
+\newcommand{\Compound}{संस्कृतव्याकरणशास्त्रम्}
+\newcommand{\Narrow}[2]{%
+  \setbox\SanskritLines=\vbox{\hsize=#1\relax
+    \rightskip=0pt plus 1fil\noindent#2\par}}
+\begin{document}
+\pagestyle{empty}
+\directlua{sa=dofile(kpse.find_file("tests/sanskrit-linebreaking.lua","tex"))
+  sa.patterns()}
+% Two physically identical lines, the first shaped without discretionaries.
+\noindent\hbox{\Compound}\par
+\noindent\Compound\par
+\directlua{sa.check(1)}
+\setbox\SanskritWidth=\hbox{संस्कृतव्याकरण}
+\Narrow{\wd\SanskritWidth}{\Compound}
+\directlua{sa.lines(2,2)}
+\box\SanskritLines
+% Kalidasa, Meghaduta 1.2, https://ambuda.org/texts/meghadutam-kale/1
+\Narrow{4em}{कनकवलयभ्रंशरिक्तप्रकोष्ठः}
+\directlua{sa.lines(3,8)}
+\box\SanskritLines
+\newcommand{\Danda}[1]{%
+  \Narrow{\wd\SanskritWidth}{\Compound#1}%
+  \directlua{sa.lines(2,2)}}
+\Danda{।}\Danda{ ।}\Danda{~।}\Danda{॥}\Danda{ ॥}\Danda{~॥}
+\Danda{^^^^00a0।}\Danda{^^^^2060॥}
+\typeout{IMPE-TEST-SANSKRIT-LINEBREAK-PASS}
+\end{document}

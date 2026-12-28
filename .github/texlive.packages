@@ -4,6 +4,7 @@ collection-luatex
 unibidi-lua
 luakeyval
 hyphen-thai
+hyphen-sanskrit
 
 # IMPE runtime and manual dependencies exercised by the regression suite.
 adjustbox

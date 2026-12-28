@@ -6,6 +6,7 @@
 
 ### 編譯與排版
 
+- 啓用梵語天城體排印後，長詞和複合詞可依 TeX Live 的 `hyphen-sanskrit` 規則在書寫音節間換行，行末不加連字符。精簡安裝缺少規則時仍可排印梵語。
 - 文件改以 LuaLaTeX 編譯。原 XSR 的文字解析、聖書文和契丹小字堆疊、圖像處理已整合至 IMPE。一般文件可直接用 `lualatex` 或 `latexmk -lualatex`，無須 Python 啟動器、外部渲染服務或 unrestricted shell escape。
 - 聖書文每個完整序列可選 EHFC 或前綴記法。契丹小字可在正文或 `\KHS` 內組排。堆疊文字以 ActualText 保留原序列，普通文字使用 ToUnicode。改善異體字選擇符、左右混排、數字與標點處理，保留蒙古文、滿文和回鶻文的局部豎排。
 - `glyphs` 可直接繪製支援的 SVG 路徑，亦可插入 PNG、JPEG 和 PDF。`\IMPEGlyph` 可登記、縮放、裁切和升降字形，`\IMPEGlyphSetup` 可控制相鄰字形之間的換行。

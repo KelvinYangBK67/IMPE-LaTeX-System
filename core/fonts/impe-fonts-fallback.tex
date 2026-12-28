@@ -198,7 +198,9 @@
           \int_use:N\l__font_global_candidate_origin_int,
           "\luaescapestring{\l__font_cjk_fallback_tl}",
           "\luaescapestring{\CatalogFontRoot/wenjin/}",
-          "\luaescapestring{\l__font_fallback_mode_tl}")}
+          "\luaescapestring{\l__font_fallback_mode_tl}",
+          "\luaescapestring{\tl_if_blank:VTF \l__font_decl_writing_source_tl
+            {\l__font_decl_family_id_tl}{\l__font_decl_writing_source_tl}}")}
         % Send only declared coordinates. Lua applies the rank order when a
         % glyph arrives. Preserve direct sources and independent face roots.
         \prop_map_inline:Nn \l__font_matrix_face_prop

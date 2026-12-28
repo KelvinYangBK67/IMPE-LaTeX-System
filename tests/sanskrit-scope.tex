@@ -1,0 +1,45 @@
+\documentclass{impeart}
+\usepackage[english]{babel}
+\usepackage{array,url}
+\UseTemplateSet{fonts={libertinus,sanskrit,hindi,shanggu,arabic,thai}}
+\newcommand{\WordSA}{संस्कृतव्याकरणशास्त्रम्}
+\newcommand{\CheckSA}[1]{\par\directlua{sa.check(#1)}}
+\begin{document}
+\directlua{sa=dofile(kpse.find_file("tests/sanskrit-linebreaking.lua","tex"))}
+\raggedright
+\WordSA\HI{\WordSA}\WordSA\CheckSA{2}
+{\hyphenpenalty=10000 \WordSA\CheckSA{0}}
+\makeatletter
+{\language=\l@nohyphenation \WordSA\CheckSA{0}}
+\makeatother
+कक\discretionary{}{}{}कक कक\nobreak कक कक\allowbreak कक कक~कक\CheckSA{0}
+\Font{hindi}{\WordSA}\SA{\WordSA} \Font{sanskrit}{\WordSA}\CheckSA{2}
+\Writing{devanagari}{\WordSA}\Writing{[tiro]devanagari}{\WordSA}\CheckSA{1}
+\textbf{\WordSA} \textit{\WordSA} {\small\WordSA}\CheckSA{3}
+English saṃskṛtaṃ 123 १२३ 「\WordSA」，中文 (\WordSA) “\WordSA”\CheckSA{3}
+ภาษาไทย \WordSA العربية \WordSA $x+y=2$\CheckSA{2}
+\verb|संस्कृतव्याकरणशास्त्रम्| \mbox{\WordSA} \url{https://example.org/a}\CheckSA{0}
+\begin{verbatim}
+संस्कृतव्याकरणशास्त्रम्
+\end{verbatim}
+\CheckSA{0}
+\begin{minipage}{7em}\raggedright\WordSA\end{minipage}
+\parbox{7em}{\raggedright\WordSA}\CheckSA{2}
+\begin{tabular}{p{7em}m{7em}b{7em}}
+\raggedright\WordSA & \raggedright\WordSA & \raggedright\WordSA
+\end{tabular}\CheckSA{3}
+\begin{tabular}{@{}lcr@{}}\WordSA & \WordSA & \WordSA\end{tabular}\CheckSA{0}
+\begin{itemize}\item \WordSA\footnote{\WordSA}\end{itemize}\CheckSA{2}
+% A user-supplied language with Devanagari patterns can forbid breaks
+% by setting its own minima, even though no native disc is then visible.
+\begingroup
+\directlua{
+  local custom=lang.new()
+  lang.patterns(custom,"1क1")
+  tex.language=lang.id(custom)
+}
+\lefthyphenmin=20 \righthyphenmin=20
+\WordSA\CheckSA{0}
+\endgroup
+\typeout{IMPE-TEST-SANSKRIT-SCOPE-PASS}
+\end{document}

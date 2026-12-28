@@ -40,6 +40,20 @@ python tests/check_starter_templates.py $name "$out/$name.pdf"
 
 ## 依改動選擇驗證
 
+### 梵語天城體斷行
+
+安裝 TeX Live 的 `hyphen-sanskrit` 後以 `kpsewhich hyph-sa.pat.txt` 核對路徑。CI 透過 `.github/texlive.packages` 安裝。IMPE 不附規則檔。首次有足夠長的梵語段落文字時，`impe-router.lua` 以 `kpse.find_file` 查找並讀取 Yves Codet 的 Sanskrit and Prakrit patterns（本次驗證 0.6 版）。只接受天城體、相關附標及連接控制符的規則。缺檔時每次編譯警告一次，仍按原路由排印。成功和缺檔的查找結果都在本次編譯內復用。
+
+`sanskrit` 和 `hindi` 同屬 `devanagari`。`impe-fonts-fallback.tex` 將預設或 Writing 資源的來源識別符一併交給 Lua。`\UseFont{sanskrit}`、`\UseTemplateSet{fonts={libertinus,sanskrit}}`、`\UseWriting{[tiro]devanagari}` 及相應的局部選擇均以 `sanskrit` 爲來源。全域依既有路由決定，局部以節點上的 `IMPEForced` 爲準。字體檔名及實際備援字形不決定語言。只指定通用 `devanagari`、印地語、拉丁轉寫或其他印度文字不會啓用這項處理。
+
+引擎的原生斷詞早於 `pre_shaping_filter`。在 `impe.route` 已決定綁定後，依段落內的綁定、字體及語言收集連續文字。顯式斷點、空格、數字、標點等隔開各段。略過數學、原生 verbatim、水平盒、已有引擎斷點的相鄰片段，以及已載入天城體規則或指定不斷詞的語言。每個語言編號只在首次使用時查驗規則。若套件其後原地替換同一編號的規則，快取不會自動失效。IMPE 不更改 `\language`、hjcode 或斷詞回調，其他套件自行產生的斷點由該套件負責。
+
+梵語與泰文共用規則前綴樹的讀取和最大權重匹配，分別快取。梵語以 Unicode 碼位計算左右最小長度 1 和 3。奇數權重只允許在獨立元音或輔音前斷行。virāma、ZWJ、ZWNJ 及 avagraha 保護後續基字，跨過附標，另保護以 virāma 收尾的末組。這些局部限制補足 nukta、吠陀重音與擴展附標的保護，不涉及正規化、構詞分析或完整的 UAX #14、#29。空的 discretionary 成本爲 75，普通空格優先，TeX 選擇實際斷行。未斷處應連同 HarfBuzz 填入的 `replace` 串列核對。梵語不插入伸縮膠，泰文仍使用原有伸縮膠。行寬短於不可分割的組合時仍可能溢出。
+
+以同一輸出目錄編譯 `tests/sanskrit-{linebreaking,scope,writing,beamer,missing}.tex` 五份測例，再執行 `python tests/check_sanskrit.py <輸出目錄>`。Lua 驗證候選點、局部作用域、行盒和句讀，技術字符在塑形前直接測試，以免混淆字體覆蓋與斷點。Python 比對 PDF 中整詞與斷行文本的字形編號、未斷行位置及提取結果。另跑泰文與下列句讀回歸。
+
+### 雙向文字及句讀
+
 `impe-fonts-bidi.tex` 以 `tbl/cell/begin` 標記 `array` 的水平文字，未載入 `array` 時在核心 `\@tabclassz` 的三個文字模板內標記。屬性值取分組層級，以區分嵌套表格。`pre_shaping_filter` 只在 `align_set` 中分離有標記且未顯式宣告方向的內容，讓 `unibidi-lua` 按 P2/P3 判定基礎方向。外盒、對齊膠及 `@{}` 內容沿用原方向。更新 LaTeX 或 `array` 後，編譯 `tests/bidi-table-native.tex`、`tests/bidi-table.tex`、`tests/bidi-table-beamer.tex`，執行 `python tests/check_bidi_table.py <輸出目錄>` 核對字形、座標、欄寬及對齊。排查時同時檢查 `baselevel`、`startlevel` 及成盒後方向節點的邊界。
 
 `impe.route` 在塑形前遇到 U+0964、U+0965、U+0F0D 至 U+0F11 或 U+0F14 時，由 `keep_with_previous` 回查詞間空格，在 glue 左側禁止斷行。以上述工作樹環境編譯 `tests/danda-linebreaking.tex` 和 `tests/tibetan-linebreaking.tex`，由同名 Lua 測例核對斷行後的字形、空格伸縮、penalty、標點後斷點及顯式換行。藏文另驗垂符組合、U+0F0B 與 U+0F0C，需本地 Noto Serif Tibetan，未列入使用替代字體的 `-PublicFonts` 組。成功時分別輸出 `IMPE-TEST-DANDA-LINEBREAK-PASS` 和 `IMPE-TEST-TIBETAN-LINEBREAK-PASS`。

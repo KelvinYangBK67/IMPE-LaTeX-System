@@ -8,13 +8,16 @@ local glyph,mathnode=node.id("glyph"),node.id("math")
 local resources,order,ranges,instances={},{},{},{}
 local current,intervals
 local bindings={}
+-- Local font calls bypass lookup. Keep the Sanskrit policy on their
+-- scoped attribute even if the same physical face is also used for Hindi.
+local sanskritLock,firstCJK=4,5
 local sans=luatexbase.attributes.IMPESans
 function M.binding(name)
   local r=resources[name]
   return r and r.binding or 1
 end
 local ranks={[0]={0},{1,0},{2,0},{3,2,1,0},{4,0},{5,4,1,0},{6,4,2,0},{7,6,5,3,4,2,1,0}}
-function M.register(name,profile,class,special,scope,priority,planes,wenjin,mode)
+function M.register(name,profile,class,special,scope,priority,planes,wenjin,mode,source)
   M.revision=M.revision+1
   current={mode=mode,special=special,wenjin=wenjin,name=name,profile=profile,cjk=class=="cjk",
            global=scope=="global",priority=priority,faces={},planes={}}
@@ -30,8 +33,11 @@ function M.register(name,profile,class,special,scope,priority,planes,wenjin,mode
     end
     if not old or not old.global or old.priority<priority then order[#order+1]=name end
   end
-  if current.cjk then
-    current.binding=#bindings+4
+  if profile=="devanagari" and source=="sanskrit" then
+    current.sanskrit=true
+    current.binding=sanskritLock
+  elseif current.cjk then
+    current.binding=#bindings+firstCJK
     bindings[#bindings+1]=current
   end
   resources[name]=current
@@ -216,7 +222,7 @@ local function east_asian(n,prev,prevwide)
   if after and after.id==glyph then return cjk(after.char) end
   -- With no adjacent text, only a conventional pair or a missing
   -- double dash / box rule needs the available CJK face.
-  if prev or not M.primary and (node.has_attribute(n,forced) or 0)<4 then return false end
+  if prev or not M.primary and (node.has_attribute(n,forced) or 0)<firstCJK then return false end
   if n.char==0x2500 or n.char==0x2e3a then
     return not font.getfont(n.font).characters[n.char]
   end
@@ -424,39 +430,32 @@ local function special(c)
   if M.egyptian and c>=0x13000 and c<=0x143ff then return M.egyptian end
   if M.khitan_small and (c>=0x18b00 and c<=0x18cff or c==0x16fe4) then return M.khitan_small end
 end
--- Apply TeX Live Thai patterns before shaping, without visible hyphens.
--- Each weight describes the boundary before the corresponding scalar.
-local thaiPatterns
-local function thai(c) return c and c>=0xe01 and c<=0xe4e end
-local function thaiBreaks(start)
-  if not thaiPatterns then
-    local path=assert(kpse.find_file("hyph-th.pat.txt","tex"),
-                      "Install TeX Live hyphen-thai for Thai line breaking")
-    thaiPatterns={}
-    for pattern in io.lines(path) do
-      local branch,weights,pos=thaiPatterns,{},0
-      for _,c in utf8.codes(pattern:gsub("%s+$","")) do
-        if c>=48 and c<=57 then weights[pos]=c-48
-        else
-          branch[c]=branch[c] or {}
-          branch=branch[c]
-          pos=pos+1
-        end
+-- TeX pattern weights apply before a scalar, with '.' at both ends.
+-- The two scripts share only the trie and matching algorithm.
+local function patterns(path,accept)
+  local root={}
+  for pattern in io.lines(path) do
+    local branch,weights,pos=root,{},0
+    for _,c in utf8.codes(pattern:gsub("%s+$","")) do
+      if c>=48 and c<=57 then weights[pos]=c-48
+      elseif accept and c~=46 and not accept(c) then
+        branch=nil
+        break
+      else
+        branch[c]=branch[c] or {}
+        branch=branch[c]
+        pos=pos+1
       end
-      branch.weights=weights
     end
+    if branch and pos>0 then branch.weights=weights end
   end
-  local chars,nodes,weights={46},{},{}
-  local n=start
-  while n and n.id==glyph and thai(n.char) do
-    chars[#chars+1]=n.char
-    nodes[#chars]=n
-    n=n.next
-  end
-  chars[#chars+1]=46
-  for i=1,#chars do
-    local branch=thaiPatterns
-    for j=i,#chars do
+  return root
+end
+local function match(root,chars,last,weights)
+  chars[last+1]=46
+  for i=1,last+1 do
+    local branch=root
+    for j=i,last+1 do
       branch=branch[chars[j]]
       if not branch then break end
       if branch.weights then
@@ -466,11 +465,108 @@ local function thaiBreaks(start)
       end
     end
   end
-  local breaks={}
+end
+local thaiPatterns
+local function thai(c) return c and c>=0xe01 and c<=0xe4e end
+local function thaiBreaks(start)
+  if not thaiPatterns then
+    local path=assert(kpse.find_file("hyph-th.pat.txt","tex"),
+                      "Install TeX Live hyphen-thai for Thai line breaking")
+    thaiPatterns=patterns(path)
+  end
+  local chars,nodes={46},{}
+  local n=start
+  while n and n.id==glyph and thai(n.char) do
+    chars[#chars+1]=n.char
+    nodes[#chars]=n
+    n=n.next
+  end
+  local weights,breaks={},{}
+  match(thaiPatterns,chars,#chars,weights)
   for i=4,#chars-3 do
     if (weights[i] or 0)%2==1 then breaks[node.direct.todirect(nodes[i])]=true end
   end
   return breaks
+end
+
+local saPatterns
+local par,disc=node.id("local_par"),node.id("disc")
+-- A legal right side starts with an independent vowel or consonant.
+-- Never start at a sign, including nukta, dependent vowels or Vedic marks.
+local function base(c)
+  return c>=0x904 and c<=0x939 or c>=0x958 and c<=0x961
+      or c>=0x972 and c<=0x97f
+end
+local function devanagari(c)
+  return c>=0x900 and c<=0x94f or c>=0x951 and c<=0x963
+      or c>=0x972 and c<=0x97f or c>=0xa8e0 and c<=0xa8f1
+      or c==0xa8ff or c>=0x1cd0 and c<=0x1cd2
+      or c>=0x1cd4 and c<=0x1ce8 or c==0x1ced
+      or c==0x1cf4 or c>=0x1cf7 and c<=0x1cf9
+      or c==0x200c or c==0x200d
+end
+local function automatic(n)
+  return n and n.id==disc and n.subtype>=3
+end
+-- A language with its own Devanagari patterns also owns the decision
+-- *not* to break a word (exceptions, explicit minima). Inspect once per
+-- language used by Sanskrit text. Do not change the engine's language.
+local native={}
+local function nativeBreaks(id)
+  if native[id]==nil then
+    local data=lang.patterns(lang.new(id))
+    -- UTF-8 prefixes for U+0900..U+097F.
+    native[id]=id==token.create("l@nohyphenation").mode
+        or data and data:find("\224[\164\165]")~=nil or false
+  end
+  return native[id]
+end
+local function sanskritBreaks(head,run)
+  local chars,nodes=run.chars,run.nodes
+  local last=run.last
+  -- Respect words already hyphenated by the engine or a language package.
+  if last<5 or automatic(nodes[2].prev) or automatic(nodes[last].next)
+      or nativeBreaks(run.lang) or tex.hyphenpenalty>=10000 then return head end
+  if saPatterns==nil then
+    local path=kpse.find_file("hyph-sa.pat.txt","tex")
+    saPatterns=path and patterns(path,devanagari) or false
+    if not saPatterns then
+      texio.write_nl("term and log","IMPE Warning: hyph-sa.pat.txt missing. "
+        .."Install TeX Live hyphen-sanskrit for Sanskrit line breaking.")
+    end
+  end
+  if not saPatterns then return head end
+  local weights=run.weights
+  for i=1,last+2 do weights[i]=nil end
+  match(saPatterns,chars,last,weights)
+  -- Codet 0.6 uses left/right minima 1/3 in characters, not syllables.
+  -- Keep a virama link through intervening marks and join controls.
+  local linked,final,dead=false,nil,false
+  for i=2,last do
+    local c=chars[i]
+    if base(c) then
+      if not linked then final=i end
+      linked,dead=false,false
+    elseif c==0x94d or c==0x200c or c==0x200d or c==0x93d then
+      linked=true
+      if c==0x94d then dead=true end
+    end
+    if final~=i then weights[i]=nil end
+  end
+  -- The file has exceptions for some final consonant groups. Also guard
+  -- longer dead clusters and groups with intervening nukta or accents.
+  if dead and final then weights[final]=nil end
+  for i=3,last-2 do
+    if (weights[i] or 0)%2==1 then
+      -- HarfBuzz shapes through an empty discretionary and can populate
+      -- its replacement list when a break requires contextual reshaping.
+      local d=node.new("disc",3)
+      d.penalty=75
+      d.attr=nodes[i].attr
+      head=node.insert_before(head,nodes[i],d)
+    end
+  end
+  return head
 end
 local emphasis=luatexbase.attributes.IMPEEmphasis
 local reduced_scale=0.95
@@ -563,9 +659,11 @@ local function decimal_digit(n)
 end
 local function route(head)
   local n,prev,breaks=head
-  local fontid,size,runs,prevwide
+  local fontid,size,runs,prevwide,sa,buffer
+  local paragraph=head and head.id==par
   while n do
     local nextnode=n.next
+    local binding,joiner
     -- LaTeX's no-ligature kern before a verbatim comma separates
     -- the two numbers before UAX #9 rule W4 can see their separator.
     -- Preserve the barrier for literal punctuation such as two commas.
@@ -603,8 +701,8 @@ local function route(head)
           face,chain=lookup(cp)
           if not face and wide then face=resources[M.primary] end
         end
-        if lock and lock>=4 and wide and not font.getfont(n.font).characters[cp] then
-          face=bindings[lock-3]
+        if lock and lock>=firstCJK and wide and not font.getfont(n.font).characters[cp] then
+          face=bindings[lock-firstCJK+1]
         end
         if face then
           local coordinate=node.has_attribute(n,style) or 0
@@ -631,6 +729,14 @@ local function route(head)
         if wide then
           if shared[cp] and cp~=0x2500 and cp~=0x2013 then punctuation_features(n) end
           remember_alias(n.font,cp)
+        end
+        if sa and (cp==0x200c or cp==0x200d) and not lock then
+          -- Common controls have no script route. Match through them
+          -- without changing the existing font or the input sequence.
+          binding,joiner=sa.binding,true
+        elseif paragraph and cp>=0x900 and (lock==sanskritLock or face and face.sanskrit)
+            and devanagari(cp) and not node.has_attribute(n,verbatim) then
+          binding=lock or face
         end
         if thai(cp) then
           if not thai(prev) then breaks=thaiBreaks(n) end
@@ -659,8 +765,26 @@ local function route(head)
         end
       end
     end
+    -- Collect only resolved, contiguous paragraph glyphs. Do not reroute
+    -- lookahead nodes or introduce breaks inside an hbox or math list.
+    if sa and (binding~=sa.binding or n.lang~=sa.lang or not joiner and n.font~=sa.font) then
+      head=sanskritBreaks(head,sa)
+      sa=nil
+    end
+    if binding and not sa and saPatterns~=false and base(n.char) then
+      -- Reuse scratch space across the paragraph. Never retain glyph
+      -- references or an unbounded vocabulary across callbacks.
+      buffer=buffer or {chars={46},nodes={},weights={}}
+      sa=buffer
+      sa.binding,sa.font,sa.lang,sa.last=binding,n.font,n.lang,1
+    end
+    if sa then
+      local i=sa.last+1
+      sa.chars[i],sa.nodes[i],sa.last=n.char,n,i
+    end
     n=nextnode
   end
+  if sa then head=sanskritBreaks(head,sa) end
   return head
 end
 luatexbase.add_to_callback("pre_shaping_filter",route,"impe.route")

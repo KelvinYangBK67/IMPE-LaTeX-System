@@ -6,6 +6,7 @@
 
 ### Compilation and composition
 
+- Sanskrit in Devanagari can break between orthographic syllables without a visible hyphen. The optional TeX Live package `hyphen-sanskrit` supplies the patterns. Documents still compile without them.
 - LuaLaTeX runs the former XSR parsing, stack composition and image handling inside IMPE. Ordinary builds use `lualatex` or `latexmk -lualatex` without a Python launcher, external renderer or unrestricted shell escape.
 - Egyptian text accepts EHFC or prefix notation per complete sequence. Khitan Small Script stacks work in running text and `\KHS`. ActualText preserves stack input alongside ordinary ToUnicode mappings. The router handles variation selectors, directional runs, numbers and punctuation. Mongolian, Manchu and Old Uyghur retain local vertical commands.
 - The `glyphs` feature draws supported SVG paths natively and accepts PNG, JPEG and PDF. Register, scale, trim and raise inline images with `\IMPEGlyph`. Control breaks between them with `\IMPEGlyphSetup`.

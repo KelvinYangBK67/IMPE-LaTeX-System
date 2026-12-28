@@ -1,0 +1,16 @@
+\documentclass{article}
+\usepackage{impe}
+% Use an actual replacement face without changing the source binding.
+\UseWriting{[tiro,bold={file={\CatalogFontRoot/hindi/NotoSerifDevanagari-Regular.ttf}}]devanagari}
+\DeclareWriting{local-sa}{[tiro]devanagari}
+\newcommand{\WordSA}{संस्कृतव्याकरणशास्त्रम्}
+\begin{document}
+\directlua{sa=dofile(kpse.find_file("tests/sanskrit-linebreaking.lua","tex"))}
+\noindent\WordSA\par
+\directlua{sa.check(1)}
+\textbf{\WordSA} \Font{local-sa}{\WordSA}\par
+\directlua{sa.check(2)}
+\Font{sanskrit}[stylemap=full]{\WordSA} \Font{hindi}{\WordSA}\par
+\directlua{sa.check(1)}
+\typeout{IMPE-TEST-SANSKRIT-WRITING-PASS}
+\end{document}

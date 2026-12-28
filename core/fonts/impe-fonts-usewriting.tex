@@ -892,6 +892,8 @@
             \tl_set:NV \l__font_scope_tl \l__writing_selected_scope_tl
             \tl_set:NV \l__font_decl_family_id_tl \l__writing_profile_source_tl
             \tl_set:NV \l__font_decl_writing_profile_tl \l__writing_profile_tl
+            % Devanagari coverage alone does not distinguish Hindi from Sanskrit.
+            \tl_set:NV \l__font_decl_writing_source_tl \l__writing_source_tl
             \clist_clear:N \l__font_unicode_blocks_clist
             \str_if_eq:VnT \l__writing_selected_scope_tl {global}
               {

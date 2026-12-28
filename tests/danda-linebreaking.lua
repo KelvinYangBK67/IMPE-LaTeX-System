@@ -1,5 +1,21 @@
 -- Inspect the actual line boxes after bidi resolution and shaping.
 local glyph,glue,penalty=node.id("glyph"),node.id("glue"),node.id("penalty")
+-- HarfBuzz can store shaped glyphs in the no-break branch of a disc.
+local function painted(head)
+  local n,resume=head
+  return function()
+    while n do
+      local current=n
+      n=n.next
+      if current.id==node.id("disc") and current.replace then
+        resume,n=n,current.replace
+      else
+        if not n then n,resume=resume,nil end
+        return current
+      end
+    end
+  end
+end
 local function lines()
   local result={}
   for line in node.traverse_id(node.id("hlist"),tex.box.Lines.head) do
@@ -31,7 +47,7 @@ local function pair(mark,kind)
   local expected={}
   for n in node.traverse_id(glyph,space.next) do expected[#expected+1]=n.char end
   local count,skips,guards,nonbreaking=0,0,0,0
-  for n in node.traverse(b) do
+  for n in painted(b) do
     if n.id==glyph then
       if n.char==utf8.codepoint(mark) then
         assert(count==#expected,"danda separated from the final word")

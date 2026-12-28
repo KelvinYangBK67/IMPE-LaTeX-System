@@ -1,0 +1,15 @@
+\documentclass{impebeamer}
+\UseFont{hindi,sanskrit}
+\newcommand{\WordSA}{संस्कृतव्याकरणशास्त्रम्}
+\begin{document}
+\directlua{sa=dofile(kpse.find_file("tests/sanskrit-linebreaking.lua","tex"))}
+\begin{frame}
+\WordSA\par
+\directlua{sa.check(0)}
+\parbox{7em}{\raggedright\SA{\WordSA}}\par
+\directlua{sa.check(1)}
+\HI{\WordSA} \WordSA\par
+\directlua{sa.check(0)}
+\end{frame}
+\typeout{IMPE-TEST-SANSKRIT-BEAMER-PASS}
+\end{document}
