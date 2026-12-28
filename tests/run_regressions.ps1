@@ -244,6 +244,7 @@ try {
         "bidi-paragraph",
         "cjk-punctuation",
         "cjk-punctuation-beamer",
+        "danda-linebreaking",
         "text-marks",
         "text-marks-beamer",
         "usewriting-api",

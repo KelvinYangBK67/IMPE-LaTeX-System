@@ -1,0 +1,60 @@
+% Measure the first two words in the same face as the paragraph. With
+% breakable glue the first line fits both words and strands the danda.
+\documentclass{impebook}
+\UseFont{sanskrit,hindi,shanggu}
+\usepackage{xcolor}
+\newbox\Measure
+\newbox\Lines
+\newcommand{\Narrow}[2]{%
+  \setbox\Measure=\hbox{#1}%
+  \setbox\Lines=\vbox{\hsize=\wd\Measure \rightskip=0pt plus 1fil
+    \noindent#2\par}}
+\newcommand{\Pair}[4]{%
+  \Narrow{#1{बालक गृहमविशन्}}{#1{बालक गृहमविशन्#2}}%
+  \directlua{danda.pair("#3","#4")}}
+\newcommand{\Cases}[2]{%
+  \Pair{#1}{ #2}{#2}{space}%
+  \copy\Lines
+  \Pair{#1}{~#2}{#2}{space}%
+  \Pair{#1}{#2}{#2}{none}%
+  \Pair{#1}{\nobreak\ #2}{#2}{space}%
+  \Pair{#1}{^^^^00a0#2}{#2}{nbsp}%
+  \Narrow{#1{बालक #2}}{#1{बालक #2 मम}}%
+  \directlua{danda.split("#2","म")}}
+\begin{document}
+\directlua{danda=dofile(kpse.find_file("tests/danda-linebreaking.lua","tex"))}
+\Cases{\SA}{।}\Cases{\SA}{॥}
+\Cases{\HI}{।}\Cases{\HI}{॥}
+% Automatic routing, local face change and transparent scope boundaries.
+\Pair{}{ ।}{।}{space}
+\Pair{}{ \HI{॥}}{॥}{space}
+\Pair{}{ \textcolor{red}{।}}{।}{space}
+\Pair{}{ \LR{॥}}{॥}{space}
+\Pair{}{ \kern0pt।}{।}{space}
+\Pair{}{ ^^^^200e।}{।}{space}
+% A wide preceding glyph must not trigger automatic inter-script glue.
+\Narrow{बालक 漢}{बालक 漢।}
+\directlua{danda.pair("।","none")}
+\begingroup
+  \spaceskip=4pt plus 2pt minus 1pt
+  \Pair{}{ ॥}{॥}{space}
+  \xspaceskip=5pt plus 3pt minus 1pt
+  \def\ExtraSpace{\spacefactor=3000\relax\space}
+  \Narrow{बालक\ExtraSpace गृहमविशन्}{बालक\ExtraSpace गृहमविशन्\ExtraSpace ।}
+  \directlua{danda.pair("।","space")}
+\endgroup
+% Preserve explicit layout and ordinary Western breakpoints.
+\Narrow{बालक}{मम\\।}
+\directlua{danda.split("म","।")}
+\Narrow{बालक}{मम\par\noindent॥}
+\directlua{danda.split("म","॥")}
+\Narrow{बालक}{बालक\hspace{3pt}।}
+\directlua{danda.split("क","।")}
+\Narrow{word}{word text}
+\directlua{danda.split("d","t")}
+\Narrow{word}{word |}
+\directlua{danda.split("d","|")}
+\Narrow{word}{word ||}
+\directlua{danda.split("d","|")}
+\typeout{IMPE-TEST-DANDA-LINEBREAK-PASS}
+\end{document}

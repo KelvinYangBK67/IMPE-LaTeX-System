@@ -40,6 +40,8 @@ python tests/check_starter_templates.py $name "$out/$name.pdf"
 
 ## 依改動選擇驗證
 
+檢查 U+0964、U+0965 的斷行時，以上述工作樹環境編譯 `tests/danda-linebreaking.tex`。`impe.route` 在塑形前遇到這兩個字符時回查詞間空格，在 glue 左側禁止斷行。`tests/danda-linebreaking.lua` 比對量寬盒與斷行後的字形、空格伸縮及 penalty，並檢查標點後的斷點與顯式換行。成功時輸出 `IMPE-TEST-DANDA-LINEBREAK-PASS`。
+
 下列爲獨立入口，在乾淨環境按需選用。回歸腳本會重建 `tests/build-lua`。公開字體測試先依 CI 的下載步驟準備 Noto CJK、蒙古文、天城文、聖書文、契丹小字等指定檔案，使用乾淨工作副本避免覆寫私人字庫。完整本地回歸需本地字庫，包含六份模板，發行檢查另受正式日期及 Showcase 版本等條件控制。
 
 ```powershell

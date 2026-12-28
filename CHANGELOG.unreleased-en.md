@@ -6,6 +6,7 @@ The [English](CHANGELOG-en.md) and [Traditional Chinese](CHANGELOG.md)
 changelogs cover the 2.0.0 candidate. Record subsequent changes here.
 The release date awaits maintainer confirmation.
 
+- Keep danda (।, U+0964) and double danda (॥, U+0965) with the preceding word at line breaks. Preserve the width, stretch and shrink of an intervening word space and leave unspaced text unspaced.
 - Chinese book and article contents now reserve the widest number at each level plus 0.8 em. Unnumbered entries start at the number column. Starred headings no longer add entries automatically. Removed `\NoTocNext` and `\NextNoTocNext`. Use `\addcontentsline` for explicit entries.
 - Use Latin Modern Mono for English and Chinese in all three classes. Keep Libertinus Serif, Libertinus Sans and the existing math settings. Preserve native `\setmonofont` overrides when activating a Latin preset later.
 - Leave short command names free until activation. Enable the corresponding presets with `\UseFont` or the `fonts` key of `\UseTemplateSet` before using `\SA`, `\HI` or `\MOv`. Local `\Font` and `\Writing` calls still work independently and do not register shortcuts.

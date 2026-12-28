@@ -4,6 +4,7 @@
 
 發行日期待定。
 
+- 修正 ।（U+0964）和 ॥（U+0965）可能單獨換到行首的問題。標點前的普通空格保留原寬及伸縮量，隨前詞和標點一起換行。原文無空格時不補空格。
 - 中文書籍和文章目錄按同級最寬編號加 0.8 em 排列，無編號條目對齊同級編號起點。星號標題不再自動入目錄，移除 `\NoTocNext` 和 `\NextNoTocNext`。需要入目錄時可用 `\addcontentsline`。
 - 三個類別的中英文預設改用 Latin Modern Mono，保留 Libertinus Serif、Libertinus Sans 和原有數學設定。後續啓用西文字族時保留使用者的 `\setmonofont` 選擇。
 - 修正未啓用的字族佔用簡寫命令的問題。使用 `\SA`、`\HI`、`\MOv` 等簡寫前，先以 `\UseFont` 或 `\UseTemplateSet` 的 `fonts` 啓用相應預設。直接使用 `\Font` 或 `\Writing` 仍可局部排印，不會註冊簡寫。

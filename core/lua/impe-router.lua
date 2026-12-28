@@ -533,6 +533,25 @@ M.bidi_controls={
 }
 local verbatim=luatexbase.attributes.IMPEVerbatim
 local kern=node.id("kern")
+local glue,penalty=node.id("glue"),node.id("penalty")
+local dir,whatsit=node.id("dir"),node.id("whatsit")
+local function keep_danda(head,n)
+  -- Look past direction and formatting nodes at the start of a local run.
+  local g=n.prev
+  while g and (g.id==dir or g.id==whatsit or g.id==kern and g.kern==0
+      or g.id==glyph and M.bidi_controls[g.char]) do
+    g=g.prev
+  end
+  -- Only spaceskip and xspaceskip. TeX breaks at the glue itself, so
+  -- guard its left edge and leave existing penalties (including ~) alone.
+  if g and g.id==glue and (g.subtype==13 or g.subtype==14)
+      and g.prev and g.prev.id~=penalty then
+    local p=node.new("penalty")
+    p.penalty=10000
+    return node.insert_before(head,g,p)
+  end
+  return head
+end
 local function decimal_digit(n)
   return n and n.id==glyph and n.char>=48 and n.char<=57
 end
@@ -615,7 +634,11 @@ local function route(head)
             head=node.insert_before(head,n,g)
           end
         else breaks=nil end
-        if prev then head=spacing(head,n,prev,cp,size,prevwide,wide) end
+        if cp==0x0964 or cp==0x0965 then
+          head=keep_danda(head,n)
+        elseif prev then
+          head=spacing(head,n,prev,cp,size,prevwide,wide)
+        end
         prev,prevwide=cp,wide
       end
     else
