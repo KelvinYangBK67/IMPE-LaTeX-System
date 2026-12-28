@@ -79,6 +79,9 @@ jobs:
           ./scripts/build_manual.ps1 -ListLanguages
           python tests/check_documentation.py
 
+      - name: Test font download retries and checksum rejection
+        run: python tests/test_font_download.py
+
       - name: Prepare public regression fonts
         id: fonts
         shell: bash

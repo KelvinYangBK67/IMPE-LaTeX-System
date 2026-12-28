@@ -2,9 +2,10 @@
 import argparse
 import hashlib
 from pathlib import Path
-from urllib.request import urlopen
 from zipfile import ZipFile
 from io import BytesIO
+
+from font_download import download
 
 # Official notofonts/khitan-small-script release, commit
 # c659d517071caaa442218626c6b59db52c785c76.
@@ -21,7 +22,7 @@ def main():
     parser.add_argument('--output', type=Path,
                         default=Path('tmp/fonts/NotoSerifKhitanSmallScript-Regular.ttf'))
     args = parser.parse_args()
-    archive = urlopen(URL, timeout=60).read()
+    archive = download(URL)
     actual = hashlib.sha256(archive).hexdigest()
     if actual != ARCHIVE_SHA256:
         raise SystemExit(f'Noto archive checksum mismatch: {actual}')
