@@ -40,6 +40,8 @@ python tests/check_starter_templates.py $name "$out/$name.pdf"
 
 ## 依改動選擇驗證
 
+`impe-fonts-bidi.tex` 以 `tbl/cell/begin` 標記 `array` 的水平文字，未載入 `array` 時在核心 `\@tabclassz` 的三個文字模板內標記。屬性值取分組層級，以區分嵌套表格。`pre_shaping_filter` 只在 `align_set` 中分離有標記且未顯式宣告方向的內容，讓 `unibidi-lua` 按 P2/P3 判定基礎方向。外盒、對齊膠及 `@{}` 內容沿用原方向。更新 LaTeX 或 `array` 後，編譯 `tests/bidi-table-native.tex`、`tests/bidi-table.tex`、`tests/bidi-table-beamer.tex`，執行 `python tests/check_bidi_table.py <輸出目錄>` 核對字形、座標、欄寬及對齊。排查時同時檢查 `baselevel`、`startlevel` 及成盒後方向節點的邊界。
+
 `impe.route` 在塑形前遇到 U+0964、U+0965、U+0F0D 至 U+0F11 或 U+0F14 時，由 `keep_with_previous` 回查詞間空格，在 glue 左側禁止斷行。以上述工作樹環境編譯 `tests/danda-linebreaking.tex` 和 `tests/tibetan-linebreaking.tex`，由同名 Lua 測例核對斷行後的字形、空格伸縮、penalty、標點後斷點及顯式換行。藏文另驗垂符組合、U+0F0B 與 U+0F0C，需本地 Noto Serif Tibetan，未列入使用替代字體的 `-PublicFonts` 組。成功時分別輸出 `IMPE-TEST-DANDA-LINEBREAK-PASS` 和 `IMPE-TEST-TIBETAN-LINEBREAK-PASS`。
 
 下列爲獨立入口，在乾淨環境按需選用。回歸腳本會重建 `tests/build-lua`。公開字體測試先依 CI 的下載步驟準備 Noto CJK、蒙古文、天城文、聖書文、契丹小字等指定檔案，使用乾淨工作副本避免覆寫私人字庫。完整本地回歸需本地字庫，包含六份模板，發行檢查另受正式日期及 Showcase 版本等條件控制。

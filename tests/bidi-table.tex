@@ -1,0 +1,62 @@
+\documentclass[lang=zh]{impeart}
+\UseFont{arabic,hebrew}
+\UseFeature{tables,math}
+\pagestyle{empty}
+% Compare each horizontal entry to the same text in a paragraph cell.
+\newcommand{\Pair}[1]{#1 & #1\\}
+\begin{document}
+\parindent=0pt
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l@{\hspace{24pt}}p{150pt}@{}}
+\toprule
+\makebox[150pt][l]{普通欄} & 段落欄\\
+\midrule
+\Pair{اِسْمِي سُهَيْلٌ.}
+\Pair{اِسْمُهُ إِبْرَاهِيمُ.}
+\Pair{هُوَ مِنَ الْإِمَارَاتِ.}
+\Pair{مَرْحَبًا!}
+\Pair{أَهْلًا وَسَهْلًا!}
+\Pair{نَعَمْ، هَذَا أَخِي.}
+\Pair{مَا اسْمُكَ؟}
+\Pair{شُكْرًا!}
+\Pair{שלום עולם.}
+\Pair{שלום!}
+\Pair{מה שלומך?}
+\Pair{مرحبا English عالم.}
+\Pair{West مرحبا Right.}
+\Pair{中文 مرحبا 正文。}
+\Pair{2026 مرحبا!}
+\Pair{(שלום) אב:}
+\Pair{“שלום” אב.}
+\Pair{مرحبا 2026 12.5 1,234.56.}
+\Pair{مرحبا ١٬٢٣٤٫٥٦.}
+\Pair{אב (ABC [DEF]) גד.}
+\Pair{^^^^2066ABC^^^^2069 שלום.}
+\Pair{^^^^2067שלום^^^^2069 English.}
+\Pair{^^^^2068English^^^^2069 שלום.}
+\Pair{^^^^2066A ^^^^2067אב^^^^2069 B^^^^2069 שלום.}
+\bottomrule
+\end{tabular}
+\clearpage
+\input{tests/bidi-table-columns.tex}
+\begin{tabular}{@{}lp{65pt}m{65pt}b{65pt}@{}}
+West & שלום. & שלום! & שלום?
+\end{tabular}\par
+\begin{tabularx}{260pt}{@{}lXr@{}}
+שלום. & שלום! & שלום?\\
+\multicolumn{3}{c}{שלום.}
+\end{tabularx}\par
+\begin{longtable}{@{}lr@{}}
+West & שלום.\\
+\end{longtable}
+\begin{tabular}{@{}l@{Z}r@{}}שלום. & שלום!\end{tabular}\par
+Done. ( ) [ ]\par
+\[
+\begin{array}{lr}a&b\\c&d\end{array}
+\quad\begin{matrix}e&f\\g&h\end{matrix}
+\quad\begin{aligned}i&=j\\k&=l\end{aligned}
+\]
+\begin{align*}
+x&=y\\z&=1
+\end{align*}
+\end{document}

@@ -1,0 +1,26 @@
+% Kernel tabular, without array or the tables feature.
+\documentclass{impeart}
+\UseFont{hebrew}
+\pagestyle{empty}
+\begin{document}
+\parindent=0pt
+שלום.\par
+\input{tests/bidi-table-columns.tex}
+\begin{tabular*}{260pt}{@{\extracolsep{\fill}}lr@{}}
+West & שלום!\\
+\multicolumn{2}{c}{שלום עולם.}
+\end{tabular*}\par
+\begin{tabular}{@{}l@{Z}r@{}}
+שלום. & \begin{tabular}{@{}r@{}}שלום!\end{tabular}
+\end{tabular}\par
+\begin{tabular}{@{}lll@{}}
+\LR{שלום.} & \RL{שלום.} & שלום.
+\end{tabular}\par
+\begin{LTR}\begin{tabular}{l}שלום.\end{tabular}\end{LTR}
+\begin{RTL}\begin{tabular}{r}שלום.\end{tabular}\end{RTL}
+\hbox{שלום.}\par
+\mbox{שלום.}\par
+\parbox{100pt}{שלום.}\par
+\vbox{\halign{#\hfil\cr שלום.\cr}}
+Done.\par
+\end{document}

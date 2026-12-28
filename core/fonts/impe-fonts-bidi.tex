@@ -2,6 +2,7 @@
 \newif\if@RTL
 \newattribute\IMPEExplicitDir
 \newattribute\IMPELabelOffset
+\newattribute\IMPECell
 \providecommand\setRTL{\par\@RTLtrue\IMPEExplicitDir=1\relax\pardir TRT \textdir TRT }
 \providecommand\setLTR{\par\@RTLfalse\IMPEExplicitDir=0\relax\pardir TLT \textdir TLT }
 \makeatother
@@ -62,7 +63,45 @@
       end
       return baselevel(direction,list,size,where,head)
     end)
-    install("pre_shaping_filter",bidi.reorder)
+    % An alignment entry includes the strut, column padding and stretch
+    % glue. Only the marked text is an independent P2/P3 unit. Keep the
+    % enclosing box direction for both sides, including text in @{}.
+    local cell=luatexbase.attributes.IMPECell
+    local function resolve(head,where,direction)
+      local result=bidi.reorder(head,where,direction)
+      if result==true then return head end
+      return result
+    end
+    local function reorder(head,where,direction)
+      if where=="align_set" and head then
+        local outer=node.has_attribute(head,cell)
+        local first=head
+        while first and node.has_attribute(first,cell)==outer do first=first.next end
+        if first and node.has_attribute(first,cell) and not node.has_attribute(first,explicit) then
+          local last=node.tail(first)
+          while node.has_attribute(last,cell)==outer do last=last.prev end
+          local left,right=first.prev,last.next
+          left.next=nil
+          first.prev=nil
+          last.next=nil
+          if right then right.prev=nil end
+          head=resolve(head,where,direction)
+          first=resolve(first,where,nil)
+          left=node.tail(head)
+          left.next=first
+          first.prev=left
+          if right then
+            right=resolve(right,where,direction)
+            last=node.tail(first)
+            last.next=right
+            right.prev=last
+          end
+          return head
+        end
+      end
+      return bidi.reorder(head,where,direction)
+    end
+    install("pre_shaping_filter",reorder)
     luatexbase.declare_callback_rule("pre_shaping_filter","impe.route","before","unibidi-lua")
     % unibidi-lua 1.1 resolves isolates and marks but leaves their glyphs.
     % "full" would also discard BN characters needed for joining. Remove
@@ -108,3 +147,19 @@
 \else
   \subimport{../text/}{impe-list-context.tex}
 \fi
+
+% array groups l/c/r text separately from alignment glue. Its math
+% columns start in math mode, and p/m/b cells start in vertical mode.
+% Distinct group levels keep nested tables separate.
+\makeatletter
+\protected\def\impe@cell{\IMPECell=\currentgrouplevel\relax}
+\AddToHook{tbl/cell/begin}{\ifhmode\impe@cell\fi}
+% Kernel tabular (without array) has three unhooked text templates.
+\@ifpackageloaded{array}{}{%
+  \protected\def\impe@endcell{\unskip\endgroup}%
+  \def\impe@patchcell{%
+    \patchcmd{\@tabclassz}{\ignorespaces\@sharp\unskip}%
+      {\begingroup\impe@cell\ignorespaces\@sharp\impe@endcell}%
+      {}{\PackageWarning{impe}{Cannot mark tabular text cell}}}
+  \impe@patchcell\impe@patchcell\impe@patchcell}
+\makeatother

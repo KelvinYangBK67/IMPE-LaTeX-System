@@ -1,0 +1,11 @@
+% Set the three natural column widths with rules, independent of fonts.
+\setbox0=\hbox{\begin{tabular}{@{}lcr@{}}
+  \rule{70pt}{1pt} & \rule{70pt}{1pt} & \rule{70pt}{1pt}\\
+  שלום. & שלום. & שלום.\\
+  A & 2026 & B\\
+  123 & ! & \\
+\end{tabular}}%
+\ifdim\wd0=\dimexpr210pt+4\tabcolsep+3sp\relax\else
+  \errmessage{Unexpected natural table width \the\wd0}%
+\fi
+\box0
