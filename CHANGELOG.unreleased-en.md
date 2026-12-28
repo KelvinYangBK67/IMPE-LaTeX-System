@@ -6,6 +6,7 @@ The [English](CHANGELOG-en.md) and [Traditional Chinese](CHANGELOG.md)
 changelogs cover the 2.0.0 candidate. Record subsequent changes here.
 The release date awaits maintainer confirmation.
 
+- Chinese book and article contents now reserve the widest number at each level plus 0.8 em. Unnumbered entries start at the number column. Starred headings no longer add entries automatically. Removed `\NoTocNext` and `\NextNoTocNext`. Use `\addcontentsline` for explicit entries.
 - Preserve native Beamer theorems and explicit theorem opt-outs with math (#72).
 - Add `\UseSubtitleStyle`, report covers and bilingual report starters.
 - Scope failed font requests to the registry revision and improve fallback diagnostics.

@@ -1,6 +1,10 @@
 \UseWriting{[shanggu]chinese}
-\UseTemplateSet{features={hyperlinks}}
 \AddToHook{cmd/@starttoc/before}{\noindent TocEdge\par}
+\setcounter{secnumdepth}{5}
+\renewcommand\theparagraph{\Roman{paragraph}}
+\renewcommand\thesubparagraph{A\arabic{subparagraph}}
+\ifdefined\NoTocNext\errmessage{Unexpected starred TOC switch}\fi
+\ifdefined\NextNoTocNext\errmessage{Unexpected starred TOC alias}\fi
 
 \ifdefined\chapter
   \let\TocFirst\chapter
@@ -37,7 +41,6 @@
 
 \begin{document}
 \renewcommand\contentsname{目录}
-\setcounter{secnumdepth}{5}
 \tableofcontents
 \clearpage
 \part{PartEntry}
@@ -49,9 +52,16 @@
 \ifdefined\chapter
   \subparagraph{SixthEntry} 中文内容。
 \fi
-\phantomsection
-\addcontentsline{toc}{\TocSecondCounter}{SecondUnnumbered}
-\phantomsection
+\ifdefined\chapter\chapter*{HiddenChapter}\fi
+\section*{HiddenSection}
+\subsection*{HiddenSubsection}
+\subsubsection*{HiddenThird}
+\paragraph*{HiddenFourth} Text.
+\subparagraph*{HiddenFifth} Text.
+\TocSecond*{SecondUnnumbered}
+\addcontentsline{toc}{\TocSecondCounter}{SecondUnnumbered a long entry
+  with no number and no reserved column even when the next line wraps}
+\TocFirst*{TopUnnumbered}
 \addcontentsline{toc}{\TocFirstCounter}{TopUnnumbered}
 \setcounter{\TocFirstCounter}{1234}
 \TocFirst[TopLong 这是一个用于测试自动换行的中文目录标题。
@@ -65,8 +75,15 @@
 \renewcommand\thesubsection{345.67}
 \subsection{NumericSubsection}
 \endgroup
+\setcounter{secnumdepth}{1}
+\subsection{DepthBare}
+\subsubsection{ThirdBare}
+\addcontentsline{toc}{subsection}{第 1 章 ManualBare}
+\ifdefined\hypersetup
+  \addcontentsline{toc}{subsubsection}{\protect\numberline{12.}WideThird}
+\fi
 \addtocontents{toc}{\protect\AuditEnableTocOverride}
-\phantomsection
+\ifdefined\phantomsection\phantomsection\fi
 \addcontentsline{toc}{subsection}{\protect\numberline{99}UserTocOverride}
 \noindent Refer to \ref{top-long} and \ref{second-long}.
 \end{document}

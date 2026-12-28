@@ -237,6 +237,8 @@ try {
         "enumitem-list-widths",
         "zh-contents-article",
         "zh-contents-book",
+        "zh-contents-article-plain",
+        "zh-contents-book-plain",
         "bidi-engine-independence",
         "bidi-box-mixed",
         "bidi-paragraph",
@@ -439,7 +441,7 @@ try {
     $punctuationMode = if ($PublicFonts) { "--public" } else { "--local" }
     & python (Join-Path $TestRoot "check_cjk_punctuation.py") $BuildRoot $punctuationMode
     if ($LASTEXITCODE -ne 0) { throw "CJK punctuation glyphs, spacing or line breaks failed." }
-    $zhContentsPdfs = @("article", "book") | ForEach-Object { Join-Path $BuildRoot "zh-contents-$_.pdf" }
+    $zhContentsPdfs = @("article", "book", "article-plain", "book-plain") | ForEach-Object { Join-Path $BuildRoot "zh-contents-$_.pdf" }
     & python (Join-Path $TestRoot "check_zh_contents.py") @zhContentsPdfs
     if ($LASTEXITCODE -ne 0) { throw "Chinese contents geometry, links or bookmarks failed PDF regression." }
     & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-native.pdf')

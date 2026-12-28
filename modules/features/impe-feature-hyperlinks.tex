@@ -159,118 +159,28 @@
   \fi
 }
 
-\newcommand{\NextHyperlinksPatchHeadingCommands}{%
-  \@ifundefined{NextHyperlinksHeadingCommandsPatched}{%
-    \gdef\NextHyperlinksHeadingCommandsPatched{1}%
-    \@ifundefined{@makechapterhead}{}{%
-      \let\NextHyperlinksOriginalMakeChapterHead\@makechapterhead
-      \def\@makechapterhead##1{%
-        \NextHyperlinksOriginalMakeChapterHead{\NextHyperlinksDisplayHeading{##1}}%
-      }%
-    }%
-    \@ifundefined{@sect}{}{%
-      \let\NextHyperlinksOriginalSect\@sect
-      \def\@sect##1##2##3##4##5##6[##7]##8{%
-        \NextHyperlinksOriginalSect{##1}{##2}{##3}{##4}{##5}{##6}[##7]{%
-          \NextHyperlinksDisplayHeading{##8}%
-        }%
-      }%
-    }%
-    \@ifundefined{chapter}{}{%
-      \let\NextHyperlinksOriginalChapter\chapter
-      \RenewDocumentCommand{\chapter}{s o +m}{%
-        \IfBooleanTF{##1}{%
-          \NextHyperlinksOriginalChapter*{##3}%
-          \@ifundefined{NextUiZhMaybeAddContents}{}{%
-            \IfNoValueTF{##2}
-              {\NextUiZhMaybeAddContents{chapter}{##3}}
-              {\NextUiZhMaybeAddContents{chapter}{##2}}%
-          }%
-        }{%
-          \NextHyperlinksBeginHeadingLink
-          \IfNoValueTF{##2}
-            {\NextHyperlinksOriginalChapter[##3]{##3}}
-            {\NextHyperlinksOriginalChapter[##2]{##3}}%
-          \NextHyperlinksEndHeadingLink
-        }%
-      }%
-    }%
-    \let\NextHyperlinksOriginalSection\section
-    \RenewDocumentCommand{\section}{s o +m}{%
-      \IfBooleanTF{##1}{%
-        \NextHyperlinksOriginalSection*{##3}%
-        \@ifundefined{NextUiZhMaybeAddContents}{}{%
-          \IfNoValueTF{##2}
-            {\NextUiZhMaybeAddContents{section}{##3}}
-            {\NextUiZhMaybeAddContents{section}{##2}}%
-        }%
-      }{%
+% Native sectioning commands dispatch starred headings separately. Only the
+% ordinary paths write TOC entries and need return links.
+\@ifclassloaded{beamer}{}{%
+  \AtBeginDocument{%
+    \@ifundefined{@chapter}{}{%
+      \let\NextHyperlinksOriginalChapter\@chapter
+      \def\@chapter[#1]#2{%
         \NextHyperlinksBeginHeadingLink
-        \IfNoValueTF{##2}
-          {\NextHyperlinksOriginalSection[##3]{##3}}
-          {\NextHyperlinksOriginalSection[##2]{##3}}%
+        \NextHyperlinksOriginalChapter[{#1}]{\NextHyperlinksDisplayHeading{#2}}%
         \NextHyperlinksEndHeadingLink
       }%
     }%
-    \let\NextHyperlinksOriginalSubsection\subsection
-    \RenewDocumentCommand{\subsection}{s o +m}{%
-      \IfBooleanTF{##1}{%
-        \NextHyperlinksOriginalSubsection*{##3}%
-      }{%
-        \NextHyperlinksBeginHeadingLink
-        \IfNoValueTF{##2}
-          {\NextHyperlinksOriginalSubsection[##3]{##3}}
-          {\NextHyperlinksOriginalSubsection[##2]{##3}}%
-        \NextHyperlinksEndHeadingLink
-      }%
+    \let\NextHyperlinksOriginalSect\@sect
+    \def\@sect#1#2#3#4#5#6[#7]#8{%
+      \NextHyperlinksBeginHeadingLink
+      \NextHyperlinksOriginalSect{#1}{#2}{#3}{#4}{#5}{#6}[{#7}]{%
+        \NextHyperlinksDisplayHeading{#8}}%
+      \NextHyperlinksEndHeadingLink
     }%
-    \let\NextHyperlinksOriginalSubsubsection\subsubsection
-    \RenewDocumentCommand{\subsubsection}{s o +m}{%
-      \IfBooleanTF{##1}{%
-        \NextHyperlinksOriginalSubsubsection*{##3}%
-      }{%
-        \NextHyperlinksBeginHeadingLink
-        \IfNoValueTF{##2}
-          {\NextHyperlinksOriginalSubsubsection[##3]{##3}}
-          {\NextHyperlinksOriginalSubsubsection[##2]{##3}}%
-        \NextHyperlinksEndHeadingLink
-      }%
-    }%
-    % Optional sectioning levels are absent in some classes (notably Beamer).
-    \@ifundefined{paragraph}{}{%
-    \let\NextHyperlinksOriginalParagraph\paragraph
-    \RenewDocumentCommand{\paragraph}{s o +m}{%
-      \IfBooleanTF{##1}{%
-        \NextHyperlinksOriginalParagraph*{##3}%
-      }{%
-        \NextHyperlinksBeginHeadingLink
-        \IfNoValueTF{##2}
-          {\NextHyperlinksOriginalParagraph[##3]{##3}}
-          {\NextHyperlinksOriginalParagraph[##2]{##3}}%
-        \NextHyperlinksEndHeadingLink
-      }%
-    }%
-    }%
-    \@ifundefined{subparagraph}{}{%
-    \let\NextHyperlinksOriginalSubparagraph\subparagraph
-    \RenewDocumentCommand{\subparagraph}{s o +m}{%
-      \IfBooleanTF{##1}{%
-        \NextHyperlinksOriginalSubparagraph*{##3}%
-      }{%
-        \NextHyperlinksBeginHeadingLink
-        \IfNoValueTF{##2}
-          {\NextHyperlinksOriginalSubparagraph[##3]{##3}}
-          {\NextHyperlinksOriginalSubparagraph[##2]{##3}}%
-        \NextHyperlinksEndHeadingLink
-      }%
-    }%
-    }%
-  }{}%
+  }%
 }
-\AtBeginDocument{\NextHyperlinksPatchHeadingCommands}
-\makeatother
 
-\makeatletter
 % Beamer footnotes have overlay and frame options; retain their native
 % parser and navigation, rather than replacing it with the paper parser.
 \@ifclassloaded{beamer}{}{%

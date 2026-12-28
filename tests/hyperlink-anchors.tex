@@ -10,11 +10,16 @@
 
 \begin{document}
 \maketitle
+\frontmatter
+\chapter{FrontEntry}
+\chapter*{HiddenFront}
 \tableofcontents
+\mainmatter
 
 \part{First Part}
 \setcounter{chapter}{0}
 \chapter*{Preface}
+\addcontentsline{toc}{chapter}{ManualPreface}
 Preface text with a footnote.\footnote{First footnote text.}
 \chapter{Repeated Chapter}
 \section{Repeated Section}
@@ -35,6 +40,9 @@ More body text.
 \setcounter{section}{10}
 \section{Long Number Section}
 Long-number body text.
+\section*{HiddenSection}
+\section*{ManualSection}
+\addcontentsline{toc}{section}{ManualSection}
 
 \begin{equation}\label{eq:managed-first} x=1 \end{equation}
 \setcounter{equation}{0}
@@ -62,6 +70,9 @@ OCCURRENCE-LEGACY-FORMAT: \index{Formatted|textbf}Formatted native encapsulation
 \index{Ranges|(}
 Range start. \index{Ranges|)}
 \clearpage
+\backmatter
+\chapter{BackEntry}
+\chapter*{HiddenBack}
 \printindex
 
 \typeout{IMPE-TEST-HYPERLINK-ANCHORS-PASS}

@@ -6,7 +6,6 @@
 \def\NextSystemUiZhInternalLoaded{1}
 
 \RequirePackage{etoolbox}
-\RequirePackage{xparse}
 \RequirePackage{zhnumber}
 
 \makeatletter
@@ -47,8 +46,6 @@
 }
 
 \newcommand{\NextUiZhApplyChapterFormat}{%
-  \renewcommand{\thechapter}{第\zhnumber{\arabic{chapter}}章}%
-  \NextUiZhApplySectionNumbering
   \renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}%
   \renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}%
   \def\@makechapterhead##1{%
@@ -81,53 +78,59 @@
   \renewcommand{\thesubsubsection}{\arabic{subsubsection}.}%
 }
 
-% Use the previous TOC's widest number at each level. Numberline hangs the
-% label to the left of the title column, shared by every line of every entry.
+% Measure only the actual numberline. Its width must survive groups around
+% the title (including hyperref links) until TeX breaks the paragraph.
 \ExplSyntaxOn
 \prop_new:N \g__impe_zh_toc_saved_width_prop
 \prop_new:N \g__impe_zh_toc_measured_width_prop
 \box_new:N \l__impe_zh_toc_number_box
-\dim_new:N \l__impe_zh_toc_number_dim
-\tl_new:N \l__impe_zh_toc_level_tl
+\dim_new:N \g__impe_zh_toc_hang_dim
 
 \cs_new_protected:Npn \IMPEInternalTocWidth #1#2
   {\prop_gput:Nnn \g__impe_zh_toc_saved_width_prop {#1}{#2}}
 
-\cs_new_protected:Npn \NextUiZhTocNumberline #1
+\cs_new_protected:Npn \NextUiZhTocNumberline #1#2
   {
-    \hbox_set:Nn \l__impe_zh_toc_number_box {#1\kern0.8em}
+    \hbox_set:Nn \l__impe_zh_toc_number_box {#2}
     \dim_set:Nn \l_tmpa_dim {\box_wd:N \l__impe_zh_toc_number_box}
-    \prop_get:NVNTF \g__impe_zh_toc_measured_width_prop \l__impe_zh_toc_level_tl \l_tmpa_tl
-      {\dim_set:Nn \l_tmpb_dim {\dim_max:nn {\l_tmpa_tl}{\l_tmpa_dim}}}
-      {\dim_set_eq:NN \l_tmpb_dim \l_tmpa_dim}
-    \prop_gput:NVx \g__impe_zh_toc_measured_width_prop \l__impe_zh_toc_level_tl
-      {\dim_use:N \l_tmpb_dim}
-    \hbox_overlap_left:n
+    \dim_compare:nNnT {\l_tmpa_dim} > {0pt}
       {
-        \hbox_to_wd:nn {\l__impe_zh_toc_number_dim}
-          {\box_use_drop:N \l__impe_zh_toc_number_box\hss}
+        \dim_add:Nn \l_tmpa_dim {0.8em}
+        % Rebuild the maximum from scratch so a shorter TOC can shrink.
+        \prop_get:NnNT \g__impe_zh_toc_measured_width_prop {#1} \l_tmpa_tl
+          {\dim_set:Nn \l_tmpa_dim {\dim_max:nn {\l_tmpa_dim}{\l_tmpa_tl}}}
+        \prop_gput:Nnx \g__impe_zh_toc_measured_width_prop {#1}
+          {\dim_use:N \l_tmpa_dim}
+        \prop_get:NnNT \g__impe_zh_toc_saved_width_prop {#1} \l_tmpa_tl
+          {\dim_set:Nn \l_tmpa_dim {\dim_max:nn {\l_tmpa_dim}{\l_tmpa_tl}}}
+        \dim_gset_eq:NN \g__impe_zh_toc_hang_dim \l_tmpa_dim
+        \hbox_to_wd:nn {\l_tmpa_dim}{\box_use_drop:N \l__impe_zh_toc_number_box\hfil}
       }
-    % Keep a newly grown label clear of its title before the next LaTeX run.
-    \dim_compare:nNnT {\l_tmpa_dim} > {\l__impe_zh_toc_number_dim}
-      {\kern\dim_eval:n {\l_tmpa_dim-\l__impe_zh_toc_number_dim}}
   }
 
-\cs_new_protected:Npn \NextUiZhTocColumns #1#2#3
+\cs_new_protected:Npn \NextUiZhTocColumns #1
   {
-    \tl_set:Nn \l__impe_zh_toc_level_tl {#1}
-    \dim_set:Nn \l__impe_zh_toc_number_dim {#3}
-    \prop_get:NnNT \g__impe_zh_toc_saved_width_prop {#1}\l_tmpa_tl
+    \dim_gzero:N \g__impe_zh_toc_hang_dim
+    \int_set:Nn \l_tmpa_int {#1}
+    \cs_if_exist:NF \chapter {\int_decr:N \l_tmpa_int}
+    \dim_set:Nn \l_tmpa_dim {\int_use:N \l_tmpa_int em}
+    % Below subsection replace one normal indent step by its title column.
+    % Keep the one-em step when there are no numbered subsections.
+    \int_compare:nNnT {#1} > {2}
       {
-        \dim_set:Nn \l__impe_zh_toc_number_dim
-          {\dim_max:nn {\l__impe_zh_toc_number_dim}{\l_tmpa_tl}}
+        \prop_get:NnNT \g__impe_zh_toc_saved_width_prop {2} \l_tmpa_tl
+          {\dim_add:Nn \l_tmpa_dim {\l_tmpa_tl - 1em}}
       }
-    \skip_set:Nn \leftskip {#2+\l__impe_zh_toc_number_dim}
+    \skip_set:Nn \leftskip {\l_tmpa_dim}
   }
+\cs_new:Npn \NextUiZhTocHang {\dim_use:N \g__impe_zh_toc_hang_dim}
 
 \AddToHook{enddocument/afterlastpage}[impe/zh-toc-widths]
   {
     \if@filesw
-      \bool_set_false:N \l_tmpa_bool
+      \bool_set:Nn \l_tmpa_bool
+        { ! \int_compare_p:nNn {\prop_count:N \g__impe_zh_toc_saved_width_prop}
+             = {\prop_count:N \g__impe_zh_toc_measured_width_prop} }
       \prop_map_inline:Nn \g__impe_zh_toc_measured_width_prop
         {
           \iow_now:Nx \@mainaux
@@ -147,10 +150,10 @@
   }
 \ExplSyntaxOff
 
-\newcommand{\NextUiZhDottedTocLine}[5]{%
+\newcommand{\NextUiZhDottedTocLine}[3]{%
   \ifnum #1>\c@tocdepth \else
     \vskip \z@ \@plus.2\p@
-    {\NextUiZhTocColumns{#1}{#2}{#3}%
+    {\NextUiZhTocColumns{#1}%
      \rightskip \@tocrmarg
      \parfillskip -\rightskip
      \parindent \z@
@@ -158,38 +161,33 @@
      \interlinepenalty\@M
      \leavevmode
      \begingroup
-       \let\numberline\NextUiZhTocNumberline
-       #4%
+       \def\numberline{\NextUiZhTocNumberline{#1}}%
+       #2%
      \endgroup
+     \hangindent\NextUiZhTocHang\relax
      \nobreak
      \leaders\hbox{$\m@th
        \mkern \@dotsep mu\hbox{.}\mkern \@dotsep mu$}\hfill
      \nobreak
-     \hb@xt@\@pnumwidth{\hfil\normalfont\normalcolor #5}%
+     \hb@xt@\@pnumwidth{\hfil\normalfont\normalcolor #3}%
      \par}%
   \fi
 }
 
-\newcommand{\NextUiZhApplyTocSpacing}{%
-  \@ifclassloaded{beamer}{}{%
-    \@ifundefined{@dottedtocline}{}{%
-      \setcounter{tocdepth}{3}%
-      \@ifundefined{chapter}{%
-        \renewcommand*{\l@section}{\NextUiZhDottedTocLine{1}{0em}{2.3em}}%
-        \renewcommand*{\l@subsection}{\NextUiZhDottedTocLine{2}{1em}{3.2em}}%
-        \renewcommand*{\l@subsubsection}{\NextUiZhDottedTocLine{3}{2em}{4.1em}}%
-        \renewcommand*{\l@paragraph}{\NextUiZhDottedTocLine{4}{3em}{4.1em}}%
-        \renewcommand*{\l@subparagraph}{\NextUiZhDottedTocLine{5}{4em}{5em}}%
-      }{%
-        \renewcommand*{\l@chapter}{\NextUiZhDottedTocLine{0}{0em}{1.5em}}%
-        \renewcommand*{\l@section}{\NextUiZhDottedTocLine{1}{1em}{2.3em}}%
-        \renewcommand*{\l@subsection}{\NextUiZhDottedTocLine{2}{2em}{3.2em}}%
-        \renewcommand*{\l@subsubsection}{\NextUiZhDottedTocLine{3}{3em}{4.1em}}%
-        \renewcommand*{\l@paragraph}{\NextUiZhDottedTocLine{4}{4em}{5em}}%
-        \renewcommand*{\l@subparagraph}{\NextUiZhDottedTocLine{5}{5em}{6em}}%
-      }%
-    }%
+% Install paper defaults before preamble overrides, including secnumdepth
+% and custom counter formats. Leave part and the lists of floats native.
+\@ifclassloaded{beamer}{\AtBeginDocument{\NextUiZhApplySectionNumbering}}{%
+  \NextUiZhApplySectionNumbering
+  \setcounter{tocdepth}{3}%
+  \@ifundefined{chapter}{}{%
+    \renewcommand{\thechapter}{第\zhnumber{\arabic{chapter}}章}%
+    \renewcommand*{\l@chapter}{\NextUiZhDottedTocLine{0}}%
   }%
+  \renewcommand*{\l@section}{\NextUiZhDottedTocLine{1}}%
+  \renewcommand*{\l@subsection}{\NextUiZhDottedTocLine{2}}%
+  \renewcommand*{\l@subsubsection}{\NextUiZhDottedTocLine{3}}%
+  \renewcommand*{\l@paragraph}{\NextUiZhDottedTocLine{4}}%
+  \renewcommand*{\l@subparagraph}{\NextUiZhDottedTocLine{5}}%
 }
 
 \newcommand{\NextUiZhApplyCaptionFormat}{%
@@ -200,67 +198,6 @@
     \renewcommand{\fnum@table}{\tablename\thetable}%
   }%
 }
-
-\newif\ifNextUiZhStarredToc
-\NextUiZhStarredToctrue
-\newcommand{\NoTocNext}{\global\NextUiZhStarredTocfalse}
-\newcommand{\NextNoTocNext}{\NoTocNext}
-\newcommand{\NextUiZhMaybeAddContents}[2]{%
-  \ifNextUiZhStarredToc
-    \@ifpackageloaded{hyperref}{\phantomsection}{}%
-    \addcontentsline{toc}{#1}{#2}%
-  \else
-    \global\NextUiZhStarredToctrue
-  \fi
-}
-\newcommand{\NextUiZhPatchStarredToc}{%
-  \@ifclassloaded{beamer}{}{%
-    \@ifundefined{NextUiZhStarredTocPatched}{%
-      \gdef\NextUiZhStarredTocPatched{1}%
-      \let\NextUiZhOriginalTableOfContents\tableofcontents
-      \renewcommand{\tableofcontents}{%
-        \NoTocNext
-        \NextUiZhOriginalTableOfContents
-      }%
-      % hyperref-aware heading patches also wrap \chapter/\section; stacking both
-      % wrappers can recurse when \tableofcontents calls starred headings.
-      % Keep the TOC guard active; hyperlinks.tex owns the heading wrappers.
-      \@ifpackageloaded{hyperref}{}{%
-        \@ifundefined{chapter}{}{%
-          \let\NextUiZhOriginalChapter\chapter
-          \RenewDocumentCommand{\chapter}{s o +m}{%
-            \IfBooleanTF{##1}{%
-              \NextUiZhOriginalChapter*{##3}%
-              \IfNoValueTF{##2}
-                {\NextUiZhMaybeAddContents{chapter}{##3}}
-                {\NextUiZhMaybeAddContents{chapter}{##2}}%
-            }{%
-              \IfNoValueTF{##2}
-                {\NextUiZhOriginalChapter{##3}}
-                {\NextUiZhOriginalChapter[##2]{##3}}%
-            }%
-          }%
-        }%
-        \let\NextUiZhOriginalSection\section
-        \RenewDocumentCommand{\section}{s o +m}{%
-          \IfBooleanTF{##1}{%
-            \NextUiZhOriginalSection*{##3}%
-            \IfNoValueTF{##2}
-              {\NextUiZhMaybeAddContents{section}{##3}}
-              {\NextUiZhMaybeAddContents{section}{##2}}%
-          }{%
-            \IfNoValueTF{##2}
-              {\NextUiZhOriginalSection{##3}}
-              {\NextUiZhOriginalSection[##2]{##3}}%
-          }%
-        }%
-      }%
-    }{}%
-  }%
-}
-
-% Set TOC defaults before packages and author settings in the preamble.
-\NextUiZhApplyTocSpacing
 
 \AtBeginDocument{%
   \NextUiZhSetName{abstractname}{摘要}%
@@ -273,9 +210,7 @@
   \@ifundefined{refname}{}{\renewcommand{\refname}{參考文獻}}%
   \@ifundefined{AgendaTitle}{}{\renewcommand{\AgendaTitle}{目錄}}%
   \NextUiZhApplyDate
-  \NextUiZhApplySectionNumbering
   \NextUiZhApplyCaptionFormat
-  \NextUiZhPatchStarredToc
   \@ifclassloaded{book}{%
     \NextUiZhApplyChapterFormat
   }{}%
