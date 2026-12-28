@@ -535,7 +535,13 @@ local verbatim=luatexbase.attributes.IMPEVerbatim
 local kern=node.id("kern")
 local glue,penalty=node.id("glue"),node.id("penalty")
 local dir,whatsit=node.id("dir"),node.id("whatsit")
-local function keep_danda(head,n)
+-- Danda and selected Tibetan marks also bind across a word space.
+local keep_before={
+  [0x0964]=true, [0x0965]=true,
+  [0x0F0D]=true, [0x0F0E]=true, [0x0F0F]=true,
+  [0x0F10]=true, [0x0F11]=true, [0x0F14]=true
+}
+local function keep_with_previous(head,n)
   -- Look past direction and formatting nodes at the start of a local run.
   local g=n.prev
   while g and (g.id==dir or g.id==whatsit or g.id==kern and g.kern==0
@@ -634,8 +640,8 @@ local function route(head)
             head=node.insert_before(head,n,g)
           end
         else breaks=nil end
-        if cp==0x0964 or cp==0x0965 then
-          head=keep_danda(head,n)
+        if keep_before[cp] then
+          head=keep_with_previous(head,n)
         elseif prev then
           head=spacing(head,n,prev,cp,size,prevwide,wide)
         end

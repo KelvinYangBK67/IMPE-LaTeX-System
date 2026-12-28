@@ -6,6 +6,7 @@ The [English](CHANGELOG-en.md) and [Traditional Chinese](CHANGELOG.md)
 changelogs cover the 2.0.0 candidate. Record subsequent changes here.
 The release date awaits maintainer confirmation.
 
+- Keep Tibetan marks U+0F0D through U+0F11 and U+0F14 with the preceding syllable, even across a word space. Preserve the width, stretch and shrink of the space between two shads.
 - Keep danda (।, U+0964) and double danda (॥, U+0965) with the preceding word at line breaks. Preserve the width, stretch and shrink of an intervening word space and leave unspaced text unspaced.
 - Chinese book and article contents now reserve the widest number at each level plus 0.8 em. Unnumbered entries start at the number column. Starred headings no longer add entries automatically. Removed `\NoTocNext` and `\NextNoTocNext`. Use `\addcontentsline` for explicit entries.
 - Use Latin Modern Mono for English and Chinese in all three classes. Keep Libertinus Serif, Libertinus Sans and the existing math settings. Preserve native `\setmonofont` overrides when activating a Latin preset later.

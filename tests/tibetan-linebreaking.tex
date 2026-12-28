@@ -1,0 +1,63 @@
+% Use the local Noto Serif Tibetan fixture for actual shaped glyphs.
+\documentclass{impebook}
+\UseFont{tibetan}
+\newbox\Measure
+\newbox\Lines
+\newbox\SpaceSample
+\def\Prefix{འདི་ནི་བོད་ཡིག་}
+\newcommand{\Narrow}[2]{%
+  \setbox\Measure=\hbox{#1}%
+  \setbox\Lines=\vbox{\hsize=\wd\Measure \rightskip=0pt plus 1fil
+    \noindent#2\par}}
+% Let line one fit up to the candidate breakpoint. The entire final
+% syllable and punctuation must move across the preceding tsheg.
+\newcommand{\KeepAs}[3]{%
+  \Narrow{\Prefix#1}{\Prefix#2}%
+  \directlua{shad.check("\Prefix","#3")}}
+\newcommand{\Keep}[2]{\KeepAs{#1}{#2}{#2}}
+\begin{document}
+\directlua{shad=dofile(kpse.find_file("tests/tibetan-linebreaking.lua","tex"))}
+\setbox\SpaceSample=\hbox{བ བ}
+\Keep{ཡིན།}{ཡིན། །}
+\copy\Lines
+\Keep{ཡིན}{ཡིན།}
+\Keep{ཡིན}{ཡིན །}
+\Keep{ཡིན}{ཡིན༎}
+\Keep{ཡིན}{ཡིན ༎}
+\Keep{ཡིན།}{ཡིན།།}
+\Keep{ཡིན}{ཡིན ། །}
+\Keep{ཡིན །}{ཡིན ། །}
+\KeepAs{ཡིན།}{ཡིན།~།}{ཡིན། །}
+\KeepAs{ཡིན།}{ཡིན།\nobreak\ །}{ཡིན། །}
+\Keep{ཡིན།}{ཡིན། །}
+\Keep{ཡིན༑}{ཡིན༑ །}
+\Keep{ཡིན༑}{ཡིན༑ ༑}
+\Keep{ཡིན}{ཡིན ༏}
+\Keep{ཡིན}{ཡིན ༐}
+\Keep{ཡིན}{ཡིན ༔}
+\Keep{ང་}{ང་།}
+\Keep{ཡིག}{ཡིག །}
+\Keep{ཡིན༌}{ཡིན༌ཡིན}
+\Keep{ཡིན།}{ཡིན། །འདི་ནི་}
+\KeepAs{ཡིན།}{ཡིན། \TI{།}}{ཡིན། །}
+\begingroup
+  \spaceskip=4pt plus 2pt minus 1pt
+  \setbox\SpaceSample=\hbox{\TI{བ བ}}
+  \Narrow{\TI{\Prefix ཡིན།}}{\TI{\Prefix ཡིན། །}}
+  \directlua{shad.check("\Prefix","ཡིན། །")}
+\endgroup
+\Narrow{\Prefix ཡིན།}{\Prefix ཡིན། འདི་ནི་}
+\directlua{shad.check("\Prefix ཡིན།","འདི་ནི་")}
+\Narrow{ཡིན།}{ཡིན།\hspace{3pt}།}
+\directlua{shad.check("ཡིན།","།")}
+\Narrow{\Prefix}{ཡིན།\\།}
+\directlua{shad.check("ཡིན།","།")}
+\Narrow{\Prefix}{ཡིན།\par\noindent།}
+\directlua{shad.check("ཡིན།","།")}
+\newcommand{\Sentence}{འདི་ནི་བོད་ཡིག་ཡིན། །བོད་ཡིག་ནི་སྐད་ཡིག་ཅིག་ཡིན།}
+\setbox\Lines=\vbox{\hsize=16em \noindent
+  \Sentence\space\Sentence\space\Sentence\space\Sentence\par}
+\directlua{shad.paragraph()}
+\box\Lines
+\typeout{IMPE-TEST-TIBETAN-LINEBREAK-PASS}
+\end{document}
