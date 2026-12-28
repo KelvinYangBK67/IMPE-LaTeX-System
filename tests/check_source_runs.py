@@ -9,10 +9,14 @@ import pymupdf
 root = Path(__file__).resolve().parents[1]
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-manual = (root / "manual/zh/impe-manual.tex").read_text(encoding="utf8")
-panel = manual[manual.index(r"\newsavebox{\ManualLeft}"):manual.index(r"\newcommand{\IMPEVersionFile}")]
 # Use exactly the settings and boxes from the manual. The narrow example
 # must wrap, including under the public-font substitutions used by CI.
+manual = root / "manual/zh"
+if (manual / "manual-style.tex").is_file():
+    panel = r"\input{manual/zh/manual-style.tex}"
+else:
+    source = (manual / "impe-manual.tex").read_text(encoding="utf8")
+    panel = source[source.index(r"\usepackage{fvextra}"):source.index(r"\newcommand{\IMPEVersionFile}")]
 samples = r"""अर्ध जलम् पानी
 نِصْفٌ
 فِي عَامِ 2026
@@ -21,7 +25,6 @@ é ᄒᆞᆫ
 \foo{a} $x$ ,,"""
 tex = r"""\documentclass[lang=zh]{impeart}
 \UseFont{sanskrit,arabic,korean}
-\usepackage{fvextra}
 """ + panel + r"""
 \begin{document}
 \pagestyle{empty}
@@ -59,6 +62,8 @@ with pymupdf.open(job.with_suffix(".pdf")) as doc:
     for i, page in enumerate(doc):
         chars = [(chr(cp), gid, x, y, span["font"]) for span in page.get_texttrace()
                  for cp, gid, (x, y), _ in span["chars"]]
+        digits = [font for ch, _, _, _, font in chars if ch.isascii() and ch.isdigit()]
+        assert digits and all("LMMono10-Regular" in f for f in digits), (i, digits)
         assert all(gid and ch != "◌" for ch, gid, *_ in chars)
         # Compare the shaped faces and glyphs, then check relative mark
         # placement within the Arabic word against ordinary text.

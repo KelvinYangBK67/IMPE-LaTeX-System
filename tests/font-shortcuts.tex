@@ -1,18 +1,51 @@
 \documentclass{article}
 \usepackage{impe}
+\usepackage{url}
+\let\OriginalUrl\url
 \newcommand{\AR}{occupied}
-\begin{document}
+\newcommand{\MCv}{occupied}
+\FontRegisterFamily{id=packageprobe,command=url,name=packageprobe,
+  regular=impe-never-present.otf,fallbackmode=strict}
+\newcommand{\CheckFree}[1]{\ifdefined#1\errmessage{Unexpected shortcut \string#1}\fi}
+\newcommand{\CheckBound}[1]{\ifdefined#1\else\errmessage{Missing shortcut \string#1}\fi}
+\CheckFree\MO\CheckFree\MOv\CheckFree\SA\CheckFree\HI
+\DeclareWriting{probe-dev}{[tiro]devanagari}
+\CheckFree\DEV\CheckFree\SA
+\directlua{shortcutMaxFont = font.max()}
 \ExplSyntaxOn
+\int_new:N \g_test_before_int
+\int_gset_eq:NN \g_test_before_int \g__font_nfss_family_int
+\ExplSyntaxOff
+\UseTemplateSet{fonts={mongolian,manchu}}
+\UseFont{packageprobe,arabic}
+\CheckBound\MO\CheckBound\MOv\CheckBound\MC
+\CheckFree\SA\CheckFree\HI
+\directlua{assert(font.max() == shortcutMaxFont, "Unused preset loaded a font")}
+\ExplSyntaxOn
+\int_compare:nNnF {\g_test_before_int} = {\g__font_nfss_family_int}
+  { \errmessage{Unused~shortcut~loaded~a~font} }
+\ExplSyntaxOff
+\begin{document}
+\CheckFree\SA\CheckFree\HI\CheckFree\JP\CheckFree\TI
+\CheckFree\UY\CheckFree\UYv
+\ifx\url\OriginalUrl\else\errmessage{Package command replaced}\fi
+\ExplSyntaxOn
+\str_if_eq:eeF {\MCv}{occupied}{\errmessage{Vertical~command~collision}}
 \str_if_eq:eeF {\AR}{occupied}{\errmessage{Command~collision}}
 \seq_new:N \g_test_pool_seq
 \seq_gset_eq:NN \g_test_pool_seq \g__writing_pool_order_seq
 \ExplSyntaxOff
-\SA{ज\HI{प}ल}\JP{日}\Font{hindi}{प}\Writing{[tiro]devanagari}{ज}\par
+\Font{sanskrit}{ज\Font{hindi}{प}ल}\Font{japanese}{日}\Writing{[tiro]devanagari}{ज}\Font{probe-dev}{ज}\par
+\CheckFree\SA\CheckFree\HI\CheckFree\JP\CheckFree\DEV
 \ExplSyntaxOn
 \tl_if_eq:NNF \g_test_pool_seq \g__writing_pool_order_seq {\errmessage{Local~pool~leak}}
 \prop_if_in:NnT \g__font_range_key_owner_prop {devanagari}{\errmessage{Route~leak}}
 \ExplSyntaxOff
 \UseFont{hindi,sanskrit,hindi}
+\CheckBound\SA\CheckBound\HI\CheckFree\JP
+\UseWriting{japanese}
+\CheckBound\JP\JP{日}\par
+\MO{ᠮᠣ}\MOv[1pt]{ᠮᠣ}\par
 \directlua{
   luatexbase.add_to_callback("pre_shaping_filter",function(head)
     local found=""
@@ -29,4 +62,5 @@
 }
 ज\SA{ज\HI{ज}ज}ज\par
 \directlua{assert(checked)}
+\typeout{IMPE-TEST-FONT-SHORTCUTS-PASS}
 \end{document}

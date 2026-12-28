@@ -1,5 +1,8 @@
 % Compile with LuaLaTeX. The PDF check also exercises public CJK fixtures.
 \documentclass[lang=zh]{impeart}
+\ifdefined\LocalCJK
+  \UseFont{shanggu,chinese_simplified,chinese_traditional}
+\fi
 \pagestyle{empty}
 \parindent=0pt
 \newcommand{\Probe}{漢——漢……漢}

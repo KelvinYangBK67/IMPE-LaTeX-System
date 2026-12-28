@@ -7,6 +7,8 @@ changelogs cover the 2.0.0 candidate. Record subsequent changes here.
 The release date awaits maintainer confirmation.
 
 - Chinese book and article contents now reserve the widest number at each level plus 0.8 em. Unnumbered entries start at the number column. Starred headings no longer add entries automatically. Removed `\NoTocNext` and `\NextNoTocNext`. Use `\addcontentsline` for explicit entries.
+- Use Latin Modern Mono for English and Chinese in all three classes. Keep Libertinus Serif, Libertinus Sans and the existing math settings. Preserve native `\setmonofont` overrides when activating a Latin preset later.
+- Leave short command names free until activation. Enable the corresponding presets with `\UseFont` or the `fonts` key of `\UseTemplateSet` before using `\SA`, `\HI` or `\MOv`. Local `\Font` and `\Writing` calls still work independently and do not register shortcuts.
 - Preserve native Beamer theorems and explicit theorem opt-outs with math (#72).
 - Add `\UseSubtitleStyle`, report covers and bilingual report starters.
 - Scope failed font requests to the registry revision and improve fallback diagnostics.

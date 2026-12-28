@@ -181,7 +181,7 @@ if ($PublicFonts) {
             if ($familyId -in @("hindi", "sanskrit")) { $familyFontSource = $examples["sanskrit"] }
             if ($familyId -eq "hebrew") { $familyFontSource = (& $kpsewhich.Source "LibertinusSerif-Regular.otf").Trim() }
             if ($familyId -eq "arabic") { $familyFontSource = $examples["arabic"] }
-            if ($familyId -in @("egyptian", "khitan_small")) {
+            if ($familyId -in @("egyptian", "khitan_small", "mongolian")) {
                 $familyFontSource = $examples[$familyId]
             }
             foreach ($fontName in $fontNames) {
@@ -700,6 +700,13 @@ if (Test-Path -LiteralPath (Join-Path $RepoRoot "archive")) {
 }
 
 if (-not $SkipManualBuilds) {
+if ($PublicFonts) {
+    # The published manual examples show their preambles in verbatim blocks.
+    # Activate their shortcuts only for these builds, after the runtime probes.
+    Add-Content -LiteralPath (Join-Path $publicInputRoot "impe.local.tex") -Encoding UTF8 -Value (
+        '\AddToHook{begindocument/before}{\UseFont{hindi,chinese_simplified,chinese_traditional,japanese,korean}}'
+    )
+}
 $singleManualBuildRoots = [ordered]@{}
 $manualInvocations = @()
 foreach ($languageId in $manualLanguages) {

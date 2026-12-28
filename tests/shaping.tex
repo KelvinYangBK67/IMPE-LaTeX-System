@@ -14,8 +14,6 @@
   features={RawFeature={-smcp},BoldFeatures={RawFeature={+smcp}}}}
 \FontDeclare{scope=global,name=shaper,regular=LibertinusSerif-Regular.otf,
   unicodeblocks=ShapeR,features={RawFeature={script=latn;language=ENG;+smcp}}}
-\setmonofont[BoldFont=lmmonolt10-bold.otf,ItalicFont=lmmono10-italic.otf,
-  BoldItalicFont=lmmonolt10-boldoblique.otf]{lmmono10-regular.otf}
 \directlua{probe=dofile(kpse.find_file("tests/shaping.lua","tex"))}
 \newcommand\StartProbe[1]{\par\directlua{probe.start("#1")}}
 \newcommand\EndProbe{\par\directlua{probe.finish()}}
@@ -35,6 +33,7 @@
 \Check{writing}{\Writing{[tiro]devanagari}{अर्ध कि संस्कृतम् क्ष ज्ञ श्र}}
 \Check{nested}{\Font{probe-sa}{अर्ध \MO{ᠮᠣ}कि} संस्कृतम् क्ष ज्ञ श्र}
 \Check{mono}{\texttt{अर्ध कि संस्कृतम् क्ष ज्ञ श्र}}
+\Check{ttfamily}{{\ttfamily अर्ध कि संस्कृतम् क्ष ज्ञ श्र}}
 \Check{mono-local}{\texttt{\SA{अर्ध कि संस्कृतम् क्ष ज्ञ श्र}}}
 \StartProbe{verb}\verb|अर्ध कि संस्कृतम् क्ष ज्ञ श्र|\EndProbe
 \StartProbe{verbatim}

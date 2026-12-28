@@ -950,6 +950,41 @@
 % Resolve priority immediately. Defer only class NFSS defaults, preserving
 % individual fontspec overrides issued later in the preamble.
 \tl_new:N \g__font_pending_defaults_tl
+% Empty for standalone impe. Track the class-owned NFSS name, so promoting
+% a Latin preset cannot undo a native preamble \setmonofont.
+\tl_new:N \g__font_class_tt_tl
+\bool_new:N \l__font_select_mono_bool
+\cs_new_protected:Npn \__font_prepare_global_mono:
+  {
+    \bool_if:NT \g__font_registering_defaults_bool
+      { \tl_gset:Nx \g__font_class_tt_tl { \ttdefault } }
+    \bool_set:Nn \l__font_select_mono_bool
+      {
+        \tl_if_empty_p:N \g__font_class_tt_tl ||
+        \str_if_eq_p:ee { \ttdefault } { \g__font_class_tt_tl }
+      }
+    \bool_if:NT \l__font_select_mono_bool
+      {
+        \bool_lazy_and:nnTF
+          { ! \tl_if_empty_p:N \g__font_class_tt_tl }
+          { \str_if_eq_p:Vn \l__font_decl_family_id_tl {libertinus} }
+          {
+            % Class pairing only. Resolve these TeX Live files independently
+            % of the Libertinus directory and its serif italic faces.
+            \tl_set:Nn \l__font_resolved_mono_tl {lmmono10-regular.otf}
+            \tl_set:Nn \l__font_mono_options_tl
+              {
+                BoldFont=lmmonolt10-bold.otf,
+                ItalicFont=lmmono10-italic.otf,
+                BoldItalicFont=lmmonolt10-boldoblique.otf,
+              }
+          }
+          {
+            \__font_check_mono_faces:
+            \__font_build_mono_options:
+          }
+      }
+  }
 \cs_new_protected:Npn \__font_select_face:NNVV #1#2#3#4
   {
     \int_gincr:N \g__font_nfss_family_int
@@ -990,6 +1025,8 @@
             \group_end:
           }
       }
+    \token_if_eq_meaning:NNT #1 \setmonofont
+      { \tl_gset:Nx \g__font_class_tt_tl { \ttdefault } }
   }
 % The kernel selects the document family before generic command hooks
 % become active. Resolve that family only, and service standard switches
@@ -1038,14 +1075,16 @@
             \tl_gset:NV \g__font_latin_main_resource_tl \l__font_regular_tl
             \__font_build_main_options:
             \__font_build_sans_options:
-            \__font_build_mono_options:
             \tl_gclear:N \g__font_pending_defaults_tl
             \__font_select_face:NNVV \setmainfont \rmdefault
               \l__font_main_options_tl \l__font_regular_tl
             \__font_select_face:NNVV \setsansfont \sfdefault
               \l__font_sans_options_tl \l__font_resolved_sans_tl
-            \__font_select_face:NNVV \setmonofont \ttdefault
-              \l__font_mono_options_tl \l__font_resolved_mono_tl
+            \bool_if:NT \l__font_select_mono_bool
+              {
+                \__font_select_face:NNVV \setmonofont \ttdefault
+                  \l__font_mono_options_tl \l__font_resolved_mono_tl
+              }
           }
       }
   }
@@ -1124,7 +1163,7 @@
                   {
                     \__font_check_main_faces:
                     \__font_check_sans_faces:
-                    \__font_check_mono_faces:
+                    \__font_prepare_global_mono:
                     \tl_if_blank:VF \l__font_missing_face_tl { \__font_missing_resource: }
                   }
               }

@@ -31,7 +31,7 @@ Star
 \end{verbatim*}
 \noindent\verb|Inline|\par
 \noindent\verb*|Visible|\par
-\noindent\texttt{Mono}\par
+\noindent\texttt{Mono \textbf{Bold} \textit{Italic} \textbf{\textit{Both}}}\par
 """
 nested = ("itemize", "enumerate", "description", "quote", "quotation", "minipage")
 
@@ -59,11 +59,19 @@ def check(cls, lang):
         text += "\\end{frame}\n"
     src.write_text(text + "\\end{document}\n", encoding="utf-8")
     with src.with_suffix(".txt").open("wb") as stream:
-        subprocess.run(["lualatex", "-no-shell-escape", "-halt-on-error",
+        subprocess.run(["lualatex", "-no-shell-escape", "-halt-on-error", "-recorder",
                         "-interaction=nonstopmode", src.name], cwd=out, env=env,
                        stdout=stream, stderr=subprocess.STDOUT, check=True)
+    inputs = src.with_suffix(".fls").read_text(errors="replace").replace("\\", "/").lower()
+    assert (root / "core/fonts/impe-fonts-interface.tex").as_posix().lower() in inputs, name
     with pymupdf.open(src.with_suffix(".pdf")) as pdf:
         words = {w[4]: w for page in pdf for w in page.get_text("words")}
+        spans = [("".join(chr(c[0]) for c in s["chars"]), s["font"])
+                 for s in pdf[0].get_texttrace()]
+        for token, face in (("Mono", "LMMono10-Regular"), ("First", "LMMono10-Regular"),
+                            ("Bold", "LMMonoLt10-Bold"), ("Italic", "LMMono10-Italic"),
+                            ("Both", "LMMonoLt10-BoldOblique")):
+            assert any(token in text and font == face for text, font in spans), (name, token, spans)
     def x(key):
         return words[key][0]
     def near(a, b):

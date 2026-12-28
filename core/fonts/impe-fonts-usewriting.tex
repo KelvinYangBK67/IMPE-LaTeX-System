@@ -1028,10 +1028,23 @@
                     \str_if_eq:VnT \l__font_layout_tl {vertical}
                       { \tl_gput_right:Nn \g__writing_last_local_command_tl {v} }
                   }
-                \tl_if_blank:VF \l__writing_public_command_tl
+                \str_if_eq:VnTF \l__writing_selected_scope_tl {global}
                   {
-                    \prop_gput:NVn \g__writing_owned_public_command_prop
-                      \l__writing_public_command_tl {new-api}
+                    % Only the profile's own preset supplies shortcuts. A
+                    % substitute pack or placeholder must not claim its names.
+                    \prop_get:NVNT \g__writing_legacy_profile_prop
+                      \l__writing_profile_source_tl \l_tmpa_tl
+                      {
+                        \tl_if_eq:NNT \l_tmpa_tl \l__writing_profile_tl
+                          { \exp_args:NV \__font_enable_shortcuts:n \l__writing_profile_source_tl }
+                      }
+                  }
+                  {
+                    \tl_if_blank:VF \l__writing_public_command_tl
+                      {
+                        \prop_gput:NVn \g__writing_owned_public_command_prop
+                          \l__writing_public_command_tl {new-api}
+                      }
                   }
                 \tl_set:NV \l__font_fallback_mode_tl \l__writing_saved_fallback_tl
               }
