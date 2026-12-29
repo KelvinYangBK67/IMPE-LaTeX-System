@@ -40,6 +40,14 @@ python tests/check_starter_templates.py $name "$out/$name.pdf"
 
 ## 依改動選擇驗證
 
+### 西夏文、女書與契丹小字橫排
+
+`impe-router.lua` 的 `east_asian` 回傳是否採用漢文間距，以及字體是否獨立於 CJK 選擇。後者不觸發預設漢字字體、楷體覆蓋檢查及漢字別名處理。西夏文綁定另在 `impe-font-range-profiles.tex` 收入 Tangut Components Supplement 及 U+16FE0。女書沿用原稿的字體綁定，沒有內置字體預設。更新 Unicode 資料時須分別核對已分配字符、區段和字體實際覆蓋。U+16FE0、U+16FE1 是重文號，前方不斷行。附標邊界按需使用 luaotfload 已依賴的 `lua-uni-graphemes`。
+
+原始契丹符號只供相鄰標點及數學預判。U+16FE4 參與疊合，U+200B 分塊。渲染器回傳首盒與未消耗的下一節點，路由在兩者之間逐盒套用 `spacing`，以同一份可伸展膠取代塊間的零代價 penalty。普通空格仍是 TeX 空格。不要在字塊內按碼位加入斷點。
+
+用上述本地字庫環境編譯 `tests/ideographic-spacing.tex`，查 `IMPE-TEST-IDEOGRAPHIC-SPACING-PASS`。Lua 測例檢查塑形前的字體、膠、禁則和控制符，再核對數學、空格及斷行後的字塊。女書與字庫未收字形用合成節點查邊界，實際字形另以有覆蓋的字體出樣。另驗 `cjk-punctuation` 與 `cjk-punctuation-beamer`，執行 `python tests/check_cjk_punctuation.py <輸出目錄> --local`。
+
 ### 梵語天城體斷行
 
 安裝 TeX Live 的 `hyphen-sanskrit` 後以 `kpsewhich hyph-sa.pat.txt` 核對路徑。CI 透過 `.github/texlive.packages` 安裝。IMPE 不附規則檔。首次有足夠長的梵語段落文字時，`impe-router.lua` 以 `kpse.find_file` 查找並讀取 Yves Codet 的 Sanskrit and Prakrit patterns（本次驗證 0.6 版）。只接受天城體、相關附標及連接控制符的規則。缺檔時每次編譯警告一次，仍按原路由排印。成功和缺檔的查找結果都在本次編譯內復用。

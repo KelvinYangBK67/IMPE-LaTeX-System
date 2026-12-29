@@ -209,24 +209,40 @@ local function cjk(c)
       or c>=0xf900 and c<=0xfaff or c>=0xff01 and c<=0xffef
       or c>=0x20000 and c<=0x3347f or c>=0x1100 and c<=0x11ff
 end
+-- These units share Han line layout, never its default face or Kai runs.
+-- Khitan signs are only a preview for adjacent punctuation and math.
+-- The renderer determines the actual boundaries.
+local function independent(n,c)
+  if c<0x16fe0 or c>0x1b2fb then return false end
+  if c>=0x18b00 and c<=0x18cda or c==0x18cff then
+    local lock=node.has_attribute(n,forced)
+    return lock==3 or not lock and M.khitan_small~=nil
+  end
+  return c<=0x16fe1 or c>=0x17000 and c<=0x18aff
+      or c>=0x18d00 and c<=0x18d20 or c>=0x18d80 and c<=0x18df2
+      or c>=0x1b170
+end
 -- Shared punctuation takes its script from the adjacent text. Never
 -- extend the global CJK ranges into Latin quotations or apostrophes.
 local shared={}
 for _,c in utf8.codes("—…⸺“”‘’–─") do shared[c]=true end
+-- Return the spacing class and whether the face is independent of CJK.
 local function east_asian(n,prev,prevwide)
-  if cjk(n.char) then return true end
-  if not shared[n.char] then return false end
+  local c=n.char
+  if cjk(c) then return true end
+  if c>=0x16fe0 and independent(n,c) then return true,true end
+  if not shared[c] then return false end
   if prev and (prevwide or shared[prev]) then return prevwide end
   local after=n.next
   while after and after.id==glyph and shared[after.char] do after=after.next end
-  if after and after.id==glyph then return cjk(after.char) end
+  if after and after.id==glyph then return cjk(after.char) or independent(after,after.char) end
   -- With no adjacent text, only a conventional pair or a missing
   -- double dash / box rule needs the available CJK face.
   if prev or not M.primary and (node.has_attribute(n,forced) or 0)<firstCJK then return false end
-  if n.char==0x2500 or n.char==0x2e3a then
-    return not font.getfont(n.font).characters[n.char]
+  if c==0x2500 or c==0x2e3a then
+    return not font.getfont(n.font).characters[c]
   end
-  return (n.char==0x2014 or n.char==0x2026) and after~=n.next and n.next.char==n.char
+  return (c==0x2014 or c==0x2026) and after~=n.next and n.next.char==c
 end
 -- Keep the original scalars for HarfBuzz and PDF extraction. Apply
 -- full-width alternates to this run only. Latin locl can replace a
@@ -403,6 +419,17 @@ end
 local opening,closing={},{}
 for _,c in utf8.codes("「『《〈【（〔“‘") do opening[c]=true end
 for _,c in utf8.codes("」』》〉】）〕”’。，、；：！？") do closing[c]=true end
+local joins={[0x200d]=true,[0x2060]=true,[0xfeff]=true}
+-- lua-uni-algos already ships with luaotfload. Query grapheme boundaries
+-- only on leaving an independent unit, including in the Kai coverage scan.
+local grapheme
+local function continuation(base,cp)
+  if cp<0x300 then return false end
+  if joins[cp] then return true end
+  grapheme=grapheme or require("lua-uni-graphemes").read_codepoint
+  local _,state=grapheme(base)
+  return not grapheme(cp,state)
+end
 local function spacing(head,n,prev,cp,size,a,b)
   if a and b and prev==cp and (cp==0x2014 or cp==0x2026 or cp==0x2500) then
     -- Keep ccmp/contextual forms together and box-drawing rules adjoining.
@@ -411,7 +438,9 @@ local function spacing(head,n,prev,cp,size,a,b)
   end
   if not a and not b then
     if prev~=0x0f0b or cp<0xf40 or cp>0xfbc then return head end
-  elseif opening[prev] or closing[cp] or cp==0x302e or cp==0x302f or
+  elseif opening[prev] or closing[cp] or cp==0x16fe0 or cp==0x16fe1 or
+    joins[prev] and (a or cp>=0x16fe0 and cp<=0x1b2fb) or
+    cp==0x302e or cp==0x302f or
     cp>=0x1100 and cp<=0x11ff then return head end
   local g=node.new("glue")
   g.width=a~=b and size//4 or 0
@@ -580,18 +609,20 @@ end
 -- Math and forced script runs neither join the coverage set nor change
 -- their fonts. Nested boxes and separate paragraphs are separate lists.
 local function check_runs(n,prev,prevwide)
-  local runs={}
+  local runs,separate={}
   while n do
     if n.id==mathnode and n.subtype==0 then
       n=node.end_of_math(n) or n
     end
     if n.id==glyph then
-      prevwide=east_asian(n,prev,prevwide)
-      prev=n.char
+      local wide,other=east_asian(n,prev,prevwide)
+      if not (separate and not other and continuation(prev,n.char)) then
+        prev,prevwide,separate=n.char,wide,other
+      end
     else
-      prev=nil
+      prev,separate=nil,nil
     end
-    if prev and prevwide and not node.has_attribute(n,forced) then
+    if prev and prevwide and not separate and not node.has_attribute(n,forced) then
       local s=node.has_attribute(n,style)
       local r=lookup(n.char) or resources[M.primary]
       if kai_style(r,s) then
@@ -659,7 +690,7 @@ local function decimal_digit(n)
 end
 local function route(head)
   local n,prev,breaks=head
-  local fontid,size,runs,prevwide,sa,buffer
+  local fontid,size,runs,prevwide,previousUnit,sa,buffer
   local paragraph=head and head.id==par
   while n do
     local nextnode=n.next
@@ -676,7 +707,8 @@ local function route(head)
       -- treating them as visible neighbors for inter-script spacing.
     elseif n.id==glyph then
       local cp=n.char
-      local wide=east_asian(n,prev,prevwide)
+      local wide,separate=east_asian(n,prev,prevwide)
+      local cjkFace=wide and not separate
       if fontid~=n.font then fontid=n.font size=font.getfont(fontid).size end
       local lock=node.has_attribute(n,forced)
       local r=not lock and special(cp)
@@ -688,27 +720,43 @@ local function route(head)
         n.font=n.prev.font
       elseif prev and prevwide and (cp>=0xfe00 and cp<=0xfe0f or
           cp>=0xe0100 and cp<=0xe01ef) then
-        n.font=n.prev.font
+        if n.prev.id==glyph then n.font=n.prev.font end
       elseif r or lock==2 or lock==3 then
         local egypt=lock==2 or r and r==M.egyptian
         local id=r and load_face(r,0,size) or n.font
         M.renderer=M.renderer or dofile(kpse.find_file("core/lua/impe-render.lua","tex"))
-        head,nextnode=M.renderer.replace(head,n,id,egypt,forced,lock,special,r)
-        prev=nil
+        local unit
+        head,nextnode,unit=M.renderer.replace(head,n,id,egypt,forced,lock,special,r)
+        if egypt then
+          prev=nil
+        else
+          while unit~=nextnode do
+            if prev then head=spacing(head,unit,prev,cp,size,prevwide,true) end
+            prev,prevwide,previousUnit=cp,true,true
+            unit=unit.next
+          end
+        end
+      elseif prev and previousUnit and not separate and continuation(prev,cp) then
+        -- Keep the base as spacing context through all trailing marks.
+        if joins[cp] then prev=cp end
+        if n.prev.id==glyph and not lock and
+            (joins[cp] or cp==0x200c or font.getfont(n.prev.font).characters[cp]) then
+          n.font=n.prev.font
+        end
       else
         local face,chain
         if not lock then
           face,chain=lookup(cp)
-          if not face and wide then face=resources[M.primary] end
+          if not face and cjkFace then face=resources[M.primary] end
         end
-        if lock and lock>=firstCJK and wide and not font.getfont(n.font).characters[cp] then
+        if lock and lock>=firstCJK and cjkFace and not font.getfont(n.font).characters[cp] then
           face=bindings[lock-firstCJK+1]
         end
         if face then
           local coordinate=node.has_attribute(n,style) or 0
           if lock and node.has_attribute(n,sans)==1 then coordinate=coordinate|4 end
           local actual=size
-          if (coordinate==1 or coordinate==3) and not lock and kai_style(face,coordinate) and wide then
+          if (coordinate==1 or coordinate==3) and not lock and kai_style(face,coordinate) and cjkFace then
             runs=runs or check_runs(n,prev,prevwide)
             local run=runs[face][coordinate][node.has_attribute(n,emphasis) or 0]
             if run.missing then
@@ -716,7 +764,7 @@ local function route(head)
               coordinate=coordinate-1
             end
           end
-          local selected=choose(face,actual,coordinate,cp,wide and face.cjk or chain and #chain>1,chain)
+          local selected=choose(face,actual,coordinate,cp,cjkFace and face.cjk or chain and #chain>1,chain)
           if selected then
             n.font=selected
           elseif face.exhausted~=M.revision then
@@ -726,7 +774,7 @@ local function route(head)
               face.name,cp,n.font,font.getfont(n.font).filename or "unknown"))
           end
         end
-        if wide then
+        if cjkFace then
           if shared[cp] and cp~=0x2500 and cp~=0x2013 then punctuation_features(n) end
           remember_alias(n.font,cp)
         end
@@ -751,7 +799,7 @@ local function route(head)
         elseif prev then
           head=spacing(head,n,prev,cp,size,prevwide,wide)
         end
-        prev,prevwide=cp,wide
+        prev,prevwide,previousUnit=cp,wide,separate
       end
     else
       prev=nil

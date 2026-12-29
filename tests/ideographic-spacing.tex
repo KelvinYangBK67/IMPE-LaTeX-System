@@ -1,0 +1,26 @@
+% Full local fonts. Test unshaped boundaries as well as final line boxes.
+\documentclass[lang=zh]{impebook}
+\UseFont{tangut,khitan_small}
+\newbox\Sample
+\newbox\Lines
+\newcommand{\Paragraph}[1]{%
+  \setbox\Lines=\vbox{\hsize=8.5em\noindent#1\par}%
+  \directlua{units.lines()}%
+  \copy\Lines}
+\begin{document}
+\directlua{units=dofile(kpse.find_file("tests/ideographic-spacing.lua","tex"))}
+\setbox\Sample=\hbox{漢$x$漢}
+\directlua{units.math("han")}
+\setbox\Sample=\hbox{𗀀$x$𗀁}
+\directlua{units.math("tangut")}
+\setbox\Sample=\hbox{𘬁𖿤𘬂𘬃$x$𘬁𘬂}
+\directlua{units.math("khitan")}
+\setbox\Sample=\hbox{𘬁𘬂 𘬁𘬂}
+\directlua{units.space()}
+\Paragraph{𗀀𗀁𗀂𗀃𗀄𗀅𗀆𗀇𗀈𗀉𗀊𗀋𗀌𗀍𗀎𗀏𗀐𗀑𗀒𗀓}
+\Paragraph{𗀀𗀁𗀂𗀃𗀄𗀅𗀆「𗀇𗀈」𗀉𗀊𗀋𗀌𗀍𗀎，𗀏𗀐𗀑𗀒𗀓。}
+% U+200B separates blocks. Each three-sign block includes U+16FE4.
+\Paragraph{𘬁𖿤𘬂𘬃​𘬁𖿤𘬂𘬃​𘬁𖿤𘬂𘬃​𘬁𖿤𘬂𘬃​𘬁𖿤𘬂𘬃​𘬁𖿤𘬂𘬃}
+\directlua{units.blocks(6)}
+\typeout{IMPE-TEST-IDEOGRAPHIC-SPACING-PASS}
+\end{document}

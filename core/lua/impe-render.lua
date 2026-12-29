@@ -243,10 +243,12 @@ local function replace(head,n,id,egypt,attr,lock,special,r)
       cache[key],count=items,count+1
     end
   end
-  local source=n
+  local source,first=n
   for i,item in ipairs(items) do
-    if i>1 then head=node.insert_before(head,n,node.new("penalty")) end
+    -- Khitan boundaries receive breakable glue from the router instead.
+    if egypt and i>1 then head=node.insert_before(head,n,node.new("penalty")) end
     local unit=box(id,item[1],item[2],egypt,egypt and items.height or item[1].h)
+    first=first or unit
     if impe.marks then
       -- The ActualText of a noninitial Khitan block includes its
       -- preceding separator. Read marks from the first sign instead.
@@ -260,6 +262,6 @@ local function replace(head,n,id,egypt,attr,lock,special,r)
     head,n=node.remove(head,n)
     node.free(old)
   end
-  return head,p
+  return head,p,first
 end
 return {replace=replace,stack=stack,layout=layout}

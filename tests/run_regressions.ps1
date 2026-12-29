@@ -315,7 +315,7 @@ try {
     )
 
     if (!$PublicFonts) {
-        $tests += @("chinese-emphasis", "chinese-scale", "chinese-missing", "chinese-core", "tibetan-linebreaking")
+        $tests += @("chinese-emphasis", "chinese-scale", "chinese-missing", "chinese-core", "tibetan-linebreaking", "ideographic-spacing")
     }
     foreach ($name in $tests) {
         $passes = if ($name -like "zh-contents-*" -or $name -in @("hyperlink-anchors", "index-native-preloaded", "index-native-multiple")) { 3 } elseif ($name -in @("feature-api-compat", "declared-bidi-audit", "longtable-links", "text-marks", "text-marks-beamer")) { 2 } else { 1 }
