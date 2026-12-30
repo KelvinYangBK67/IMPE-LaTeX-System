@@ -471,8 +471,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'WenJin fallback PDF check failed.' }
     & python (Join-Path $TestRoot 'check_vertical_wrapping.py') (Join-Path $BuildRoot 'vertical-wrapping.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'Inline vertical wrapping PDF check failed.' }
-    $verticalOptions = if ($PublicFonts) { @('--public') } else { @() }
-    & python (Join-Path $TestRoot 'check_vertical_global.py') $BuildRoot @verticalOptions
+    $verticalArgs = @($BuildRoot)
+    if ($PublicFonts) { $verticalArgs += '--public' }
+    & python (Join-Path $TestRoot 'check_vertical_global.py') @verticalArgs
     if ($LASTEXITCODE -ne 0) { throw 'Global vertical routing PDF check failed.' }
     & python (Join-Path $TestRoot 'check_fallback_late.py') (Join-Path $BuildRoot 'fallback-late-registration.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'The glyph-level PDF span did not switch from fixture 1 to fixture 2 after late registration.' }

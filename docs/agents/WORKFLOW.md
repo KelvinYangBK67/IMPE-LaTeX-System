@@ -56,6 +56,8 @@ python tests/check_starter_templates.py $name "$out/$name.pdf"
 
 在上述工作樹環境執行 `python tests/check_vertical_global.py $out`。每種入口獨立編譯，比對直接輸入及局部豎排的 PDF 字形、方向、座標與像素，另驗橫躺、覆寫及共享區段順序。公開測試字庫加 `--public`，只驗可用的蒙古文及自訂區段。另編譯 `tests/vertical-wrapping.tex` 後執行 `python tests/check_vertical_wrapping.py "$out/vertical-wrapping.pdf"`，並跑 `tests/shaping.tex` 核對連寫、變體選擇符與字形偏移。
 
+`run_regressions.ps1` 以 `@($BuildRoot)` 建立參數陣列，公開模式再追加 `--public`。避免把 `if` 輸出的單一字串直接用於參數展開。改動入口後，含空格的輸出目錄也應只佔一個參數。公開字庫預期 `NotoSansMongolian`，完整字庫預期 `MongolianWhite`。若報錯顯示前者且 `public=False`，先核對 Python 收到的參數和 `impe.local.tex` 的來源。
+
 ### 西夏文、女書與契丹小字橫排
 
 `impe-router.lua` 的 `east_asian` 回傳是否採用漢文間距，以及字體是否獨立於 CJK 選擇。後者不觸發預設漢字字體、楷體覆蓋檢查及漢字別名處理。西夏文綁定另在 `impe-font-range-profiles.tex` 收入 Tangut Components Supplement 及 U+16FE0。女書沿用原稿的字體綁定，沒有內置字體預設。更新 Unicode 資料時須分別核對已分配字符、區段和字體實際覆蓋。U+16FE0、U+16FE1 是重文號，前方不斷行。附標邊界按需使用 luaotfload 已依賴的 `lua-uni-graphemes`。

@@ -41,6 +41,11 @@ def trace(page):
 
 
 def check(name, declaration, cmd, font, words, special):
+    def routing_error(rows, expected_direction):
+        actual = sorted({(face, direction) for face, direction, *_ in rows})
+        return (f"{name} public={public} expected font prefix={font!r} "
+                f"expected direction={expected_direction} actual (font, direction)={actual}")
+
     # Pages 1 and 2 must agree down to the glyph and line positions,
     # including the surrounding baseline and the line after the final word.
     def sample(prefix):
@@ -67,9 +72,11 @@ End\newpage{{}}"""
             assert a[:3] == b[:3] and a[2] != 0, (name, a, b)
             assert abs(a[3] - b[3]) < .02 and abs(a[4] - b[4]) < .02, (name, a, b)
         rotated = [a for a in auto if a[1] != (1, 0)]
-        assert rotated and all(a[0].startswith(font) and a[1] == direction for a in rotated), name
+        assert rotated and all(a[0].startswith(font) and a[1] == direction for a in rotated), (
+            routing_error(rotated or auto, direction))
         assert pdf[0].get_pixmap().samples == pdf[1].get_pixmap().samples, name
-        assert any(a[0].startswith(font) and a[1] == (1, 0) for a in styles), name
+        assert any(a[0].startswith(font) and a[1] == (1, 0) for a in styles), (
+            routing_error(styles, (1, 0)))
         assert all(a[2] != 0 for a in styles)
         styled = {a[0] for a in styles if a[1] == direction}
         assert styled, name
