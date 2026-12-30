@@ -155,6 +155,9 @@
     \tl_clear:N \l__font_preserve_spaces_tl
     \tl_clear:N \l__font_inline_behavior_tl
     \tl_clear:N \l__font_vertical_strategy_tl
+    \tl_clear:N \l__font_vertical_rotation_override_tl
+    \tl_clear:N \l__font_vertical_origin_override_tl
+    \tl_clear:N \l__font_vertical_top_correction_override_tl
     \bool_set_false:N \l__font_use_latex_fallback_bool
   }
 
@@ -572,7 +575,7 @@
       }
   }
 
-\tl_new:N \l__font_vertical_embed_gap_tl
+\dim_new:N \l__font_vertical_em_dim
 \tl_new:N \l__font_vertical_base_command_tl
 \tl_new:N \l__font_vertical_base_name_tl
 \tl_new:N \l__font_vertical_flow_tl
@@ -625,17 +628,22 @@
     #1
   }
 
+\cs_new_protected:Npn \__font_vertical_separator:
+  {
+    \bool_if:NF \l__font_vertical_first_word_bool
+      {
+        \nobreak
+        \hskip 0.35\l__font_vertical_em_dim \relax
+        \allowbreak
+      }
+    \bool_set_false:N \l__font_vertical_first_word_bool
+  }
+
 \cs_new_protected:Npn \__font_vertical_emit_word:n #1
   {
     \tl_if_blank:nF {#1}
       {
-        \bool_if:NF \l__font_vertical_first_word_bool
-          {
-            \nobreak
-            \hskip \l__font_vertical_embed_gap_tl \relax
-            \allowbreak
-          }
-        \bool_set_false:N \l__font_vertical_first_word_bool
+        \__font_vertical_separator:
         \__font_vertical_embed_word:nn { \l__font_vertical_shift_dim } {#1}
       }
   }
@@ -767,6 +775,8 @@
           % Emit individual rotated word boxes into the surrounding paragraph.
           % An enclosing hbox hides all inter-word break opportunities.
           \tl_use:N \l__font_vertical_style_setup_tl
+          \dim_set:Nn \l__font_vertical_em_dim {1em}
+          \use:c { __font_vertical_metrics_#2: }
           \str_if_eq:VnTF \l__font_vertical_flow_tl { rtl }
             { \exp_args:NV \__font_vertical_emit_words_reverse:n \l__font_vertical_content_tl }
             { \exp_args:NV \__font_vertical_emit_words_forward:n \l__font_vertical_content_tl }
@@ -778,6 +788,11 @@
   {
     \hbox_set:Nn \l__font_vertical_source_box
       { { \__font_vertical_use_base:n {#2} } }
+    \__font_vertical_rotate:n {#1}
+  }
+
+\cs_new_protected:Npn \__font_vertical_rotate:n #1
+  {
     \use:x
       {
         \exp_not:N \hbox_set:Nn \exp_not:N \l__font_vertical_embed_box
@@ -811,14 +826,21 @@
       }
   }
 
-\cs_new_protected:Npn \__font_define_special_vertical:
+% Freeze metrics per declaration. A later font must not change an
+% existing shortcut's correction or rotation.
+\cs_new_protected:Npn \__font_vertical_settings:
   {
-    \__font_special_use_generic:
-    \tl_set:Nn \l__font_vertical_embed_gap_tl { 0.35em }
     \dim_set:Nn \l__font_vertical_embed_top_correction_dim { 1em }
     \dim_set:Nn \l__font_vertical_embed_bottom_padding_dim { 0.28em }
     \tl_if_blank:VF \l__font_vertical_top_correction_override_tl
       { \dim_set:Nn \l__font_vertical_embed_top_correction_dim { \l__font_vertical_top_correction_override_tl } }
+    \cs_set_protected:cpx { __font_vertical_metrics_\l__font_name_tl : }
+      {
+        \dim_set:Nn \exp_not:N \l__font_vertical_embed_top_correction_dim
+          { \dim_use:N \l__font_vertical_embed_top_correction_dim }
+        \dim_set:Nn \exp_not:N \l__font_vertical_embed_bottom_padding_dim
+          { \dim_use:N \l__font_vertical_embed_bottom_padding_dim }
+      }
     \tl_if_blank:VTF \l__font_vertical_strategy_tl
       {
         \str_if_eq:VnTF \l__font_inline_direction_tl { rtl }
@@ -834,7 +856,12 @@
     \tl_if_blank:VTF \l__font_vertical_origin_override_tl
       { \tl_set:Nn \l__font_vertical_rotation_origin_tl { lB } }
       { \tl_set_eq:NN \l__font_vertical_rotation_origin_tl \l__font_vertical_origin_override_tl }
+  }
 
+\cs_new_protected:Npn \__font_define_special_vertical:
+  {
+    \__font_special_use_generic:
+    \__font_vertical_settings:
     \tl_set:Nx \l_tmpa_tl { \tl_use:N \l__font_command_tl v }
     \use:x
       {
@@ -845,6 +872,49 @@
           { \tl_use:N \l__font_vertical_rotation_angle_tl }
           { \tl_use:N \l__font_vertical_rotation_origin_tl }
       }
+  }
+
+% A temporary list transports the individual words and breakpoints back
+% to the paragraph. Only the source hboxes go through HarfBuzz.
+\box_new:N \l__font_vertical_run_box
+\cs_new_protected:Npn \__font_vertical_run:nnn #1#2#3
+  {
+    \group_begin:
+      \use:c { __font_vertical_metrics_#1: }
+      \tl_set:Nn \l__font_vertical_rotation_angle_tl {#2}
+      \tl_set:Nn \l__font_vertical_rotation_origin_tl {#3}
+      \dim_set:Nn \l__font_vertical_em_dim { \directlua{tex.sprint(impe.words.em)}sp }
+      \hbox_set:Nn \l__font_vertical_run_box
+        {
+          \bool_set_true:N \l__font_vertical_first_word_bool
+          \int_step_inline:nn { \directlua{tex.sprint(impe.words.count)} }
+            {
+              \__font_vertical_separator:
+              \hbox_set:Nn \l__font_vertical_source_box
+                { \directlua{node.write(impe.words[##1])} }
+              \__font_vertical_rotate:n {0pt}
+            }
+        }
+      \directlua{
+        local~box=tex.box["l__font_vertical_run_box"];
+        impe.words.result=box.head;
+        box.head=nil
+      }
+    \group_end:
+  }
+\cs_new_protected:Npn \__font_register_vertical:
+  {
+    \__font_vertical_settings:
+    \cs_set_protected:cpx { __font_vertical_route_\l__font_name_tl : }
+      {
+        \exp_not:N \__font_vertical_run:nnn
+          { \l__font_name_tl }
+          { \l__font_vertical_rotation_angle_tl }
+          { \l__font_vertical_rotation_origin_tl }
+      }
+    \directlua{impe.register_vertical(
+      "\luaescapestring{__font_vertical_route_\l__font_name_tl :}",
+      "\luaescapestring{\l__font_vertical_flow_tl}")}
   }
 
 % Freeze the declaration, including the root, before later declarations

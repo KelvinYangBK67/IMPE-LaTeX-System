@@ -214,7 +214,11 @@
               "\l__font_route_selector_tl")}
           }
         \str_if_eq:VnT \l__font_scope_tl {global}
-          { \exp_args:NV \__writing_pool_register_active:n \l__writing_effective_profile_tl }
+          {
+            \str_if_eq:VnT \l__font_layout_tl {vertical}
+              { \__font_register_vertical: }
+            \exp_args:NV \__writing_pool_register_active:n \l__writing_effective_profile_tl
+          }
       }
   }
 \ExplSyntaxOff

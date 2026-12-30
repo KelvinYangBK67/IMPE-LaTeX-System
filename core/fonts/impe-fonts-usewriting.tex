@@ -813,6 +813,9 @@
             blockprogression={\exp_not:V \l__font_block_progression_tl},
             layout={\exp_not:V \l__font_layout_tl},
             verticalstrategy={\exp_not:V \l__font_vertical_strategy_tl},
+            verticalrotation={\exp_not:V \l__font_vertical_rotation_override_tl},
+            verticalorigin={\exp_not:V \l__font_vertical_origin_override_tl},
+            verticaltopcorrection={\exp_not:V \l__font_vertical_top_correction_override_tl},
             specialmodule={\exp_not:V \l__font_special_module_tl},
             backend={\exp_not:V \l__font_backend_tl},
           }
@@ -980,24 +983,14 @@
                   { \tl_clear:N \l__font_layout_tl }
                 \tl_clear:N \l__font_cjk_fallback_tl
               }
-            % A preset's optional vertical shortcut does not make its
-            % automatic Unicode route vertical. Reject explicit vertical below.
-            \str_if_eq:VnT \l__writing_selected_scope_tl {global}
-              { \tl_if_blank:VT \l__writing_writing_tl { \tl_clear:N \l__font_layout_tl } }
             \tl_if_blank:VF \l__writing_offset_tl
               {
-                \str_if_eq:VnF \l__font_layout_tl {vertical}
+                \bool_lazy_and:nnF
+                  { \l__writing_local_call_bool }
+                  { \str_if_eq_p:Vn \l__font_layout_tl {vertical} }
                   {
                     \__writing_error:nn {Offset~requires~cross-direction~local~writing}
-                      {On~horizontal~pages,~use~writing=vertical~with~offset=....}
-                  }
-              }
-            \str_if_eq:VnT \l__font_layout_tl {vertical}
-              {
-                \str_if_eq:VnT \l__writing_selected_scope_tl {global}
-                  {
-                    \__writing_error:nn {Global~vertical~writing~is~unsupported}
-                      {Use~a~local~Writing/Font~call~with~writing=vertical.}
+                      {Use~writing=vertical~with~offset=...~in~a~local~call.}
                   }
               }
             \prop_map_inline:Nn \l__writing_overrides_prop
@@ -1032,13 +1025,25 @@
                   }
                 \str_if_eq:VnTF \l__writing_selected_scope_tl {global}
                   {
-                    % Only the profile's own preset supplies shortcuts. A
-                    % substitute pack or placeholder must not claim its names.
+                    % Always keep the profile's own shortcuts.
                     \prop_get:NVNT \g__writing_legacy_profile_prop
                       \l__writing_profile_source_tl \l_tmpa_tl
                       {
                         \tl_if_eq:NNT \l_tmpa_tl \l__writing_profile_tl
                           { \exp_args:NV \__font_enable_shortcuts:n \l__writing_profile_source_tl }
+                      }
+                    % A pack sharing its profile (e.g. abxy) also owns
+                    % local shortcuts. Never publish an unrelated pack's.
+                    \bool_lazy_and:nnT
+                      { \str_if_eq_p:Vn \l__font_layout_tl {vertical} }
+                      { ! \tl_if_eq_p:NN \l__writing_source_tl \l__writing_profile_source_tl }
+                      {
+                        \prop_get:NVNT \g__writing_legacy_profile_prop
+                          \l__writing_source_tl \l_tmpa_tl
+                          {
+                            \tl_if_eq:NNT \l_tmpa_tl \l__writing_profile_tl
+                              { \exp_args:NV \__font_enable_shortcuts:n \l__writing_source_tl }
+                          }
                       }
                   }
                   {

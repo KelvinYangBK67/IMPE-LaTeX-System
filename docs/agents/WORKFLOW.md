@@ -40,6 +40,14 @@ python tests/check_starter_templates.py $name "$out/$name.pdf"
 
 ## 依改動選擇驗證
 
+### 橫排正文中的豎排詞
+
+字體表的 `rangeprofile` 決定自動路由覆蓋，`layout=vertical` 決定詞盒。蒙古文、Baiti 和滿文共用 `mongolian`，古回鶻文用 `old-uyghur`。同一區段按顯式優先、同級先到的順序選擇，後續字體仍可提供缺字備援。Writing 沿用文字設定檔的方向及校正，資源和樣式另選。四種綁定分別爲 `\UseWriting{mongolian}`、`\UseWriting{[monbaiti]mongolian}`、`\UseWriting{[abxy]mongolian}`、`\UseWriting{old-uyghur}`。顯式 `writing=horizontal` 關閉旋轉，`offset` 僅供局部豎排。
+
+全域豎排綁定才載入 `core/lua/impe-vertical.lua`。在 `impe.route` 開頭、段落雙向判定前，依已登記的區段和樣式選字體，保留原節點，在獨立詞盒內完成雙向處理及塑形。排除數學、原生 verbatim 和已有 `IMPEForced` 的局部文字。普通詞間空格換成與局部命令相同的間距及斷點，詞內 U+00A0、U+202F 和連接控制符隨詞入盒。旋轉、基準點、校正及盒高深由 `impe-fonts-interface.tex` 共用，外層段落可在詞間換行。只處理行內嵌入。
+
+在上述工作樹環境執行 `python tests/check_vertical_global.py $out`。每種入口獨立編譯，比對直接輸入及局部豎排的 PDF 字形、方向、座標與像素，另驗橫躺、覆寫及共享區段順序。公開測試字庫加 `--public`，只驗可用的蒙古文及自訂區段。另編譯 `tests/vertical-wrapping.tex` 後執行 `python tests/check_vertical_wrapping.py "$out/vertical-wrapping.pdf"`，並跑 `tests/shaping.tex` 核對連寫、變體選擇符與字形偏移。
+
 ### 西夏文、女書與契丹小字橫排
 
 `impe-router.lua` 的 `east_asian` 回傳是否採用漢文間距，以及字體是否獨立於 CJK 選擇。後者不觸發預設漢字字體、楷體覆蓋檢查及漢字別名處理。西夏文綁定另在 `impe-font-range-profiles.tex` 收入 Tangut Components Supplement 及 U+16FE0。女書沿用原稿的字體綁定，沒有內置字體預設。更新 Unicode 資料時須分別核對已分配字符、區段和字體實際覆蓋。U+16FE0、U+16FE1 是重文號，前方不斷行。附標邊界按需使用 luaotfload 已依賴的 `lua-uni-graphemes`。

@@ -688,7 +688,14 @@ end
 local function decimal_digit(n)
   return n and n.id==glyph and n.char>=48 and n.char<=57
 end
+local vertical
+function M.register_vertical(selector,flow)
+  vertical=vertical or dofile(kpse.find_file("core/lua/impe-vertical.lua","tex"))
+  current.vertical=selector
+  current.reverse=flow=="rtl"
+end
 local function route(head)
+  if vertical and not M.words then head=vertical(head,M,lookup,choose) end
   local n,prev,breaks=head
   local fontid,size,runs,prevwide,previousUnit,sa,buffer
   local paragraph=head and head.id==par

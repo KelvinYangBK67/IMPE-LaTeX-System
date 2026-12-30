@@ -417,7 +417,7 @@ try {
         'usewriting-negative-source' = 'Conflicting font resource selectors'
         'usewriting-negative-generic-vertical' = 'Vertical writing requires a profile'
         'usewriting-negative-local-multiple' = 'Local writing requires one binding'
-        'usewriting-negative-global-vertical' = 'Global vertical writing is unsupported'
+        'usewriting-negative-global-vertical' = 'Offset requires cross-direction local'
         'usewriting-negative-duplicate-name' = 'already exists'
         'layout-negative-duplicate' = 'Duplicate document parameter'
         'layout-negative-duplicate-scope' = 'Duplicate local parameter'
@@ -471,6 +471,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'WenJin fallback PDF check failed.' }
     & python (Join-Path $TestRoot 'check_vertical_wrapping.py') (Join-Path $BuildRoot 'vertical-wrapping.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'Inline vertical wrapping PDF check failed.' }
+    $verticalOptions = if ($PublicFonts) { @('--public') } else { @() }
+    & python (Join-Path $TestRoot 'check_vertical_global.py') $BuildRoot @verticalOptions
+    if ($LASTEXITCODE -ne 0) { throw 'Global vertical routing PDF check failed.' }
     & python (Join-Path $TestRoot 'check_fallback_late.py') (Join-Path $BuildRoot 'fallback-late-registration.pdf')
     if ($LASTEXITCODE -ne 0) { throw 'The glyph-level PDF span did not switch from fixture 1 to fixture 2 after late registration.' }
     & python (Join-Path $TestRoot 'check_fallback_native.py') (Join-Path $BuildRoot 'fallback-precedence.pdf') IMPEFixture2
