@@ -96,6 +96,27 @@ assert(not access.extents(f,65) and messages[#messages]:find("approximate"))
 local ok,err=pcall(access.shapes,f,"fixture")
 assert(not ok and err:find("loadshapes"))
 assert(not pcall(access.segments,f,{glyphs={}},65))
+-- Ambiguous runs must not trigger a probe. An unavailable shaper keeps
+-- the input intact and reports only once for this font instance.
+local manchu=dofile("core/lua/impe-manchu.lua")
+node.getproperty=function(n) return n.props end
+faces[20]={name="unverified"}
+local stem={id="glyph",char=0x185d,font=20}
+local mvs={id="glyph",char=0x180e,font=20,prev=stem}
+local suffix={id="glyph",char=0x1873,font=20,prev=mvs}
+local before=#messages
+for _,cp in ipairs{0x1820,0x180b,0x180f,0x200c,0x200d} do
+  suffix.next={id="glyph",char=cp}
+  manchu(suffix,1)
+end
+suffix.next=nil
+stem.font=1
+manchu(suffix,1)
+stem.font=20
+assert(#messages==before)
+manchu(suffix,1)
+manchu(suffix,1)
+assert(mvs.char==0x180e and #messages==before+1 and messages[#messages]:find("Manchu MVS"))
 local assets=dofile("core/lua/impe-assets.lua")
 assets.count=4096
 assets.register("limit","current.svg")

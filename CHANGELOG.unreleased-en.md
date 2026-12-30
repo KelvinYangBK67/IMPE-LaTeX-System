@@ -6,6 +6,7 @@ The [English](CHANGELOG-en.md) and [Traditional Chinese](CHANGELOG.md)
 changelogs cover the 2.0.0 candidate. Record subsequent changes here.
 The release date awaits maintainer confirmation.
 
+- Fixed the isolated form of the Manchu genitive suffix (U+180E followed by U+1873) in older fonts with a verified final form. Horizontal and vertical text share the check and preserve native suffix forms.
 - In horizontal text, activated Mongolian, Mongolian Baiti, Manchu and Old Uyghur presets now embed Unicode words vertically by default. Manchu and Baiti now bind the shared Mongolian range. Existing binding precedence is unchanged. Plain local shortcuts remain horizontal and the `v` forms remain vertical.
 - Horizontal Tangut and Nüshu text can wrap between characters. Khitan Small Script can stretch and wrap between complete blocks. All three follow Han spacing and punctuation rules. Tangut font coverage now includes the Components Supplement and iteration mark.
 - Load `hyph-sa.pat.txt` on demand for Sanskrit Devanagari bindings. Long words and compounds can wrap without a printed hyphen. Hindi and Latin transliteration keep their existing line breaks. If the patterns are missing, the log recommends installing `hyphen-sanskrit` once per run.

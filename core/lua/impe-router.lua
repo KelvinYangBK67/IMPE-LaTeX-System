@@ -688,7 +688,7 @@ end
 local function decimal_digit(n)
   return n and n.id==glyph and n.char>=48 and n.char<=57
 end
-local vertical
+local vertical,manchu
 function M.register_vertical(selector,flow)
   vertical=vertical or dofile(kpse.find_file("core/lua/impe-vertical.lua","tex"))
   current.vertical=selector
@@ -784,6 +784,11 @@ local function route(head)
         if cjkFace then
           if shared[cp] and cp~=0x2500 and cp~=0x2013 then punctuation_features(n) end
           remember_alias(n.font,cp)
+        elseif cp==0x1873 and n.prev and n.prev.id==glyph and n.prev.char==0x180e
+            and not node.has_attribute(n,verbatim) then
+          -- Both horizontal runs and vertical word boxes now have their real font.
+          manchu=manchu or dofile(kpse.find_file("core/lua/impe-manchu.lua","tex"))
+          manchu(n,forced)
         end
         if sa and (cp==0x200c or cp==0x200d) and not lock then
           -- Common controls have no script route. Match through them

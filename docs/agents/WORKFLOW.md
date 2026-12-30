@@ -40,6 +40,14 @@ python tests/check_starter_templates.py $name "$out/$name.pdf"
 
 ## 依改動選擇驗證
 
+### 滿文屬格後綴
+
+正文在詞幹後輸入 U+180E（MVS）和 U+1873（ᡳ）。全域豎排詞盒、局部命令及橫排均在 `impe.route` 選定實際字體後檢查這個序列。只在遇到序列時載入 `core/lua/impe-manchu.lua`。不跨字體或強制綁定，不處理帶局部字形特性、後接字母、變體選擇符或連接控制符的情形。蒙古文分寫元音、原有 U+202F 及正文中的 ZWJ 保持原樣。
+
+按 LuaTeX 字體實例快取。用當前 HarfBuzz 字體、文字、語言及特性試排 bithe-i 和 manju-i。保留原生後綴形。只有兩例均退化爲獨立形、舊式 U+202F 均能得到尾形、詞幹字形與簇不變且分隔符獨佔字形時，才把送入塑形的 MVS 暫按 U+202F 處理。ZWJ 僅在探測緩衝區中取得尾形參照。無法驗證時保留原文，同一字體實例只警告一次。
+
+更新 luaotfload 時，核對 HarfBuzz 緩衝區設定及 `luaotfload_startactualtext`、`luaotfload_endactualtext`。以完整字庫執行 `python tests/check_vertical_global.py $out`，核對兩個詞的尾形、窄行斷點、粗體、Noto 自有後綴形和 PDF 提取的 U+180E／U+202F。另跑 `texlua tests/font_contracts.lua`，驗證不完整的字體資料與不適用的上下文。
+
 ### 橫排正文中的豎排詞
 
 字體表的 `rangeprofile` 決定自動路由覆蓋，`layout=vertical` 決定詞盒。蒙古文、Baiti 和滿文共用 `mongolian`，古回鶻文用 `old-uyghur`。同一區段按顯式優先、同級先到的順序選擇，後續字體仍可提供缺字備援。Writing 沿用文字設定檔的方向及校正，資源和樣式另選。四種綁定分別爲 `\UseWriting{mongolian}`、`\UseWriting{[monbaiti]mongolian}`、`\UseWriting{[abxy]mongolian}`、`\UseWriting{old-uyghur}`。顯式 `writing=horizontal` 關閉旋轉，`offset` 僅供局部豎排。
